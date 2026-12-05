@@ -3425,6 +3425,10 @@ function onMachineChange(oldKey){ const m=machOf(), om=MACH[oldKey]||{}; const m
   if(CTRL[m.ctrl].isoOnly&&S.style!=='iso'){ S.style='iso'; }
   if(m.ctrl!==om.ctrl) msg.unshift('format '+CTRL[m.ctrl].short);
   updateBrand(); if(m.user) toast(`Wybrano maszynę „${m.n}”: ustawiono jej kody M i limity.`); else if(msg.length) toast('Ustawiono: '+msg.join(', ')+' – sprawdź kody M w Ustawieniach'); }
+/* nazwa programu tak szeroka jak podpis „Stworzone przez…” pod nią (podpis ma czcionkę systemową – mierzymy w przeglądarce) */
+function fitBrand(){ const wm=document.querySelector('.brand .wm'), by=document.querySelector('.brand .by'); if(!wm||!by||!by.offsetWidth) return;
+  wm.style.fontSize='18.5px'; const a=wm.getBoundingClientRect().width, b=by.getBoundingClientRect().width; if(a>0&&b>0) wm.style.fontSize=Math.max(14,Math.min(30,18.5*b/a)).toFixed(2)+'px'; }
+try{ document.fonts.ready.then(fitBrand); }catch(e){} window.addEventListener('load',fitBrand); window.addEventListener('resize',()=>{ clearTimeout(fitBrand._t); fitBrand._t=setTimeout(fitBrand,150); });
 function updateBrand(){ const m=machOf(), ct=CTRL[m.ctrl];
   const sub=document.querySelector('.brand .sub'); if(sub) sub.textContent=`${m.user?m.n+' · ':''}Sterowanie ${CSEL[m.cs].n.split(' (')[0]} · ${eqLow(m.eq)}`;
   const dl=$('#dlBtn'); if(dl){ dl.title=m.ctrl==='siemens'?'Pobierz plik .MPF':'Pobierz plik .NC'; dl.setAttribute('aria-label',dl.title); }
@@ -4876,6 +4880,23 @@ function toolLook(op,p,f){ const t=op.type, id=p.side==='ID';
   if(t==='g87') return {t:'rdrill',d:p.dd||6}; if(t==='g88') return {t:'rtap',d:p.Dt||6};
   if(t==='faceslot'||t==='pocket') return {t:'amill',d:p.Dt||4}; if(t==='key'||t==='flat') return {t:'rmill',d:p.Dt||8};
   return null; }
+/* kształt ostrza narzędzia (bez oprawki) we współrzędnych (dz, dr) od punktu programowanego – ten sam co w widoku 2D.
+   plate – płytka (wielokąt w płaszczyźnie Z–X, grubość w bok), rev – bryła obrotowa (wiertło, gwintownik…) wokół osi Z lub X */
+function toolParts(k){ const tv=k.tv||(k.k==='drill'?{t:'drill',d:2*(k.dr||3)}:k.k==='ID'?{t:'ins',sh:'C',L:9,id:true}:{t:'ins',sh:'C',L:12}), sg=tv.id?-1:1, out=[];
+  if(tv.t==='ins'){ const [eps,kap]=INS[tv.sh]||INS.C, L=tv.L*(tv.sh==='R'?0.9:0.75);
+    if(tv.sh==='R'){ const Rr=L/2, cy=sg*Rr, pts=[]; for(let j=0;j<28;j++){ const a=j*2*Math.PI/28; pts.push([Rr*Math.cos(a),cy+Rr*Math.sin(a)]); } out.push({t:'plate',pts,th:Math.max(3,L*0.35)}); return out; }
+    let a1=(180-kap)*Math.PI/180, a2=a1-eps*Math.PI/180; if(tv.face){ a1=(kap-90)*Math.PI/180+Math.PI/2; a2=a1-eps*Math.PI/180; }
+    const e1=[Math.cos(a1),sg*Math.sin(a1)], e2=[Math.cos(a2),sg*Math.sin(a2)], B=[L*e1[0],L*e1[1]], D=[L*e2[0],L*e2[1]];
+    out.push({t:'plate',pts:[[0,0],B,[B[0]+D[0],B[1]+D[1]],D],th:Math.max(3,L*0.35),hole:L*0.18}); return out; }
+  if(tv.t==='mini'){ const d=tv.d; out.push({t:'plate',pts:[[0,0],[1.2,sg*d*0.5],[d*8,sg*d*0.5],[d*8,-sg*d*0.5],[1,-sg*d*0.3]],th:d}); return out; }
+  if(tv.t==='blade'){ const w=tv.w, zl=tv.ref==='L'?0:-w, zr=zl+w, rc=Math.min(tv.rc||0,w/2), P=[];
+    if(rc>0){ for(let j=0;j<=8;j++){ const a=Math.PI+j*Math.PI/16; P.push([zl+rc+rc*Math.cos(a),sg*(rc+rc*Math.sin(a))]); } for(let j=0;j<=8;j++){ const a=1.5*Math.PI+j*Math.PI/16; P.push([zr-rc+rc*Math.cos(a),sg*(rc+rc*Math.sin(a))]); } } else P.push([zl,0],[zr,0]);
+    P.push([zr,sg*12],[zl,sg*12]); out.push({t:'plate',pts:P,th:Math.max(2.5,w*0.9),mid:true}); return out; }
+  if(tv.t==='thread'){ const h=Math.max(2,tv.P*2.2), b=h*Math.tan(Math.PI/6); out.push({t:'plate',pts:[[0,0],[b*1.6,sg*h*1.8],[-b*1.6,sg*h*1.8]],th:3.5}); return out; }
+  if(tv.t==='spot'||tv.t==='center'){ const tg=Math.tan((tv.t==='spot'?tv.ang:60)*Math.PI/360), Rr=(tv.t==='spot'?tv.d:tv.d2)/2, r1=tv.t==='center'?tv.d1/2:0, l=tv.t==='center'?tv.l:0, zc=l+(Rr-r1)/tg, Lb=Math.max(30,Rr*5);
+    out.push({t:'rev',ax:'z',pts:r1>0?[[0,0],[0,r1],[l,r1],[zc,Rr],[Lb,Rr],[Lb,0]]:[[0,0],[zc,Rr],[Lb,Rr],[Lb,0]],hss:tv.t==='center'}); return out; }
+  const axial=['drill','adrill','atap','amill','ream','ztap'].includes(tv.t), d=tv.d||6, Rr=d/2, cone=['drill','adrill','rdrill'].includes(tv.t)?Rr/Math.tan(59*Math.PI/180):(String(tv.t).endsWith('tap')?Rr*0.4:tv.t==='ream'?Rr*0.15:0), Lb=Math.max(40,d*6);
+  out.push({t:'rev',ax:axial?'z':'r',pts:[[0,0.001],[cone,Rr],[Lb,Rr],[Lb,0.001]],hss:['drill','ream','ztap'].includes(tv.t)}); return out; }
 function drawTool(c,v,pos,k){ const tv=k.tv||(k.k==='drill'?{t:'drill',d:2*(k.dr||3)}:k.k==='ID'?{t:'ins',sh:'C',L:9,id:true}:{t:'ins',sh:'C',L:12});
   const z0=pos.z, r0=pos.r, sg=tv.id?-1:1, u=v.dpr;
   const P=pts=>{ c.beginPath(); pts.forEach(([z,r],i)=>{ const x=v.px(z0+z), y=v.py(r0+r); i?c.lineTo(x,y):c.moveTo(x,y); }); c.closePath(); };
@@ -5897,8 +5918,22 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
   XF=null;
   if(!sOnly) partMesh3D(M,FE,TH,PH,span,emit);
   if(SP){ XF=Fz-SP.u0; partMesh3D(SP.M,SP.FE,SP.TH,PH,span,emit); XF=null; } // detal we wrzecionie 2
-  if(TIP){ /* narzędzie = kulka 3D (z głębią – chowa się za detalem) */ const rw=6*dpr/sc, nU=18, nV=10, BC=tipBall(TIP,cs0,rw), sp=(u,v)=>{ const th=u*2*Math.PI/nU, ph=v*Math.PI/nV-Math.PI/2, n=[Math.cos(ph)*Math.cos(th),Math.sin(ph),Math.cos(ph)*Math.sin(th)]; return {q:[BC[0]+rw*n[0],BC[1]+rw*n[1],BC[2]+rw*n[2]],n}; };
-    for(let v=0;v<nV;v++) for(let u=0;u<nU;u++){ const a=[sp(u,v),sp(u+1,v),sp(u+1,v+1),sp(u,v+1)], cn=sp(u+0.5,v+0.5).n; emit(a.map(t=>t.q),cn,[255,190,0],{s:0.95,vn:a.map(t=>t.n)}); } }
+  if(TIP&&cs0){ /* narzędzie = sama płytka / ostrze w 3D (bez oprawki), z głębią – chowa się za detalem */
+    let parts=[]; try{ parts=toolParts(toolKind(cs0.tool)); }catch(e){}
+    const sz=cs0.sub?-1:1, ur=[0,1], ul=[-1,0]; /* oś X maszyny = pion ekranu (detal obraca się do kąta C), Y = bok */
+    const W3=(dz,dr,dl)=>[TIP[0]+ur[0]*dr+ul[0]*dl,TIP[1]+ur[1]*dr+ul[1]*dl,TIP[2]+sz*dz];
+    const GOLD=[226,178,52], HSS=[188,198,210];
+    parts.forEach(pt=>{
+      if(pt.t==='plate'){ const t0=pt.mid?-pt.th/2:0, t1=pt.mid?pt.th/2:-pt.th, A=pt.pts.map(q=>W3(q[0],q[1],t0)), B=pt.pts.map(q=>W3(q[0],q[1],t1));
+        const n=pt.pts.length, ctr=[0,1,2].map(m=>(A.reduce((s2,q)=>s2+q[m],0)+B.reduce((s2,q)=>s2+q[m],0))/(2*n)); face.s=0.85;
+        face(A,GOLD,ctr); face(B.slice().reverse(),GOLD.map(x=>x*0.8),ctr);
+        for(let i=0;i<n;i++){ const j=(i+1)%n; face([A[i],A[j],B[j],B[i]],GOLD.map(x=>x*0.92),ctr); } }
+      else { const N=20, col=pt.hss?HSS:GOLD, ax=pt.ax; face.s=0.8;
+        const ring=(z,r)=>Array.from({length:N},(_,i)=>{ const a=i*2*Math.PI/N, c1=Math.cos(a)*r, s1=Math.sin(a)*r; return ax==='z'?W3(z,c1,s1):W3(c1,z,s1); });
+        const axP=z=>ax==='z'?W3(z,0,0):W3(0,z,0);
+        for(let k2=1;k2<pt.pts.length;k2++){ const [z0,r0]=pt.pts[k2-1],[z1,r1]=pt.pts[k2], R0=ring(z0,r0), R1=ring(z1,r1), cm=axP((z0+z1)/2);
+          for(let i=0;i<N;i++){ const j=(i+1)%N; face([R0[i],R0[j],R1[j],R1[i]],col,cm); } } } });
+    face.s=0.6; }
   if(G) gl3dRender(G,VB,W,H,{sa,ca,se,ce,zmid,sc,Dr:span*2+400,ox:OX,oy:OY});
   else { polys.sort((a,b)=>a.z-b.z);
   c.fillStyle=tok('--sim-bg'); c.fillRect(0,0,W,H);
@@ -5908,8 +5943,7 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
   c.fillStyle=tok('--mute'); c.font=`${11*dpr}px IBM Plex Mono, monospace`; if(!hasB) c.fillText(`Z+  (czoło)`,a2[0]+4*dpr,a2[1]);
   if(hasB){ const l1=pr(0,MCH.R+40,mainJawZ(st)-MCH.jl-MCH.t/2), l2=pr(0,subChR()+40,Fz+MCH.jl+42); c.fillText(sOnly?'WRZ 1 (puste)':'WRZ 1 · '+(S.wcs||'G54'),l1[0]-30*dpr,l1[1]); c.fillText(`WRZ 2 · B${F(bNow)} · ${S.subWcs}`,l2[0]-40*dpr,l2[1]); } c.fillText(`${fmtT(SIMV.T)} / ${fmtT(SIMV.total)}`,8*dpr,16*dpr);
   if(TIP){ /* linia pomocnicza: od kulki prostopadle do osi detalu + znacznik Z na osi; obrys kulki widoczny także gdy schowana za detalem */
-    tipGuides(c,dpr,pr(...TIP),pr(0,0,TIP[2]),pr(0,0,TIP.z0),TIP.xv,TIP.zv,true); c.save();
-    c.strokeStyle='rgba(11,13,20,.75)'; c.lineWidth=1.2*dpr; c.beginPath(); { const [bx,by]=pr(...tipBall(TIP,cs0,6*dpr/sc)); c.arc(bx,by,6*dpr+1,0,2*Math.PI); } c.stroke(); c.restore(); }
+    tipGuides(c,dpr,pr(...TIP),pr(0,0,TIP[2]),pr(0,0,TIP.z0),TIP.xv,TIP.zv,true); }
   if(!loops.length){ c.fillText('Brak materiału do pokazania',W/2-90*dpr,H/2); } V3.cost=performance.now()-now; }
 /* środek kulki narzędzia: kulka styka się z punktem programowanym od strony, z której przychodzi narzędzie (nie wchodzi w materiał) */
 /* linie pomocnicze położenia narzędzia: X – od narzędzia prostopadle do osi, Z – wzdłuż osi od Z0; z wartościami (żółte etykiety) */
