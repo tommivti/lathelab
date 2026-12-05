@@ -6173,11 +6173,11 @@ function simRebuild(){
 }
 /* rodzaje operacji – stałe kolory (te same w jasnym i ciemnym motywie), ink = kolor napisu na pasku, ln = kolor linii toru w 2D na jasnym tle */
 const OCAT={turn:{n:'Toczenie zewnętrzne OD',c:'#818cf8',g:'#a78bfa',ln:'#6366f1'},bore:{n:'Toczenie wewnętrzne ID',c:'#4338ca',g:'#6d28d9',ls:1},face:{n:'Planowanie czoła',c:'#e879f9',g:'#a855f7'},
-  drill:{n:'Otwory (wiercenie, nawiercanie, rozwiercanie)',c:'#22d3ee',g:'#38bdf8',dk:1,ln:'#0891b2'},thr:{n:'Gwinty (nóż, gwintownik)',c:'#fde047',g:'#facc15',dk:1,ln:'#ca9a00'},part:{n:'Rowki i przecinanie',c:'#fb7185',g:'#ec4899'},mill:{n:'Frezowanie',c:'#34d399',g:'#14b8a6',ln:'#10b981'},aux:{n:'Inne',c:'#94a3b8',g:'#64748b'}};
-const OCAT_ORD=['turn','bore','face','drill','thr','part','mill','aux'];
+  drill:{n:'Otwory (wiercenie, nawiercanie, rozwiercanie)',c:'#22d3ee',g:'#38bdf8',dk:1,ln:'#0891b2'},thr:{n:'Gwinty (nóż, gwintownik)',c:'#fde047',g:'#facc15',dk:1,ln:'#ca9a00'},part:{n:'Rowki',c:'#fb7185',g:'#ec4899'},cut:{n:'Przecinanie',c:'#e11d48',g:'#be185d'},mill:{n:'Frezowanie',c:'#34d399',g:'#14b8a6',ln:'#10b981'},aux:{n:'Inne',c:'#94a3b8',g:'#64748b'}};
+const OCAT_ORD=['turn','bore','face','drill','thr','part','cut','mill','aux'];
 function opCatOf(t){ if(['g71','g73','cont','trn','g90','backch'].includes(t)) return 'turn'; if(['g72','g94'].includes(t)) return 'face';
   if(['g74','spot','center','ream','g83','g87'].includes(t)) return 'drill'; if(['g76','g92','tapz','g84','g88'].includes(t)) return 'thr';
-  if(['grv','cut','g75','part','xfer'].includes(t)) return 'part'; if(['key','faceslot','flat','pocket'].includes(t)) return 'mill'; return 'aux'; }
+  if(['grv','g75'].includes(t)) return 'part'; if(['cut','part','xfer'].includes(t)) return 'cut'; if(['key','faceslot','flat','pocket'].includes(t)) return 'mill'; return 'aux'; }
 function ocFill(k,r){ const o=OCAT[k], base=o.g?`linear-gradient(90deg,${o.c},${o.g})`:o.c; return (r?`repeating-linear-gradient(135deg,rgba(0,0,0,0) 0 6px,${o.ls?'rgba(255,255,255,.2)':`rgba(0,0,0,${o.dk?.13:.2})`} 6px 10px),`:'')+base; }
 function isDarkTheme(){ const t=document.documentElement.getAttribute('data-theme'); return t?t==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches); }
 /* rodzaj + etap każdego ruchu: z operacji generatora (posuw zgrubny/wykańczający, narzędzie na gotowo) albo – dla wczytanego programu – z narzędzia */
@@ -6185,7 +6185,7 @@ function segOpClass(sg){ if(sg._oc&&sg._oc.src===SIMV.source) return sg._oc; con
 function segOpClass0(sg){ const gen=SIMV.source==='gen'&&LASTR&&LASTR.cops, i=gen?LASTR.cops[sg.line]:-1;
   if(gen&&i>=0&&OPS[i]){ const op=OPS[i], p=resolveParams(op,S); let c=opCatOf(op.type), st='f';
     if(p.strat) st=p.strat; else if(p.fin) st=p.fin==='none'?'r':'rf'; else if(p.stage) st=p.stage==='all'?'rf':p.stage;
-    if(st==='rf'&&c!=='turn'&&c!=='face'&&c!=='part'&&!(p.fR>0)) st='f';
+    if(st==='rf'&&c!=='turn'&&c!=='face'&&c!=='part'&&c!=='cut'&&!(p.fR>0)) st='f';
     if(c==='turn'&&p.side==='ID') c='bore';
     let r=st==='r';
     if(st==='rf'){ if(p.fin==='other'&&num(p.tF)>0) r=sg.tool!==num(p.tF); else { const fR=num(p.fR), fF=num(p.fF); r=fR>0&&fF>0&&Math.abs(fR-fF)>1e-9&&sg.fpr?Math.abs(sg.F-fR)<Math.abs(sg.F-fF):false; } }
