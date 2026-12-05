@@ -133,8 +133,8 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 .tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .tabs button{font:600 13px var(--f-body);border:1px solid var(--line);background:var(--panel2);color:var(--fg);padding:7px 12px;border-radius:6px;cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-footer.copy{margin:28px auto 0;max-width:720px;text-align:center;font-size:12px;line-height:1.6;color:var(--mute)}
-main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+footer.copy{margin:12px auto 0;text-align:center;font-size:11px;line-height:1.4;color:var(--mute);opacity:.85}
+main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 14px}
 .grid{display:grid;grid-template-columns:260px minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
 @media (min-width:1500px){.grid{grid-template-columns:310px minmax(0,1fr) minmax(0,1fr)}}
 @media (max-width:1180px){.grid{grid-template-columns:240px minmax(0,1fr)} .out-col{grid-column:1/-1}}
@@ -621,7 +621,7 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 .dock{display:none}
 @media (min-width:761px){
   body.v-prog .dock{display:flex;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:12;gap:2px;padding:7px;background:color-mix(in srgb,var(--panel-solid) 72%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh)}
-  body.v-prog main{padding-bottom:110px}
+  body.v-prog main{padding-bottom:86px}
   body.v-prog .toast{bottom:104px}
 }
 .dock button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 13px;border:0;border-radius:15px;background:transparent;color:var(--mute);font:600 11.5px var(--f-body);cursor:pointer;min-width:64px}
@@ -824,7 +824,7 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
       </div>
     </div>
   </section>
-  <footer class="copy">© 2026 Łukasz Tomczyk · LatheLAB · Wszelkie prawa zastrzeżone.<br>Kopiowanie, rozpowszechnianie i modyfikowanie programu bez zgody autora jest zabronione.</footer>
+  <footer class="copy">© 2026 Łukasz Tomczyk · LatheLAB · Wszelkie prawa zastrzeżone · kopiowanie i rozpowszechnianie bez zgody autora zabronione</footer>
 </main>
 <div class="modal" id="profModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
   <div class="mbox">
