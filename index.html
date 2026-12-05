@@ -4930,7 +4930,7 @@ function toolInfoFromOps(){ const m={};
     if(op.type==='part') set(t,{k:'OD',wL:p.ref==='R'?p.tw:0,wR:p.ref==='R'?0:p.tw,rc:Math.min(num(p.rc),num(p.tw)/2)});
     if(op.type==='xfer') set(t,{k:'OD',wL:p.tw,wR:0});
     if(['g76','g92'].includes(op.type)) set(t,{k:id,wL:p.P*0.3,wR:p.P*0.3});
-    if(op.type==='g74') set(t,{k:'drill',dr:p.dd/2});
+    if(op.type==='g74') set(t,{k:'drill',dr:p.dd/2,pt:118});
     if(op.type==='ream') set(t,{k:'drill',dr:(p.dr||10)/2}); if(op.type==='tapz') set(t,{k:'drill',dr:Math.max(0.5,(p.Dt-p.P)/2)});
     if(op.type==='spot') set(t,{k:'cone',R:(p.ds||10)/2,ang:num(p.ang)||90});
     if(op.type==='center'){ const row=CENT.find(r=>Math.abs(r[0]-num(p.d1))<1e-6)||CENT[3]; set(t,{k:'cone',R:row[1]/2,ang:60,r1:row[0]/2,l:p.lp>0?p.lp:1.2*row[0]}); }
@@ -5051,7 +5051,7 @@ function model1D(T,DZ,init,filt,useC){ const st=SIMV.stock; let z0,dz,n,ro,ri;
   for(let i=0;i<n;i++) if(z0+i*dz<-st.L){ ro[i]=0; } }
   const pass=filt||(seg=>!(seg.sub&&!SIMV.subOnly));
   const ix=z=>Math.max(0,Math.min(n-1,Math.round((z-z0)/dz)));
-  const cut=(k,z,r)=>{ if(k.k==='drill'){ for(let i=ix(z);i<n;i++) if(ri[i]<k.dr) ri[i]=k.dr; return; }
+  const cut=(k,z,r)=>{ if(k.k==='drill'){ const tg=k.pt>0?Math.tan(k.pt*Math.PI/360):0; for(let i=ix(z);i<n;i++){ const rad=tg?Math.min(k.dr,Math.max(0,z0+i*dz-z)*tg):k.dr; if(ri[i]<rad) ri[i]=rad; } return; }
     if(k.k==='cone'){ const tg=Math.tan(k.ang*Math.PI/360), r1=k.r1||0, l=k.l||0; for(let i=ix(z);i<n;i++){ const d=z0+i*dz-z; const rad=d<l?r1:Math.min(k.R,r1+(d-l)*tg); if(ri[i]<rad) ri[i]=rad; } return; }
     if(k.k==='ID'){ if(k.rn>0||k.rc>0){ for(let i=ix(z-(k.wL||0));i<=ix(z+(k.wR||0.4));i++){ const h=toolRise(k,z0+i*dz-z); if(isFinite(h)&&ri[i]<r-h) ri[i]=r-h; } return; }
       for(let i=ix(z-(k.wL??0.4));i<=ix(z+(k.wR??0.4));i++) if(ri[i]<r) ri[i]=r; return; }
@@ -6292,7 +6292,7 @@ function toolRise(k,d){ if(k.rc>0&&k.bk==null){ const m=Math.min(d+(k.wL||0),(k.
 function toolKind(t){ const inf=SIMV.info[t]; if(inf&&inf.k!=='none') return inf; const tv=inf&&inf.tv;
   if(tv){ const b=toolKindRaw(t); return {...b,tv}; } return toolKindRaw(t); }
 function toolKindRaw(t){ const ax=SIMV.kinds[t]; const D=SIMV.stock.D;
-  if(ax===undefined) return {k:'OD',wL:0,wR:6,bk:3}; if(Math.abs(ax)<0.05) return {k:'drill',dr:3}; return ax<D-0.5?{k:'ID',wL:0,wR:0.4}:{k:'OD',wL:0,wR:6,bk:3}; }
+  if(ax===undefined) return {k:'OD',wL:0,wR:6,bk:3}; if(Math.abs(ax)<0.05) return {k:'drill',dr:3,pt:118}; return ax<D-0.5?{k:'ID',wL:0,wR:0.4}:{k:'OD',wL:0,wR:6,bk:3}; }
 function simCommit(seg,f0,f1){
   if(seg.k==='b'){ if(seg.ev==='xfer'&&f0===0&&f1>0) subXfer(seg); if(seg.ev==='drop'&&f1>=1&&f0<1){ const s2=SIMV.v.s2ctx; s2.setTransform(1,0,0,1,0,0); s2.clearRect(0,0,SIMV.v.W,SIMV.v.Lh); } return; }
   if(seg.sub){ const v=SIMV.v, a2=2*v.px(0); v.pctx.save(); v.pctx.setTransform(-1,0,0,1,a2+(subFd(seg.fF)-seg.u0)*v.sc,0); v.s2ctx.setTransform(-1,0,0,1,a2-seg.u0*v.sc+v.o2,0);
@@ -6321,7 +6321,8 @@ function simCommit0(seg,f0,f1,sub){
         if(k.k==='cone'){ const tg=Math.tan(k.ang*Math.PI/360), r1=k.r1||0, l=k.l||0, zc=z+l; // nawiertak: (prowadzenie) + stożek
           s.beginPath(); s.moveTo(v.px(z),v.sy(0)); if(r1>0){ s.lineTo(v.px(z),v.sy(r1)); s.lineTo(v.px(zc),v.sy(r1)); } else s.lineTo(v.px(z),v.sy(0));
           s.lineTo(v.px(zc+(k.R-r1)/tg),v.sy(k.R)); s.lineTo(v.px(v.zmax),v.sy(k.R)); s.lineTo(v.px(v.zmax),v.sy(0)); s.closePath(); s.fill(); }
-        else if(k.k==='drill'){ s.fillRect(v.px(z),v.sy(k.dr),v.px(v.zmax)-v.px(z),v.sy(0)-v.sy(k.dr)+1); }
+        else if(k.k==='drill'){ const cl=k.pt>0?k.dr/Math.tan(k.pt*Math.PI/360):0; // wiertło: stożek wierzchołka (118°) + pełna średnica
+          s.beginPath(); s.moveTo(v.px(z),v.sy(0)+1); s.lineTo(v.px(z+cl),v.sy(k.dr)); s.lineTo(v.px(v.zmax),v.sy(k.dr)); s.lineTo(v.px(v.zmax),v.sy(0)+1); s.closePath(); s.fill(); }
         else if(k.bk!==undefined){ // płytka jako klin: krawędź tylna wznosi się pod kątem wstecznym, więc nie „zjada” podcięcia
           const yT=k.k==='ID'?v.sy(0)+1:0, sg=k.k==='ID'?-1:1, D=[-k.wL]; if(k.rn>0){ const nz=k.nz??k.rn; for(let j=0;j<=8;j++){ const d=nz-k.rn+2*k.rn*j/8; if(d>-k.wL&&d<k.wR) D.push(d); } } else D.push(0); D.push(k.wR);
           s.beginPath(); s.moveTo(v.px(z-k.wL),yT); D.forEach(d=>{ const h=toolRise(k,d); s.lineTo(v.px(z+d),v.sy(Math.max(0,r+sg*(isFinite(h)?h:0)))); }); s.lineTo(v.px(z+k.wR),yT); s.closePath(); s.fill(); }
