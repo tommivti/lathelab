@@ -2618,7 +2618,7 @@ function needEqHTML(cy,m){ const need=cy.needSub?(m.y?'sy':'sc'):cy.needY?(m.sub
 function renderNewOp(){ const ed=$('#editor'), n=NEWOP, cy=CY[n.type], a=n.a, mach=MACH[S.machine];
   const qs=(NQ[n.type]||[]).filter(k=>!(k==='side'&&['g72','g73','g94'].includes(n.type))&&!(k==='Db'&&a.side!=='ID')&&!(n.type==='key'&&['W','depth'].includes(k)&&a.kstd!=='own'));
   const unavailable=(cy.kind==='live'&&!mach.live)||(cy.needY&&!mach.y)||(cy.needSub&&!mach.sub);
-  let h=`<div class="hd"><h2>Nowa operacja</h2><span style="font-weight:600">${esc(cy.code)} · ${esc(cy.name)}</span></div><div class="bd newop">
+  let h=`<div class="hd"><h2>Nowa operacja</h2><span style="font-weight:600">${isoMode()&&cy.kind!=='raw'?'':esc(cy.code)+' · '}${esc(cy.name)}</span></div><div class="bd newop">
     ${unavailable?needEqHTML(cy,mach):''}
     <p class="note" style="max-width:75ch">${esc(cy.desc)}</p>`;
   if(n.tmp){ syncTmp(); const t=n.tmp, p=resolveParams(t,S);
@@ -2951,7 +2951,7 @@ function generate(S,ops){
       else if(S.home==='both'){out.push({t:`G28 U0.${y?' V0.':''} W0.`+ex('POWROT NA BAZE'),home:'XZ'});}
       else {out.push({t:'G28 U0.'+ex('BAZA X'),home:'X'}); if(y) out.push({t:'G28 V0.'+ex('BAZA Y'),home:'Y'}); out.push({t:'G28 W0.'+ex('BAZA Z'),home:'Z'});}
     },
-    head(op){ const t=+op.tool||1; if(t<1||t>24) c.warn('Nr narzędzia poza zakresem głowicy.','bad'); c.C(`OP ${curOp+1}: ${CY[op.type].code} ${CY[op.type].name}`); c.C(`T${p2(t)} ${op.tdesc||insName(op)}`); },
+    head(op){ const t=+op.tool||1; if(t<1||t>24) c.warn('Nr narzędzia poza zakresem głowicy.','bad'); c.C(`OP ${curOp+1}: ${c.iso?'':CY[op.type].code+' '}${CY[op.type].name}`); c.C(`T${p2(t)} ${op.tdesc||insName(op)}`); },
     sp2(op){ return opSp2(op,S,mach); },
     start(op,o){
       const t=+op.tool||1, of=+op.off||t, s2=c.sp2(op);
@@ -2969,7 +2969,7 @@ function generate(S,ops){
     liveStart(op,o){
       if(!mach.live) c.warn('Ta operacja wymaga narzędzi napędzanych i osi C (Ustawienia maszyny).','bad');
       const t=+op.tool||1, of=+op.off||t;
-      c.C(`OP ${curOp+1}: ${CY[op.type].code} ${CY[op.type].name}`); c.C(`T${p2(t)} ${op.tdesc||insName(op)}`);
+      c.C(`OP ${curOp+1}: ${c.iso?'':CY[op.type].code+' '}${CY[op.type].name}`); c.C(`T${p2(t)} ${op.tdesc||insName(op)}`);
       const s2=c.sp2(op); if(s2) c.C('WRZECIONO 2');
       out.push({t:(s2?S.c2On:S.cOn)+ex(s2?'OS C WRZECIONA 2 WLACZ':'OS C WLACZ')});
       if(S.cHome) out.push({t:'G28 H0.'+ex('BAZOWANIE OSI C')});
@@ -3177,7 +3177,7 @@ const stageOf=o=>{ const c=CY[o.type]; if(!c||!o.p) return null; const k=c.stage
 const stageTag=o=>{ const v=stageOf(o); return v==='r'?' – zgrubnie':v==='f'?' – na gotowo':''; };
 function renderOps(){ setTimeout(()=>{ try{ if(LAST) renderOutBadges(); }catch(e){} },0);
   $('#opCount').textContent=OPS.length?`${OPS.length} op.`:'';
-  $('#opList').innerHTML=OPS.length?OPS.map((o,i)=>{const c=CY[o.type];const sk=stageOf(o), sb=sk==='r'?'<em class="stg r" title="Obróbka zgrubna">zgrubnie</em>':sk==='f'?'<em class="stg f" title="Obróbka na gotowo (wykańczająca)">na gotowo</em>':''; return `<li class="${i===SEL?'sel':''}" data-i="${i}" style="--oc:${opColor(i)}" title="${esc(`${i+1}. ${c.name}${stageTag(o)} · ${c.code}${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}`)}"><span class="num">${i+1}</span><span class="nm"><b>${esc(c.name)}</b><span>${sb}${esc(c.code)}${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}${opSp2(o)&&o.type!=='xfer'?' · WRZ 2':''}</span></span><span class="ctl"><button class="icon-btn" data-a="up" data-i="${i}" aria-label="W górę">↑</button><button class="icon-btn" data-a="dn" data-i="${i}" aria-label="W dół">↓</button><button class="icon-btn" data-a="cp" data-i="${i}" aria-label="Duplikuj">⧉</button><button class="icon-btn" data-a="rm" data-i="${i}" aria-label="Usuń">✕</button></span></li>`}).join(''):`<li style="cursor:default"><span></span><span class="note">Brak operacji. Dodaj pierwszą poniżej albo wczytaj przykład.</span><span></span></li>`;
+  $('#opList').innerHTML=OPS.length?OPS.map((o,i)=>{const c=CY[o.type];const sk=stageOf(o), sb=sk==='r'?'<em class="stg r" title="Obróbka zgrubna">zgrubnie</em>':sk==='f'?'<em class="stg f" title="Obróbka na gotowo (wykańczająca)">na gotowo</em>':''; return `<li class="${i===SEL?'sel':''}" data-i="${i}" style="--oc:${opColor(i)}" title="${esc(`${i+1}. ${c.name}${stageTag(o)} · ${opCodes(i)}${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}`)}"><span class="num">${i+1}</span><span class="nm"><b>${esc(c.name)}</b><span>${sb}<span class="opc" data-i="${i}">${esc(opCodes(i))}</span>${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}${opSp2(o)&&o.type!=='xfer'?' · WRZ 2':''}</span></span><span class="ctl"><button class="icon-btn" data-a="up" data-i="${i}" aria-label="W górę">↑</button><button class="icon-btn" data-a="dn" data-i="${i}" aria-label="W dół">↓</button><button class="icon-btn" data-a="cp" data-i="${i}" aria-label="Duplikuj">⧉</button><button class="icon-btn" data-a="rm" data-i="${i}" aria-label="Usuń">✕</button></span></li>`}).join(''):`<li style="cursor:default"><span></span><span class="note">Brak operacji. Dodaj pierwszą poniżej albo wczytaj przykład.</span><span></span></li>`;
 }
 function fieldHTML(f,val,rec,id,P){
   const r=rec[f.k]; let chip='';
@@ -3203,7 +3203,7 @@ function renderEditor(){
   if(op&&op.type==='grv') op.p.zg=grvZ(op); if(op&&op.type==='cut') op.p.Lp=+(-cutZ(op)).toFixed(3); // pozycja z narysowanego konturu
   if(!op){ ed.innerHTML=`<div class="hd"><h2>Parametry</h2></div><div class="bd"><p class="note">Wybierz operację z listy po lewej.</p></div>`; return; }
   const cy=CY[op.type], p=resolveParams(op,S), rec=recFor(op);
-  let h=`<div class="hd"><h2>${esc(cy.code)}</h2><span style="font-weight:600">${esc(cy.name)}</span>${cy.kind!=='raw'?`<button class="btn sm" id="recAll" style="margin-left:auto">Zastosuj wszystkie zalecane</button>`:''}</div><div class="bd"><div class="opwarn" id="opWarn" aria-live="polite"></div>`;
+  let h=`<div class="hd"><h2 id="edCode">${esc(opCodes(SEL))}</h2><span style="font-weight:600">${esc(cy.name)}</span>${cy.kind!=='raw'?`<button class="btn sm" id="recAll" style="margin-left:auto">Zastosuj wszystkie zalecane</button>`:''}</div><div class="bd"><div class="opwarn" id="opWarn" aria-live="polite"></div>`;
   if(S.style!=='iso'&&!CTRL[ctrlOf()].isoOnly) h+=`<details class="desc" id="descBox" ${DESC_OPEN?'open':''}><summary>Opis cyklu i format bloków</summary><p>${esc(cy.desc)}</p>${cy.fmt?`<pre>${esc(cy.fmt)}</pre>`:''}${ctrlNote(op.type)}</details>`;
   if(cy.kind!=='raw'){
     const cui=NO_CAT?'':catUI(op), own=true;
@@ -3359,8 +3359,15 @@ function pmWarns(){ const el=$('#pmWarn'); if(!el) return;
   const w=LASTW.filter(x=>x.op===SEL);
   el.innerHTML=w.length?w.map(x=>`<div class="w ${x.lvl==='bad'?'bad':''}" style="margin-bottom:8px">${esc(x.m)}</div>`).join(''):`<div class="w ok" style="margin-bottom:8px">Kontur poprawny – G-kod wygenerowany.</div>`; } function renderOutBadges(){ /* znaczniki odświeżane w renderOut */ }
 let LASTR=null; let CODEPT=null; // CODEPT: kliknięta linia G-kodu {di – nr linii na liście, ci – linia kanoniczna, op, text – program}
+/* kod operacji do opisu: w trybie „Rozpisany” – kody ruchu, które ta operacja naprawdę ma w programie (np. G00 · G01 · G32), zamiast nazwy cyklu (G76…) */
+const isoMode=()=>S.style==='iso'||!!CTRL[ctrlOf()].isoOnly;
+function opCodes(i){ const op=OPS[i], cy=op&&CY[op.type]; if(!cy) return ''; if(!isoMode()||cy.kind==='raw') return cy.code;
+  const sie=ctrlOf()==='siemens', set=new Set(); if(LASTR&&LASTR.cops&&LASTR.canon) LASTR.canon.forEach((l,j)=>{ if(LASTR.cops[j]!==i) return; const t=String(l).replace(/\(.*?\)/g,'').replace(/;.*$/,'');
+    (t.match(/\bG0?[0-3](?!\d)|\bG3[23](?!\d)/g)||[]).forEach(m=>{ const n=+m.slice(1); set.add('G'+(sie?String(n):String(n).padStart(2,'0'))); }); });
+  return set.size?[...set].sort((a,b)=>+a.slice(1)-+b.slice(1)).join(' · '):(sie?'G0 · G1':'G00 · G01'); }
+function refreshOpCodes(){ const h=$('#edCode'); if(h&&SEL>=0) h.textContent=opCodes(SEL); document.querySelectorAll('#opList .opc[data-i]').forEach(e=>{ const v=opCodes(+e.dataset.i); if(e.textContent!==v) e.textContent=v; }); }
 function renderOut(){
-  const r=generate(S,OPS); LASTR=r; LAST=r.lines.join('\n');
+  const r=generate(S,OPS); LASTR=r; LAST=r.lines.join('\n'); try{ refreshOpCodes(); }catch(e){}
   if(CODEPT&&CODEPT.text!==LAST) CODEPT=null; // program się zmienił – znacznik linii nieaktualny
   $('#out').innerHTML=r.lines.map((l,i)=>`<span class="gl${CODEPT&&CODEPT.di===i?' at':''}" data-op="${r.ops?r.ops[i]:-1}" data-i="${i}">${hl(l)||'&#8203;'}</span>`).join('');
   markOp();
@@ -4079,7 +4086,7 @@ function pmSelect(i){ PM.sel=i; const box=PM.open?$('#pmTable'):ed;
   const r=box.querySelector(`tr[data-row="${i}"]`); if(r){ r.classList.add('rsel'); r.scrollIntoView({block:'nearest'}); if(!PM.open||pmSelect.focusInput){ const inp=r.querySelector('input[data-pk="x"]'); if(inp) inp.focus({preventScroll:true}); } }
   const g=document.querySelector(`#pmPrev .pt[data-pt="${i}"]`); if(g){ g.classList.add('on'); if(PM.open&&!pmSelect.focusInput) g.focus({preventScroll:true}); } pmPop(); }
 function pmRender(){ const op=curProfOp(); if(!op||!op.profile){ pmClose(); return; } const cy=CY[op.type];
-  $('#pmTitle').textContent=`${cy.code} · ${cy.name}`; pmWarns(); $('#pmPrev').innerHTML=previewSVG(op,resolveParams(op,S),true); setTimeout(pmAfterDraw,0); $('#pmTable').innerHTML=profTableHTML(op)+
+  $('#pmTitle').textContent=isoMode()&&cy.kind!=='raw'?cy.name:`${cy.code} · ${cy.name}`; pmWarns(); $('#pmPrev').innerHTML=previewSVG(op,resolveParams(op,S),true); setTimeout(pmAfterDraw,0); $('#pmTable').innerHTML=profTableHTML(op)+
    `<p class="note" style="margin-top:10px">Kliknij punkt na rysunku, żeby edytować jego wiersz. Zmiany od razu widać na rysunku i w G-kodzie. ${op.type==='g72'?'Kontur od tyłu do czoła.':op.type==='cont'?'Nóż pojedzie w kierunku rysowania – zobacz strzałki.':'Kontur od czoła (Z0) w stronę uchwytu.'}</p>`; }
 let pmLastFocus=null;
 function pmOpen(){ pmLastFocus=document.activeElement; PM.open=true; PM.view=null; $('#profModal').hidden=false; document.body.classList.add('modal-open'); pmRender(); setTimeout(()=>$('#pmClose').focus(),0); }
