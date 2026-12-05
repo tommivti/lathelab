@@ -333,6 +333,10 @@ body.modal-open{overflow:hidden}
 .mdbody h3{font-family:var(--f-head);font-size:15px;text-transform:uppercase;letter-spacing:.03em;margin:18px 0 6px}
 .mdbody .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px}
 .mdbody .fld .err{color:var(--bad);font-size:12px;font-weight:600}
+.fld.fbad input,.fld.fbad select{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad) inset}
+.fld.fwarn input{border-color:var(--warn,#d89614);box-shadow:0 0 0 1px var(--warn,#d89614) inset}
+#pf .fld .err{display:block;color:var(--bad);font-size:12.5px;line-height:1.4;font-weight:600}
+#pf .fld.fwarn .err,.fld.fwarn .err{color:var(--warn)}
 .mdbody .fld.bad input{border-color:var(--bad)}
 .mdfoot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);align-items:center}
 .mdfoot .sp{flex:1}
@@ -730,7 +734,8 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 <p>Na iPhonie / iPadzie: otwórz <b>wersję online</b> (link z rozmowy) w Safari lub w aplikacji Claude. Podgląd plików w aplikacji Claude i w aplikacji Pliki nie uruchamia skryptów.</p>
 <p>Plik offline otwieraj w przeglądarce na komputerze (Chrome, Edge, Firefox, Safari) – dwuklik na pliku. Działa bez internetu.</p>
 <p lang="en" style="border-top:1px solid #3a4450;padding-top:10px"><b>LatheLAB – G-code for CNC lathes.</b> This preview does not run JavaScript, so the app is not shown. Open the file in a desktop browser (Chrome, Edge, Firefox, Safari) – double-click the file. It works without internet.</p></div></noscript>
-<script>try{var th=localStorage.getItem('lynxgc_theme');if(th==='light'||th==='dark')document.documentElement.dataset.theme=th}catch(e){}</script>
+<script>try{for(var i=localStorage.length-1;i>=0;i--){var ok=localStorage.key(i);if(ok&&ok.indexOf('lynxgc_')===0){var nk='lathelab.'+ok.slice(7);if(localStorage.getItem(nk)===null)localStorage.setItem(nk,localStorage.getItem(ok));localStorage.removeItem(ok);}}}catch(e){}/* migracja starych kluczy lynxgc_* */
+try{var th=localStorage.getItem('lathelab.theme');if(th==='light'||th==='dark')document.documentElement.dataset.theme=th}catch(e){}</script>
 <template id="lt-pl"><header class="top">
   <div class="brand"><svg class="bmark" viewBox="100 100 320 320" aria-hidden="true"><defs><linearGradient id="abmG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--lab1)"/><stop offset="1" stop-color="var(--lab2)"/></linearGradient></defs><path d="M110 110H180V340H320V410H110Z" fill="currentColor"/><path d="M220 110H290V250H410V320H220Z" fill="url(#abmG)"/></svg><div class="bwrap"><h1><span class="wm">Lathe<span class="lab">LAB</span></span></h1><span class="by">Stworzone przez Łukasz Tomczyk</span></div><span class="sub">Fanuc · Haas · Siemens · ISO</span></div>
   <button class="thbtn" id="thBtn" type="button" title="Tryb jasny / ciemny" aria-label="Przełącz tryb jasny / ciemny">☾</button>
@@ -760,7 +765,6 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
           <select id="addSel"></select>
           <button class="btn pri" id="addBtn">+ Dodaj do programu</button>
           <div class="row"><button class="btn sm" id="impBtn" title="Odczytaj gotowy program G-kod: narzędzia, cykle, kontury">📂 Wczytaj G-kod</button><button class="btn sm" id="demoBtn">Wczytaj przykład</button><button class="btn sm" id="clearBtn">Wyczyść</button></div>
-          <div id="clearConfirm" hidden class="row"><span class="note">Usunąć wszystkie operacje?</span><button class="btn sm" id="clearYes">Tak, usuń</button><button class="btn sm" id="clearNo">Anuluj</button></div>
         </div>
         <ul class="ops" id="opList"></ul>
       </div>
@@ -955,11 +959,11 @@ Object.entries(CSEL).forEach(([ck,c])=>c.eq.forEach(e=>{ MACH[ck+'_'+e]={n:`${c.
 const MACH_OLD={l2100:'fanuc_t',l2100m:'fanuc_c',l2100y:'fanuc_y',l2100ly:'fanuc_y',puma:'fanuc_t',pumam:'fanuc_c',pumay:'fanuc_y',fan:'fanuc_t',fanm:'fanuc_c',fany:'fanuc_y',mazak:'mazak_t',mitsu:'mitsu_t',haas10:'haas_t',haas20:'haas_t',haas30:'haas_t',haasm:'haas_c',sie:'siemens_t',iso:'iso_t'};
 Object.entries(MACH_OLD).forEach(([o,n])=>{ MACH[o]={...MACH[n],alias:n}; }); // zgodność ze starymi zapisami
 /* MASZYNY OPERATORA: sterowanie + wyposażenie + kody M, które różnią się między maszynami (zapis w przeglądarce) */
-const MCK=['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff'], LIMK=['maxRpm','liveMax','yLim','threadMaxF'];
-let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lynxgc_mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
+const MCK=['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff'], LIMK=['maxRpm','liveMax','yLim','threadMaxF','rapid'];
+let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lathelab.mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
 function regUMach(){ Object.keys(MACH).forEach(k=>{ if(k.startsWith('u_')) delete MACH[k]; });
   UMACH.forEach(u=>{ const c=CSEL[u.cs]; if(!c) return; const eq=c.eq.includes(u.eq)?u.eq:'t'; MACH['u_'+u.id]={n:u.n,cs:u.cs,eq,ctrl:c.ctrl,live:EQ[eq].live,y:EQ[eq].y,sub:!!EQ[eq].sub,mc:u.mc||{},mcCheck:false,verify:c.verify,user:true,uid:u.id,lim:u.lim||{}}; }); }
-function saveUMach(){ try{ localStorage.setItem('lynxgc_mach',JSON.stringify(UMACH)); }catch(e){} regUMach(); }
+function saveUMach(){ try{ localStorage.setItem('lathelab.mach',JSON.stringify(UMACH)); }catch(e){} regUMach(); }
 regUMach();
 const ctrlOf=()=>(MACH[S.machine]||MACH.fanuc_t).ctrl;
 const machOf=()=>MACH[S.machine]||MACH.fanuc_t;
@@ -968,7 +972,7 @@ const opSp2=(op,Sx,m)=>{ Sx=Sx||S; m=m||MACH[Sx.machine]||MACH.fanuc_t; return !
 
 const DEF_S = {
   machine:'fanuc_t', hard:200, siHomeX:'G75 FP=1 X1=0', siHomeZ:'G75 FP=1 Z1=0', progNum:1001, progName:'DETAL', material:'c45', stockD:50, maxRpm:3500, liveMax:5000, yLim:52.5,
-  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000,
+  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000,
   cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', clampOn:'M68', clampOff:'M69', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
   // przeciwwrzeciono (DMG MORI NL/NLX SY – MAPPS): kody do potwierdzenia na maszynie
   sp2CW:'M203', sp2CCW:'M204', sp2Stop:'M205', c2On:'M245', ch2Close:'M210', ch2Open:'M211', syncOn:'G114.1 H1 D-2', syncOff:'G113', bHome:'G330', subWcs:'G55', spindle:'1', bWork:-200, bAtZ0:-720, subFz:0.5, bFeed:1000, subChuckD:210, subEnd:'m00'
@@ -2440,10 +2444,10 @@ function catDefault(op,famId){ const f=TF[famId], G=isoOf(), p=op.p||{};
   else if(f.kind==='drill') si=near(p.dd||8); else if(f.kind==='tap'||f.kind==='mill') si=near(p.Dt||8);
   return {fam:famId,g,si}; }
 /* historia narzędzi: w ilu operacjach użyto danego narzędzia (pamięć przeglądarki + kopia zapasowa) */
-let TUSE={}; try{ TUSE=JSON.parse(localStorage.getItem('lynxgc_tools')||'{}')||{}; }catch(e){}
+let TUSE={}; try{ TUSE=JSON.parse(localStorage.getItem('lathelab.tools')||'{}')||{}; }catch(e){}
 const famKey=f=>`${f.b}|${f.kind}|${f.code}|${f.br||''}`;
 function useKey(c){ const f=TF[c.fam]; return f?`${famKey(f)}#${c.g}#${JSON.stringify(f.sizes[c.si])}`:''; }
-function saveTuse(){ try{ localStorage.setItem('lynxgc_tools',JSON.stringify(TUSE)); }catch(e){} }
+function saveTuse(){ try{ localStorage.setItem('lathelab.tools',JSON.stringify(TUSE)); }catch(e){} }
 function recordUse(op){ if(!op.cat) return; const k=useKey(op.cat); if(!k||op.catUsed===k) return;
   if(op.catUsed&&TUSE[op.catUsed]) TUSE[op.catUsed].n=Math.max(0,TUSE[op.catUsed].n-1);
   const u=TUSE[k]||{n:0,t:0}; u.n++; u.t=Date.now(); TUSE[k]=u; op.catUsed=k; saveTuse(); }
@@ -3059,7 +3063,7 @@ function generate(S,ops){
     try{ const rp=resolveParams(op,S);
       // planowanie czoła po innych operacjach: start nad rzeczywistym materiałem (np. czoło na gotowo po zgrubnym toczeniu), a nie nad Ø pręta
       if(op.type==='g94'&&i>0){ const d=autoFaceD(S,ops,i,rp); if(d&&d<rp.D-0.4){ c.info(`Planowanie startuje z Ø${F(d).replace(/\.$/,'')} zamiast Ø${F(rp.D).replace(/\.$/,'')} – tyle zostało materiału przy czole po poprzednich operacjach (symulacja).`); rp.D=d; } }
-      cy.gen(c,rp,op); sizeCheck(c,op,rp); vcCheck(c,op,rp); }catch(e){ c.warn('Błąd generowania: '+e.message,'bad'); }
+      cy.gen(c,rp,op); sizeCheck(c,op,rp); vcCheck(c,op,rp); paramCheck(c,op); }catch(e){ c.warn('Błąd generowania: '+e.message,'bad'); }
     c.iso=isoSave;
   });
   curOp=-1;
@@ -3167,8 +3171,8 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
-function save(){ try{localStorage.setItem('lynxgc_v1',JSON.stringify({S,OPS,SEL,VIEW,iso1:1}))}catch(e){} }
-function load(){ try{const d=JSON.parse(localStorage.getItem('lynxgc_v1')||'null'); if(d){S={...DEF_S,...d.S}; if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
+function save(){ try{localStorage.setItem('lathelab.v1',JSON.stringify({S,OPS,SEL,VIEW,iso1:1}))}catch(e){} }
+function load(){ try{const d=JSON.parse(localStorage.getItem('lathelab.v1')||'null'); if(d){S={...DEF_S,...d.S}; if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
 let uid=1;
 function freeTool(){ const used=new Set(OPS.filter(o=>CY[o.type]&&CY[o.type].kind!=='raw').map(o=>+o.tool)); for(let t=1;t<=12;t++) if(!used.has(t)) return t; return 12; }
 function newOp(type){ const cy=CY[type]; const op={id:Date.now()+(uid++),type,tool:1,off:1,tdesc:'',dir:cy.kind==='live'?'CW':S.dir,p:{}};
@@ -3202,6 +3206,24 @@ function sizeAdj(op,p){ const out={}; if(!['g71','g72','g73','g90','g94','cont']
 function vcCheck(c,op,p){ const m=matEff(), cy=CY[op.type]; if(!cy||cy.kind==='raw') return;
   const ref={g71:m.r[0],g72:m.r[0],g73:m.r[0],g90:m.r[0],g94:m.r[0],g75:m.gr[0],part:m.pt[0],g76:m.th,g92:m.th}[op.type]; if(!ref) return;
   const vc=num(p.vcR||p.vc||0); if(vc>ref*1.8) c.warn(`Vc ${I(vc)} m/min jest dużo wyższa niż typowa dla materiału ${MAT[S.material].n.split('(')[0].trim()} (ok. ${I(ref)} m/min). Sprawdź parametry – „Zastosuj wszystkie zalecane” ustawi właściwe.`,'bad',{k:'vc'}); }
+/* kontrola wartości pól: puste/zerowe Vc, posuw, głębokość, obroty, skok; wartości dużo większe od zalecanych */
+const FLD_N=['n','dN','cnt'];
+function fieldProblem(f,v,rec,op){ if(!f||['s','t','a','c'].includes(f.t)) return null; const raw=String(v==null?'':v).trim(), x=num(raw), u=f.u||'', fx=a=>String(+(+a).toFixed(3)).replace('.',','), r=rec&&rec[f.k]!=null?num(rec[f.k]):0;
+  const empty=raw===''||!isFinite(parseFloat(raw.replace(',','.')));
+  if(u==='m/min'){ if(empty||x<=0) return {lvl:'bad',m:`${f.l}: ${empty?'pole jest puste':'wartość '+fx(x)} – wrzeciono dostałoby S0 i nie ruszy. Wpisz prędkość skrawania${r>0?` (zalecane ${fx(r)} m/min)`:''}.`};
+    if(x>1500) return {lvl:'bad',m:`${f.l} ${fx(x)} m/min jest nierealna dla toczenia. Sprawdź, czy nie wpisano obrotów zamiast Vc.`}; return null; }
+  if(u==='mm/obr'||u==='mm/ząb'){ if(empty||x<=0) return {lvl:'bad',m:`${f.l}: ${empty?'pole jest puste':'wartość '+fx(x)} – posuw F0 zatrzyma narzędzie w materiale albo sterowanie zgłosi alarm. Wpisz posuw${r>0?` (zalecane ${fx(r)} ${u})`:''}.`};
+    if(u==='mm/obr'&&x>1.2) return {lvl:'bad',m:`${f.l} ${fx(x)} mm/obr jest nierealny – typowo 0,05–0,5 mm/obr. Sprawdź, czy nie wpisano posuwu w mm/min.`};
+    if(r>0&&x>r*3) return {lvl:'warn',m:`${f.l} ${fx(x)} ${u} jest ponad 3 razy większy od zalecanego (${fx(r)} ${u}). Grozi wyłamaniem płytki – sprawdź wartość.`}; return null; }
+  if(u==='mm/min'||u==='obr/min'){ if(empty||x<=0) return {lvl:'bad',m:`${f.l}: ${empty?'pole jest puste':'wartość '+fx(x)} – wpisz wartość większą od 0.`}; return null; }
+  if(f.k==='ap'){ if(empty||x<=0) return {lvl:'bad',m:`${f.l}: ${empty?'pole jest puste':'wartość '+fx(x)} – głębokość musi być większa od 0${r>0?` (zalecane ${fx(r)} mm)`:''}.`};
+    if(r>0&&x>r*2.5) return {lvl:'warn',m:`${f.l} ${fx(x)} mm jest ponad 2,5 razy większa od zalecanej (${fx(r)} mm). Sprawdź sztywność i moc maszyny.`}; return null; }
+  if(f.k==='P'&&u==='mm'&&(empty||x<=0)) return {lvl:'bad',m:`${f.l}: ${empty?'pole jest puste':'wartość '+fx(x)} – skok musi być większy od 0.`};
+  if(FLD_N.includes(f.k)&&(empty||x<1)) return {lvl:'bad',m:`${f.l}: wpisz co najmniej 1.`};
+  return null; }
+function fieldVisible(f,p){ try{ return !f.show||!!f.show(p); }catch(e){ return true; } }
+function paramCheck(c,op){ const cy=CY[op.type]; if(!cy||cy.kind==='raw'||!cy.fields) return; let rp, rec={}; try{ rp=resolveParams(op,S); }catch(e){ return; } try{ rec=recFor(op); }catch(e){}
+  cy.fields.forEach(f=>{ if(!fieldVisible(f,rp)) return; const v=op.p[f.k]===undefined?(typeof f.d==='function'?f.d(S):f.d):op.p[f.k]; const pr=fieldProblem(f,v,rec,op); if(pr) c.warn(pr.m,pr.lvl,{k:'fld',key:f.k}); }); }
 function sizeCheck(c,op,p){ if(!['g71','g72','g73','g90','cont'].includes(op.type)||(p.side||'OD')==='ID') return; const D=num(p.D)||S.stockD, L=partLen(op,p);
   if(D>0&&L/D>4) c.warn(`Detal smukły: długość toczenia ok. ${F(L).replace(/\.$/,'')} mm przy Ø${F(D).replace(/\.$/,'')} (L/D = ${(L/D).toFixed(1)}). Bez podparcia będzie drgał i uginał się – zrób nakiełek (operacja „Nakiełek”) i podeprzyj kłem konika albo zmniejsz wysięg. Zalecana głębokość i posuw są już zmniejszone.`);
   let dmin=D; if(op.profile&&op.profile.length) dmin=Math.min(...profSolved(op).map(q=>num(q.x)).filter(x=>x>0.5),D); const vc=num(p.vcF||p.vc||p.vcR||0);
@@ -3218,10 +3240,16 @@ CY.g94.name='Toczenie czoła (planowanie)'; CY.g76.name='Gwintowanie nożem – 
 ['g74','spot','center','ream','tapz'].forEach(k=>{ if(CY[k]) CY[k].grp='Wiercenie'; });
 { const i=ORDER.indexOf('g94'); ORDER.splice(i,1); ORDER.splice(ORDER.indexOf('trn'),0,'g94'); const g=ORDER.indexOf('g76'); ['grv','cut'].forEach(k=>{ ORDER.splice(ORDER.indexOf(k),1); }); ORDER.splice(ORDER.indexOf('g74'),0,'grv','cut'); }
 /* ================== RENDER ================== */
+/* operacja niedostępna na wybranej maszynie/sterowaniu: powód (wyszarzona w liście „Dodaj operację”), albo '' */
+function opUnavail(k,m){ const c=CY[k], ct=CTRL[m.ctrl]||{}; if(!c) return '';
+  if(c.needSub&&!m.sub) return 'wymaga przeciwwrzeciona'; if(c.needY&&!m.y) return 'wymaga osi Y'; if(c.kind==='live'&&!m.live) return 'wymaga osi C i narzędzi napędzanych';
+  if(k==='tapz'&&ct.isoOnly) return 'niedostępne na tym sterowaniu (brak cyklu G84)';
+  if(['g84','g88'].includes(k)&&(m.ctrl==='haas'||ct.isoOnly)) return 'niedostępne na tym sterowaniu';
+  return ''; }
 function renderAddSel(){
   const groups={}; ORDER.filter(k=>!CY[k].hidden).forEach(k=>{const c=CY[k];(groups[c.grp]=groups[c.grp]||[]).push(k)});
   const m=MACH[S.machine];
-  $('#addSel').innerHTML=Object.entries(groups).map(([g,ks])=>`<optgroup label="${esc(g)}">`+ks.filter(k=>!CY[k].hidden).map(k=>{const c=CY[k];const dis=(c.kind==='live'&&!m.live)||(c.needY&&!m.y)||(c.needSub&&!m.sub);return `<option value="${k}">${esc(c.name)}${dis?(c.needSub?' – wymaga przeciwwrzeciona':c.needY?' – wymaga osi Y':' – wymaga osi C'):''}</option>`}).join('')+'</optgroup>').join('');
+  $('#addSel').innerHTML=Object.entries(groups).map(([g,ks])=>`<optgroup label="${esc(g)}">`+ks.filter(k=>!CY[k].hidden).map(k=>{const c=CY[k], why=opUnavail(k,m);return `<option value="${k}"${why?' disabled':''}>${esc(c.name)}${why?' – '+why:''}</option>`}).join('')+'</optgroup>').join('');
 }
 const stageOf=o=>{ const c=CY[o.type]; if(!c||!o.p) return null; const k=c.stageKey||(c.fields.some(f=>f&&f.k==='strat')?'strat':null); return k?o.p[k]:null; };
 const stageTag=o=>{ const v=stageOf(o); return v==='r'?' – zgrubnie':v==='f'?' – na gotowo':''; };
@@ -3243,10 +3271,11 @@ function fieldHTML(f,val,rec,id,P){
   else if(f.t==='a') inp=`<textarea id="${id}" data-k="${f.k}">${esc(val)}</textarea>`;
   else if(f.t==='t') inp=`<input type="text" id="${id}" data-k="${f.k}" value="${esc(val)}">`;
   else inp=`<input type="number" step="any" inputmode="decimal" id="${id}" data-k="${f.k}" value="${esc(val)}">`;
-  return `<div class="fld"${f.t==='a'?' style="grid-column:1/-1"':''}><label for="${id}">${esc(f.l)}</label><div class="in">${inp}${f.u?`<span class="u">${esc(f.u)}</span>`:''}</div>${chip}${f.h?`<span class="h">${esc(f.h)}</span>`:''}</div>`;
+  const pb=fieldProblem(f,val,rec);
+  return `<div class="fld${pb?' fbad'+(pb.lvl==='bad'?'':' fwarn'):''}"${f.t==='a'?' style="grid-column:1/-1"':''}><label for="${id}">${esc(f.l)}</label><div class="in">${inp}${f.u?`<span class="u">${esc(f.u)}</span>`:''}</div>${chip}${pb?`<span class="err">${esc(pb.m)}</span>`:''}${f.h?`<span class="h">${esc(f.h)}</span>`:''}</div>`;
 }
-let DESC_OPEN=true; try{ DESC_OPEN=localStorage.getItem('lynxgc_desc')!=='0'; }catch(e){}
-document.addEventListener('toggle',e=>{ if(e.target.id==='catMore') CATMORE=e.target.open; if(e.target.id==='descBox'){ DESC_OPEN=e.target.open; try{ localStorage.setItem('lynxgc_desc',DESC_OPEN?'1':'0'); }catch(_){} } },true);
+let DESC_OPEN=true; try{ DESC_OPEN=localStorage.getItem('lathelab.desc')!=='0'; }catch(e){}
+document.addEventListener('toggle',e=>{ if(e.target.id==='catMore') CATMORE=e.target.open; if(e.target.id==='descBox'){ DESC_OPEN=e.target.open; try{ localStorage.setItem('lathelab.desc',DESC_OPEN?'1':'0'); }catch(_){} } },true);
 function renderEditor(){
   if(NEWOP){ renderNewOp(); return; }
   const ed=$('#editor'); const op=OPS[SEL];
@@ -3464,6 +3493,7 @@ const SET_DEF={
  liveMax:{l:'Limit obrotów narzędzi napędzanych',u:'obr/min',show:()=>machOf().live},
  yLim:{l:'Zakres osi Y (±)',u:'mm',show:()=>machOf().y,h:'Sprawdź w danych technicznych swojej wersji z osią Y.'},
  threadMaxF:{l:'Maks. posuw przy gwintowaniu',u:'mm/min',h:'Ogranicza obroty przy dużych skokach gwintu.'},
+ rapid:{l:'Posuw szybki maszyny (G00)',u:'mm/min',h:'Z danych technicznych maszyny – wpisz wolniejszą z osi X i Z. Służy tylko do liczenia czasu cyklu.'},
  material:{l:'Materiał detalu',t:'s',o:['P','M','K','N','S','H'].flatMap(g=>Object.entries(MAT).filter(([k,v])=>v.iso===g).map(([k,v])=>[k,`${v.iso} · ${v.n}`,ISO_G[g]])),h:'Na tej podstawie liczone są zalecane Vc, posuwy i głębokości oraz dane z katalogu narzędzi.'},
  hard:{l:'Twardość materiału',lFn:()=>{ const h=HB[S.material]; return h?`Twardość (${h[0]}–${h[1]} ${h[3]})`:'Twardość'; },show:()=>!!HB[S.material],uFn:()=>HB[S.material]?HB[S.material][3]:'',hFn:()=>{ const h=HB[S.material]; if(!h) return ''; const c=h[3]==='HB'&&S.hard>=226?` (≈ ${hbToHrc(S.hard)} HRC)`:''; const f=hardF(); return `Zakres dla tego materiału: ${h[0]}–${h[1]} ${h[3]}, typowo ${h[2]}${c}. ${Math.abs(f-1)<0.005?'Parametry dla typowej twardości.':`Vc ${f<1?'zmniejszona':'zwiększona'} o ${Math.abs(Math.round((f-1)*100))}%${f<1?', posuwy lekko zmniejszone':''}.`}`; }},
  stockD:{l:'Ø surowego materiału',u:'mm',h:'Wstawiana do nowych operacji. Przyciskiem poniżej zmienisz ją we wszystkich operacjach.'},
@@ -3493,7 +3523,7 @@ const SET_DEF={
  bFeed:{l:'Posuw osi B na chwyt',u:'mm/min'},subFz:{l:'Naddatek czoła po odcięciu (strona 2)',u:'mm'},subChuckD:{l:'Max Ø w uchwycie wrzeciona 2',u:'mm'}
 };
 const SET_GROUPS=[
- {id:'mach',t:'Maszyna',d:'Wersja tokarki i jej limity. Program pilnuje, żeby ich nie przekroczyć.',k:['umach','csel','equip','style','maxRpm','liveMax','yLim','threadMaxF']},
+ {id:'mach',t:'Maszyna',d:'Wersja tokarki i jej limity. Program pilnuje, żeby ich nie przekroczyć.',k:['umach','csel','equip','style','maxRpm','liveMax','yLim','threadMaxF','rapid']},
  {id:'mat',t:'Materiał i półfabrykat',d:'Materiał i jego twardość decydują o zalecanych parametrach skrawania. Średnica to surowy pręt lub odkuwka.',k:['material','hard','stockD'],extra:'<div class="row" style="margin-top:10px"><button class="btn" id="stockAll">Ustaw tę Ø we wszystkich operacjach</button></div>'},
  {id:'prog',t:'Program',d:'Numer i nazwa programu, układ współrzędnych i sposób dojazdu na bazę.',k:['progNum','progName','spindle','wcs','subWcs','bWork','home','dir','siHomeX','siHomeZ']},
  {id:'code',t:'Wygląd G-kodu',d:'Format i komentarze w generowanym programie.',k:['comments','explain','optStop','nums','step']},
@@ -3510,7 +3540,7 @@ function setFields(keys,prefix){ const bar=prefix==='b_'; return keys.filter(k=>
     return h; }).join(''); }
 let THEMEDIRTY=false;
 function curTheme(){ const t=document.documentElement.dataset.theme; return t==='light'||t==='dark'?t:'auto'; }
-function setTheme(t){ const r=document.documentElement; if(t==='light'||t==='dark') r.dataset.theme=t; else delete r.dataset.theme; try{ localStorage.setItem('lynxgc_theme',t); }catch(e){} THEMEDIRTY=true; if(typeof thSync==='function') thSync(); if(VIEW==='set') renderSettings(); if(VIEW==='draw') drawRender(); }
+function setTheme(t){ const r=document.documentElement; if(t==='light'||t==='dark') r.dataset.theme=t; else delete r.dataset.theme; try{ localStorage.setItem('lathelab.theme',t); }catch(e){} THEMEDIRTY=true; if(typeof thSync==='function') thSync(); if(VIEW==='set') renderSettings(); if(VIEW==='draw') drawRender(); }
 function skinHTML(){ return `<section class="card setcard"><div class="hd"><h2>Wygląd programu</h2></div><div class="bd"><p class="note setdesc">Tryb jasny albo ciemny. „Automatycznie” – tak jak w telefonie / komputerze. Zapamiętywane na tym urządzeniu.</p>
   <div class="themepick" role="group" aria-label="Tryb">${[['auto','Automatycznie (jak system)'],['light','☀ Jasny'],['dark','☾ Ciemny']].map(([k,n])=>`<button type="button" data-theme-pick="${k}" aria-pressed="${curTheme()===k}">${n}</button>`).join('')}</div></div></section>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-theme-pick]'); if(b) setTheme(b.dataset.themePick); });
@@ -3577,6 +3607,7 @@ function applyFix(w){ const op=OPS[w.op], f=w.fix; if(!f) return null; const nm=
     const was=op.cat?catLabel(op.cat):'własne'; op.cat={...r.cat}; catApply(op,true); recordUse(op); return `${nm(w.op)}: płytka dobrana do konturu ${was} → ${catLabel(op.cat)}.`; }
   if(f.k==='mill'&&op){ const was=num(op.p.Dt); if(op.cat){ const fm=TF[op.cat.fam], si=fm.sizes.findIndex(x=>Math.abs(x-f.v)<1e-6); if(si>=0){ op.cat.si=si; catApply(op,true); recordUse(op); } else { op.cat=null; op.tdesc=''; } }
     op.p.Dt=f.v; applyRec(op); return `${nm(w.op)}: frez Ø${F(was).replace(/\.$/,'')} → Ø${F(f.v).replace(/\.$/,'')} (szerokość rowka).`; }
+  if(f.k==='fld'&&op){ const cy=CY[op.type], fd=cy.fields.find(q=>q.k===f.key); if(!fd) return null; const r=recFor(op); let v=r[f.key]; if(v==null||!(num(v)>0)) v=typeof fd.d==='function'?fd.d(S):fd.d; if(!(num(v)>0)) return null; const was=op.p[f.key]; op.p[f.key]=v; return `${nm(w.op)}: ${fd.l} ${was===''||was==null?'(puste)':String(was).replace('.',',')} → ${String(v).replace('.',',')}.`; }
   if(f.k==='thrEnd'&&op){ const old=op.p.ze; op.p.ze=f.z; return `${nm(w.op)}: koniec gwintu Z${F(old)} → Z${F(f.z)} (przed fazką tylną).`; }
   if(f.k==='thrStart'){ const src=OPS[f.src]; if(!src||!src.profile) return null; const P=src.profile, k=P.findIndex(q=>+q.x>=f.xm-0.01&&+q.z<=0.001); if(k<0) return null;
     const c=+((f.xm-f.xn)/2).toFixed(2);
@@ -3586,7 +3617,7 @@ function applyFix(w){ const op=OPS[w.op], f=w.fix; if(!f) return null; const nm=
   return null; }
 function fixWarnings(list){ const old=JSON.parse(JSON.stringify(OPS)), done=[];
   // kolejność: najpierw narzędzia, potem parametry, potem geometria
-  const order={tool:1,shape:1,mill:1,tnum:2,vc:3,thrStart:4,thrEnd:4};
+  const order={tool:1,shape:1,mill:1,tnum:2,vc:3,fld:3,thrStart:4,thrEnd:4};
   [...list].filter(w=>w.fix).sort((a,b)=>(order[a.fix.k]||9)-(order[b.fix.k]||9)).forEach(w=>{ try{ const r=applyFix(w); if(r&&!done.includes(r)) done.push(r); }catch(e){} });
   renderAll(); FIXLOG={done,old}; renderOut();
   wToggle(true); $('#warns').scrollTop=0; return done; }
@@ -3621,13 +3652,13 @@ function stockAll(){ const D=S.stockD, old=JSON.parse(JSON.stringify(OPS)); let 
 function tuState(){ const e=$('#tuState'); if(!e) return; if(NO_CAT){ e.textContent=''; return; } const n=Object.values(TUSE).filter(u=>u.n>0).length; e.textContent=n?`Zapamiętane narzędzia: ${n}.`:'Historia narzędzi jest pusta.'; }
 document.addEventListener('click',e=>{ const t=e.target;
   if(t.id==='bkSave'){ const d=new Date(), stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    saveFile(`lynx-generator-kopia-${stamp}.json`,JSON.stringify({app:'lynx-generator',ver:1,S,OPS,TUSE,UMACH},null,1)); return; }
+    saveFile(`lathelab-kopia-${stamp}.json`,JSON.stringify({app:'lathelab',ver:1,S,OPS,TUSE,UMACH},null,1)); return; }
   if(t.id==='tuClear'){ const old=TUSE; TUSE={}; saveTuse(); tuState(); renderEditor(); toast('Wyczyszczono historię narzędzi','Cofnij',()=>{ TUSE=old; saveTuse(); tuState(); renderEditor(); }); return; } });
 document.addEventListener('change',async e=>{ if(e.target.id!=='bkFile') return; const f=e.target.files&&e.target.files[0]; if(!f) return;
-  try{ const d=JSON.parse(await f.text()); if(d.app!=='lynx-generator') throw new Error('to nie jest kopia tego programu');
+  try{ const d=JSON.parse(await f.text()); if(d.app!=='lathelab'&&d.app!=='lynx-generator') throw new Error('to nie jest kopia tego programu');
     S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?d.OPS:[]; TUSE=d.TUSE||{}; SEL=0; if(Array.isArray(d.UMACH)){ d.UMACH.forEach(u=>{ if(u&&u.id&&u.n&&CSEL[u.cs]&&!UMACH.some(x=>x.id===u.id)) UMACH.push(u); }); saveUMach(); } if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard}; saveTuse(); save(); renderSettings(); tuState(); toast(`Wczytano kopię: ${OPS.length} operacji`); }
   catch(err){ toast('Nie można wczytać pliku: '+(err.message||err)); } e.target.value=''; });
-document.addEventListener('click',e=>{ if(e.target.closest('#mbarTog')||(e.target.closest('#machBar .mbar-t')&&!$('#machBar').classList.contains('open'))){ const o=$('#machBar').classList.toggle('open'); try{ localStorage.setItem('lynxgc_mbar',o?'1':'0'); }catch(_){} renderMachBar(); return; } const b=e.target.closest('#stockAll,#stockAllBar,[data-goset]'); if(!b) return; if(b.dataset.goset) setView('set'); else stockAll(); });
+document.addEventListener('click',e=>{ if(e.target.closest('#mbarTog')||(e.target.closest('#machBar .mbar-t')&&!$('#machBar').classList.contains('open'))){ const o=$('#machBar').classList.toggle('open'); try{ localStorage.setItem('lathelab.mbar',o?'1':'0'); }catch(_){} renderMachBar(); return; } const b=e.target.closest('#stockAll,#stockAllBar,[data-goset]'); if(!b) return; if(b.dataset.goset) setView('set'); else stockAll(); });
 
 /* ================== PROGRAM ZE ZDJĘCIA RYSUNKU ==================
    1. zdjęcie → Claude odczytuje detal (wersja online: capability „sample” z obrazami)
@@ -3671,8 +3702,8 @@ const PH_RULES=()=>`Zasady odczytu (detal toczony na tokarce):
 - Gdy czegoś nie widać albo nie jesteś pewien, wpisz najlepsze przybliżenie i dopisz to w "notes" (po polsku, krótko).
 Format (przykład):
 ${PH_FMT}`;
-function phState(){ if(!PH){ let s=null; try{ s=JSON.parse(localStorage.getItem('lynxgc_photo')||'null'); }catch(e){} PH={step:s&&s.part?2:1,part:s&&s.part?phNorm(s.part):null,A:s&&s.A||null,chat:s&&Array.isArray(s.chat)?s.chat.slice(-12):[],order:s&&s.order||null,img:null,url:'',busy:false,msg:'',ctl:null,how:{}}; } return PH; }
-function phSave(){ try{ localStorage.setItem('lynxgc_photo',JSON.stringify({part:PH.part,A:PH.A,chat:PH.chat,order:PH.order})); }catch(e){} }
+function phState(){ if(!PH){ let s=null; try{ s=JSON.parse(localStorage.getItem('lathelab.photo')||'null'); }catch(e){} PH={step:s&&s.part?2:1,part:s&&s.part?phNorm(s.part):null,A:s&&s.A||null,chat:s&&Array.isArray(s.chat)?s.chat.slice(-12):[],order:s&&s.order||null,img:null,url:'',busy:false,msg:'',ctl:null,how:{}}; } return PH; }
+function phSave(){ try{ localStorage.setItem('lathelab.photo',JSON.stringify({part:PH.part,A:PH.A,chat:PH.chat,order:PH.order})); }catch(e){} }
 function phOpen(){ phState(); phLast=document.activeElement; $('#phDlg').hidden=false; document.body.classList.add('modal-open'); phRender(); }
 let phLast=null;
 function phClose(){ if(PH&&PH.ctl) PH.ctl.abort(); if(PH) PH.busy=false; $('#phDlg').hidden=true; document.body.classList.remove('modal-open'); if(phLast&&document.contains(phLast)) phLast.focus(); }
@@ -3962,9 +3993,10 @@ function renderRef(){
    <div class="fields"><div class="fld"><label for="k_vc">Vc</label><div class="in"><input id="k_vc" type="number" step="any" value="${m.r[0]}"><span class="u">m/min</span></div></div>
    <div class="fld"><label for="k_d">Średnica</label><div class="in"><input id="k_d" type="number" step="any" value="${S.stockD}"><span class="u">mm</span></div></div>
    <div class="fld"><label for="k_f">Posuw</label><div class="in"><input id="k_f" type="number" step="any" value="${m.r[1]}"><span class="u">mm/obr</span></div></div>
-   <div class="fld"><label for="k_ap">ap</label><div class="in"><input id="k_ap" type="number" step="any" value="${m.r[2]}"><span class="u">mm</span></div></div></div>
+   <div class="fld"><label for="k_ap">ap</label><div class="in"><input id="k_ap" type="number" step="any" value="${m.r[2]}"><span class="u">mm</span></div></div>
+   <div class="fld"><label for="k_re">Promień naroża rε</label><div class="in"><input id="k_re" type="number" step="any" value="0.8"><span class="u">mm</span></div></div></div>
    <div class="calc" id="k_out"></div>
-   <p class="note" style="margin-top:12px">Wzory: n = Vc·1000 / (π·D) · F[mm/min] = f·n · wydajność Q = Vc·ap·f [cm³/min] · chropowatość teoretyczna Ra ≈ f²/(32·rε)·1000·0.25 [µm] dla rε = 0.8.</p>
+   <p class="note" style="margin-top:12px">Wzory: n = Vc·1000 / (π·D) · F[mm/min] = f·n · wydajność Q = Vc·ap·f [cm³/min] · chropowatość teoretyczna Ra ≈ f²/(32·rε)·1000 [µm], Rz ≈ f²/(8·rε)·1000 [µm]. W praktyce Ra jest zwykle trochę większa (drgania, zużycie płytki).</p>
   </div></div>
   <div class="card"><div class="hd"><h2>Zalecane dane – ${esc(m.n)}</h2></div><div class="bd"><div class="tbl-wrap"><table class="ref"><thead><tr><th>Operacja</th><th>Vc m/min</th><th>f</th><th>ap</th></tr></thead><tbody>
    <tr><td>Toczenie zgrubne</td><td>${m.r[0]}</td><td>${m.r[1]} mm/obr</td><td>${m.r[2]} mm</td></tr>
@@ -3979,9 +4011,9 @@ function renderRef(){
   <div class="card"><div class="hd"><h2>Kody G – Fanuc tokarka (system A)</h2></div><div class="bd"><p class="note" style="margin-bottom:8px">Haas używa tych samych kodów (różni się zapis cykli G71–G76 – patrz opis cyklu w edytorze). Siemens: G0/G1/G2/G3, łuk CR=, gwint G33 K, posuw/obr G95, limit obrotów LIMS=.</p>${tb(G)}</div></div>
   <div class="card"><div class="hd"><h2>Kody M</h2><span class="tag">sprawdź listę w instrukcji</span></div><div class="bd">${tb(M)}
    <p class="note" style="margin-top:10px">Kierunek ostrza (T) w korekcjach dla kompensacji G41/G42: nóż zewnętrzny prawy = 3, wytaczak = 2, nóż czołowy = 3/4. Promień R = promień naroża płytki (np. 0.8 dla CNMG 120408).</p></div></div>`;
-  const k=()=>{const vc=num($('#k_vc').value),d=num($('#k_d').value),f=num($('#k_f').value),ap=num($('#k_ap').value);const n=rpmOf(vc,d);
-    $('#k_out').innerHTML=`<span>n = <b>${I(n)}</b> obr/min</span><span>F = <b>${Math.round(n*f)}</b> mm/min</span><span>Q = <b>${(vc*ap*f).toFixed(1)}</b> cm³/min</span><span>Ra ≈ <b>${(f*f/(32*0.8)*1000*0.25).toFixed(2)}</b> µm</span>`;};
-  ['#k_vc','#k_d','#k_f','#k_ap'].forEach(s=>$(s).addEventListener('input',k)); k();
+  const k=()=>{const vc=num($('#k_vc').value),d=num($('#k_d').value),f=num($('#k_f').value),ap=num($('#k_ap').value),re=num($('#k_re').value);const n=rpmOf(vc,d), ra=re>0?f*f/(32*re)*1000:NaN;
+    $('#k_out').innerHTML=`<span>n = <b>${I(n)}</b> obr/min</span><span>F = <b>${Math.round(n*f)}</b> mm/min</span><span>Q = <b>${(vc*ap*f).toFixed(1)}</b> cm³/min</span><span>Ra ≈ <b>${isFinite(ra)?ra.toFixed(2):'—'}</b> µm</span><span>Rz ≈ <b>${isFinite(ra)?(ra*4).toFixed(1):'—'}</b> µm</span>`;};
+  ['#k_vc','#k_d','#k_f','#k_ap','#k_re'].forEach(s=>$(s).addEventListener('input',k)); k();
 }
 
 /* ================== ZDARZENIA ================== */
@@ -4038,6 +4070,7 @@ $('#opList').addEventListener('click',e=>{ const b=e.target.closest('button'); i
 $('#demoBtn').addEventListener('click',()=>loadDemo(true));
 /* PRZYKŁAD: tuleja przyłączeniowa M30×1,5 – pokazuje możliwie dużo funkcji: planowanie, nawiercanie, wiercenie, toczenie zgrubne i wykańczające,
    wytaczanie, podcięcie pod gwint, gwint G76, wiercenie promieniowe (oś C), płaszczyzny pod klucz (oś Y), odcinanie z fazką */
+function demoSig(){ return JSON.stringify([S.progName,S.stockD,OPS.map(o=>({...o,id:0}))]); }
 function loadDemo(withToast){ const old={OPS,SEL,machine:S.machine,stockD:S.stockD,progName:S.progName};
   const m=machOf(); if(!(m.live&&m.y)){ const k=Object.keys(MACH).find(k=>k===m.cs+'_y')||'fanuc_y'; if(MACH[k]) S.machine=k; }
   S.stockD=50; S.progName='TULEJA M30X1.5'; OPS=[]; SEL=0;
@@ -4055,10 +4088,11 @@ function loadDemo(withToast){ const old={OPS,SEL,machine:S.machine,stockD:S.stoc
   mk('flat',10,'FREZ 8',{D:48,nf:'2',S:41,zs:-45,L:9.5,ca:90,Dt:8});
   mk('cut',7,'PRZECINAK 3MM',{D:50,tw:3,rc:0.2},[{g:'G01',x:48,z:-52},{g:'G01',x:48,z:-54,cc:'C',cv:0.5},{g:'G01',x:0,z:-54}]);
   renderAll(); updateBrand&&updateBrand();
+  S.demoLang=typeof UI_LANG==='string'?UI_LANG:'pl'; S.demoSig=demoSig(); save(); /* nietknięty przykład po zmianie języka wczytuje się w nowym języku */
   if(withToast) toast(old.machine!==S.machine?`Wczytano przykład: tuleja M30×1,5 (11 operacji). Maszyna zmieniona na „${machOf().n}” – przykład używa osi C i Y.`:'Wczytano przykład: tuleja M30×1,5 (11 operacji)','Cofnij',()=>{ OPS=old.OPS; SEL=old.SEL; S.machine=old.machine; S.stockD=old.stockD; S.progName=old.progName; renderAll(); updateBrand&&updateBrand(); }); }
-$('#clearBtn').addEventListener('click',()=>{$('#clearConfirm').hidden=false;});
-$('#clearNo').addEventListener('click',()=>{$('#clearConfirm').hidden=true;});
-$('#clearYes').addEventListener('click',()=>{OPS=[];SEL=0;$('#clearConfirm').hidden=true;renderAll();});
+$('#clearBtn').addEventListener('click',()=>{ if(!OPS.length){ toast('Program jest już pusty'); return; } /* bez okna z pytaniem: usuwa od razu, „Cofnij” przywraca */
+  const old={OPS:JSON.parse(JSON.stringify(OPS)),SEL}, n=OPS.length; NEWOP=null; OPS=[]; SEL=0; renderAll();
+  toast(`Usunięto wszystkie operacje (${n})`,'Cofnij',()=>{ OPS=old.OPS; SEL=old.SEL; renderAll(); }); });
 
 const ed=$('#editor');
 function onNew(e,commit){ const t=e.target, n=NEWOP;
@@ -4092,12 +4126,18 @@ ed.addEventListener('keydown',e=>{ if(e.target.id!=='c_find') return; const box=
   if(e.key==='Enter'){ e.preventDefault(); const f=box&&box.querySelector('[data-fam]'); if(f) f.click(); }
   if(e.key==='Escape'){ e.target.value=''; if(box){ box.hidden=true; box.innerHTML=''; } }
   if(e.key==='ArrowDown'){ const f=box&&box.querySelector('[data-fam]'); if(f){ e.preventDefault(); f.focus(); } } });
-ed.addEventListener('input',e=>{ if(e.target.tagName==='SELECT'||e.target.type==='checkbox') return; onEd(e,false); });
+ed.addEventListener('input',e=>{ if(e.target.tagName==='SELECT'||e.target.type==='checkbox') return; onEd(e,false); if(!NEWOP&&OPS[SEL]&&e.target.type==='number'&&e.target.dataset.k){ try{ fldMarks(OPS[SEL],recFor(OPS[SEL])); }catch(_){} } });
 ed.addEventListener('change',e=>{ if(NEWOP){ onNew(e,true); return; } if(e.target.tagName==='SELECT'||e.target.type==='checkbox'||(e.target.dataset.pi!==undefined&&['cn','x','z','a'].includes(e.target.dataset.pk))||(['zg','Lp'].includes(e.target.dataset.k)&&['grv','cut'].includes((OPS[SEL]||{}).type))){onEd(e,true);} else { refreshChips(); renderOps(); } });
 function refreshChips(){ /* odśwież etykiety „zalecane” bez utraty fokusu */ const op=OPS[SEL]; if(!op) return; const rec=recFor(op);
   ed.querySelectorAll('#pf .fld').forEach(fl=>{const inp=fl.querySelector('[data-k]'); if(!inp) return; const k=inp.dataset.k, r=rec[k]; const old=fl.querySelector('.chip'); if(r===undefined){ if(old) old.remove(); return;}
     const html=(+r===+op.p[k])?`<span class="chip same">✓ zalecane</span>`:`<button class="chip" data-rec="${k}" data-v="${r}">zalecane: ${r}</button>`;
-    const tmp=document.createElement('div'); tmp.innerHTML=html; if(old) old.replaceWith(tmp.firstChild); else fl.querySelector('.in').after(tmp.firstChild); }); }
+    const tmp=document.createElement('div'); tmp.innerHTML=html; if(old) old.replaceWith(tmp.firstChild); else fl.querySelector('.in').after(tmp.firstChild); });
+  fldMarks(op,rec); }
+function fldMarks(op,rec){ /* czerwone/pomarańczowe pole + komunikat pod nim, odświeżane przy wpisywaniu */ const cy=CY[op.type]; if(!cy||!cy.fields) return;
+  ed.querySelectorAll('#pf .fld').forEach(fl=>{ const inp=fl.querySelector('input[data-k]'); if(!inp||inp.type!=='number') return; const f=cy.fields.find(x=>x.k===inp.dataset.k); if(!f) return;
+    const pb=fieldProblem(f,op.p[f.k]===undefined?inp.value:op.p[f.k],rec), old=fl.querySelector(':scope > .err');
+    fl.classList.toggle('fbad',!!pb); fl.classList.toggle('fwarn',!!pb&&pb.lvl!=='bad');
+    if(!pb){ if(old) old.remove(); return; } const sp=old||document.createElement('span'); sp.className='err'; sp.textContent=pb.m; if(!old){ const ch=fl.querySelector('.chip'); (ch||fl.querySelector('.in')).after(sp); } }); }
 ed.addEventListener('click',e=>{ const fr=e.target.closest('#c_res [data-fam]'); if(fr&&OPS[SEL]){ const op=OPS[SEL]; op.cat=catDefault(op,+fr.dataset.fam); catApply(op,true); recordUse(op);
     const same=OPS.find(o=>o!==op&&o.tdesc&&clean(o.tdesc)===clean(op.tdesc)); if(same){ op.tool=same.tool; op.off=same.off; } else if(OPS.some(o=>o!==op&&+o.tool===+op.tool&&CY[o.type].kind!=='raw')){ op.tool=freeTool(); op.off=op.tool; }
     renderOps(); renderEditor(); renderOut(); save(); toast('Wybrano: '+catLabel(op.cat)); return; }
@@ -4179,7 +4219,7 @@ if(!inFrame){ $('#dlBtn').hidden=false; }
 /* ================== SYMULATOR ==================
    Interpreter G-kodu Fanuc (tokarka, system A): G00/G01/G02/G03/G32, G28/G30, G50/G96/G97/G98/G99,
    cykle G70–G76, G90/G92/G94, G80–G89. Widok XZ (połowa przekroju + odbicie), tor ostrza bez kompensacji promienia. */
-const RAPID=30000; // mm/min – Lynx 2100: X 30 m/min, Z 36 m/min (przyjęto wolniejszą oś)
+const RAPID_DEF=30000; const rapidOf=()=>{ const v=num(S.rapid); return v>=1000&&v<=200000?v:RAPID_DEF; }; // mm/min – z ustawień maszyny (wolniejsza oś), do czasu cyklu
 const SIMV={segs:[],src:[],T:0,total:0,playing:false,speed:5,idx:0,frac:0,info:{},kinds:{},coll:{},warns:[],source:'gen',custom:'',stock:null,manual:false,showRapid:true,removal:true,last:0,v:null};
 
 function sParse(text){
@@ -4233,7 +4273,7 @@ function simBuild(text,info){
     const P=pts.map(p=>({z:p.z,r:p.x/2})); let L=[0];
     for(let i=1;i<P.length;i++) L.push(L[i-1]+Math.hypot(P[i].z-P[i-1].z,P[i].r-P[i-1].r));
     const len=L[L.length-1], d3=Math.hypot(len,dy||0); let dur=0;
-    if(kind==='r') dur=d3/RAPID*60+Math.abs(dc||0)/360*0.3;
+    if(kind==='r') dur=d3/rapidOf()*60+Math.abs(dc||0)/360*0.3;
     else { const xm=(pts[0].x+pts[pts.length-1].x)/2, n=rpm(xm), fr=st.fpr?st.F*n:st.F;
       if(!(fr>0)){ warn(line, st.fpr&&!(n>0)?'Posuw na obrót przy zerowych obrotach (brak S lub wrzeciono stoi).':'Posuw F = 0.', 'bad'); dur=d3/1000*60; }
       else dur=d3/fr*60; }
@@ -4927,26 +4967,39 @@ function impUpd(){ if(!IMP) return; const r=IMP.res, pv=$('#impPrev'), ft=$('#im
   if(!r){ pv.innerHTML=''; }
   else { const s=r.set, m=s.machine&&MACH[s.machine], tools=[...new Set(r.ops.filter(o=>o.type!=='raw').map(o=>o.tool))];
     const head=[s.progNum?`O${String(s.progNum).padStart(4,'0')}`:'',s.progName||'',s.stockD>0?`materiał Ø${String(s.stockD).replace('.',',')}`:'',m?m.n:'',s.style==='iso'?'kod rozpisany':'kod z cyklami'].filter(Boolean).join(' · ');
-    pv.innerHTML=r.ops.length?`<h3>Odczytano: ${r.ops.length} ${r.ops.length===1?'operację':r.ops.length<5?'operacje':'operacji'}, ${tools.length} ${tools.length===1?'narzędzie':tools.length<5?'narzędzia':'narzędzi'}</h3><p class="note">${esc(head)}</p>
+    pv.innerHTML=r.ops.length?`<h3>Odczytano: ${r.ops.length} ${r.ops.length===1?'operację':r.ops.length<5?'operacje':'operacji'}, ${tools.length} ${tools.length===1?'narzędzie':tools.length<5?'narzędzia':'narzędzi'}</h3><p class="note">${esc(head)}</p>${impChgHTML(s)}
       <ol class="implist">${r.ops.map(impDescOp).join('')}</ol>${r.notes.length?`<ul class="impnotes">${r.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
       <p class="note">Po wczytaniu sprawdź kontury i parametry w każdej operacji, a program uruchom najpierw w symulatorze.</p>`
       :`<div class="danger" role="alert">${esc(r.notes.join(' ')||'Nie rozpoznano operacji.')}</div>`; }
   const has=IMP.text.trim().length>0, ok=r&&r.ops.length>0;
   ft.innerHTML=`<button class="btn" id="impGo" ${has?'':'disabled'}>Odczytaj program</button><span class="sp"></span>
     ${ok?`<button class="btn" id="impAdd" title="Dopisz odczytane operacje za obecnymi">Dodaj na końcu</button><button class="btn pri" id="impRep">Zastąp obecny program</button>`:''}<button class="btn" id="impNo">Anuluj</button>`; }
+/* import: co zmieni się w ustawieniach przy „Zastąp” – pokazane przed wczytaniem, z możliwością odmowy */
+function impChanges(s){ const out=[], sty=v=>v==='iso'?'kod rozpisany':'kod z cyklami', f=v=>'Ø'+String(v).replace('.',',');
+  if(s.machine&&MACH[s.machine]&&s.machine!==S.machine) out.push(['Maszyna',MACH[S.machine].n,MACH[s.machine].n]);
+  const mNew=s.machine&&MACH[s.machine]?MACH[s.machine]:MACH[S.machine]; if(s.style&&!CTRL[mNew.ctrl].isoOnly&&s.style!==S.style) out.push(['Styl kodu',sty(S.style),sty(s.style)]);
+  if(s.spindle!==undefined&&s.spindle!==''&&String(s.spindle)!==String(S.spindle||'1')) out.push(['Wrzeciono',String(S.spindle||'1'),String(s.spindle)]);
+  if(s.stockD>0&&+s.stockD!==+S.stockD) out.push(['Materiał',f(S.stockD),f(s.stockD)]);
+  if(s.material&&MAT[s.material]&&s.material!==S.material) out.push(['Gatunek materiału',MAT[S.material].n.split('(')[0].trim(),MAT[s.material].n.split('(')[0].trim()]);
+  return out; }
+function impChgHTML(s){ const ch=impChanges(s); if(!ch.length) return ''; const on=!IMP||IMP.useSet!==false;
+  return `<div class="w" style="margin:10px 0"><b>Program był napisany dla innych ustawień.</b> Przy „Zastąp obecny program” zmieni się:<ul class="impnotes">${ch.map(c=>`<li>${esc(c[0])}: ${esc(c[1])} → <b>${esc(c[2])}</b></li>`).join('')}</ul>
+    <label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="impSet" ${on?'checked':''}> Przyjmij ustawienia z programu (zalecane)</label></div>`; }
 function impApply(mode){ const r=IMP&&IMP.res; if(!r||!r.ops.length) return; const snap=JSON.stringify({S,OPS,SEL});
   const ops=r.ops.map(o=>{ const c={}; Object.keys(o).forEach(k=>{ if(k[0]!=='_') c[k]=o[k]; }); return JSON.parse(JSON.stringify(c)); });
   const old=S.machine, n=ops.length;
-  if(mode==='rep'){ const s=r.set; ['progNum','progName','stockD','material','hard','spindle'].forEach(k=>{ if(s[k]!==undefined&&s[k]!=='') S[k]=s[k]; });
-    if(s.machine&&MACH[s.machine]) S.machine=s.machine; OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
+  const ch=mode==='rep'?impChanges(r.set):[], useSet=IMP.useSet!==false;
+  if(mode==='rep'){ const s=r.set; ['progNum','progName'].concat(useSet?['stockD','material','hard','spindle']:[]).forEach(k=>{ if(s[k]!==undefined&&s[k]!=='') S[k]=s[k]; });
+    if(useSet&&s.machine&&MACH[s.machine]) S.machine=s.machine; OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
   else { OPS=OPS.concat(ops); SEL=OPS.length-n; }
   impClose(); setView('prog'); renderAll();
-  toast(`Wczytano ${n} ${n===1?'operację':n<5?'operacje':'operacji'} z programu – sprawdź kontury i parametry.`,'Cofnij',()=>{ const d=JSON.parse(snap); const o=S.machine; S=d.S; OPS=d.OPS; SEL=d.SEL; if(o!==S.machine) updateBrand(); renderAll(); }); }
+  toast(`Wczytano ${n} ${n===1?'operację':n<5?'operacje':'operacji'} z programu${ch.length?(useSet?` – zmieniono: ${ch.map(c=>c[0].toLowerCase()).join(', ')}`:' – ustawienia bez zmian'):''}. Sprawdź kontury i parametry.`,'Cofnij',()=>{ const d=JSON.parse(snap); const o=S.machine; S=d.S; OPS=d.OPS; SEL=d.SEL; if(o!==S.machine) updateBrand(); renderAll(); }); }
 document.addEventListener('click',e=>{ const t=e.target;
   if(t.closest('#impBtn')){ impOpen(); return; }
   if(!IMP) return;
   if(t.closest('#impX')||t.closest('#impNo')||t===$('#impDlg')){ impClose(); return; }
   if(t.closest('#impGo')){ impRead(); return; }
+  if(t.id==='impSet'){ IMP.useSet=t.checked; return; }
   if(t.closest('#impRep')){ impApply('rep'); return; }
   if(t.closest('#impAdd')){ impApply('add'); return; } });
 document.addEventListener('input',e=>{ if(!IMP||e.target.id!=='impTxt') return; IMP.text=e.target.value; if(IMP.res){ IMP.res=null; } impUpd(); });
@@ -5080,11 +5133,11 @@ function drawTool(c,v,pos,k){ let parts=[]; try{ parts=toolParts(k); }catch(e){}
   c.restore(); }
 
 function simDefaults(){ // materiał do symulacji: z ustawień i operacji
-  const g94=OPS.find(o=>o.type==='g94'), id=OPS.find(o=>['g71','g90','trn','grv','cont','g75'].includes(o.type)&&o.p.side==='ID');
+  const g94=OPS.find(o=>o.type==='g94'), id=OPS.find(o=>['g71','g90','trn','grv','cont','g75','g76','g92'].includes(o.type)&&o.p.side==='ID');
   let L=10, wl=3; SIMV.segs.forEach(s=>{ if(s.k!=='r'&&s.k!=='b'&&(!s.sub||SIMV.subOnly)) s.P.forEach(q=>{ if(q.z<-L) L=-q.z; }); }); Object.values(SIMV.info||{}).forEach(k=>{ if(k&&isFinite(k.wL)) wl=Math.max(wl,k.wL); });
   // otwór wstępny tylko wtedy, gdy program sam go nie wierci: wiercenie / rozwiercanie w osi przed obróbką wewnętrzną = pełny pręt na starcie
   const iId=id?OPS.indexOf(id):-1, drilled=iId>0&&OPS.slice(0,iId).some(o=>['g74','ream'].includes(o.type));
-  return {D:S.stockD, face:g94?num(g94.p.zm):0.5, L:Math.ceil(L+wl+10), bore:id&&!drilled?(['g71','trn','cont'].includes(id.type)?num(id.p.Db):num(id.p.D)):0};
+  return {D:S.stockD, face:g94?num(g94.p.zm):0.5, L:Math.ceil(L+wl+10), bore:id&&!drilled?(['g71','trn','cont'].includes(id.type)?num(id.p.Db):['g76','g92'].includes(id.type)?Math.max(0,+(num(id.p.D??20)-1.0825*num(id.p.P??1.5)).toFixed(2)):num(id.p.D)):0};
 }
 
 /* ===== WIDOK 3D: bryła obrotowa z materiału po symulacji + otwory, płaszczyzny, gniazda z operacji ===== */
@@ -5494,9 +5547,9 @@ let _hvA=0; function heroAnim(to){ const fr={...HV}; let da=((to.az??fr.az)-fr.a
     else if(k==='cut'){ HV.cut=!HG.cutNow; redraw(); } });
 })();
 function heroTogSync(){ const h=$('#hero'), b=$('#heroTog'); if(!h||!b) return; const off=h.classList.contains('nostage'); b.textContent=off?'Pokaż podgląd':'Ukryj podgląd'; b.setAttribute('aria-expanded',String(!off)); }
-$('#heroTog').addEventListener('click',()=>{ const h=$('#hero'); h.classList.toggle('nostage'); try{ localStorage.setItem('lynxgc_nostage',h.classList.contains('nostage')?'1':'0'); }catch(e){} heroTogSync(); if(!h.classList.contains('nostage')) requestAnimationFrame(()=>heroLayout()); });
+$('#heroTog').addEventListener('click',()=>{ const h=$('#hero'); h.classList.toggle('nostage'); try{ localStorage.setItem('lathelab.nostage',h.classList.contains('nostage')?'1':'0'); }catch(e){} heroTogSync(); if(!h.classList.contains('nostage')) requestAnimationFrame(()=>heroLayout()); });
 try{ let rw=0,rh=0; new ResizeObserver(en=>{ const r=en[0].contentRect; if(r.width>0&&Math.abs(r.width-rw)>0.5){ rw=r.width; rh=r.height; if(VIEW==='prog') heroLayout(); } }).observe($('#heroStage')); }catch(e){}
-try{ if(localStorage.getItem('lynxgc_nostage')==='1') $('#hero').classList.add('nostage'); }catch(e){}
+try{ if(localStorage.getItem('lathelab.nostage')==='1') $('#hero').classList.add('nostage'); }catch(e){}
 heroTogSync();
 document.addEventListener('mouseover',e=>{ if(!HERO||!HERO.v) return; const b=e.target.closest&&e.target.closest('#heroStage .hco,#heroStage .hfr'); const k=b?+b.dataset.i:null; if(HERO.hov!==k){ HERO.hov=k; heroOverlay(k!=null?k:(NEWOP?-1:SEL)); } });
 document.addEventListener('click',e=>{ const n=e.target.closest('#heroStage .hnav'); if(n){ const nav=opNav(), pos=nav.indexOf(SEL), j=nav[Math.max(0,Math.min(nav.length-1,(pos<0?0:pos)+(+n.dataset.nav)))]; if(j!=null){ NEWOP=null; SEL=j; HERO&&(HERO.hov=null); renderAll(); } return; }
@@ -6174,7 +6227,7 @@ function tipBall(T,seg,rw){ let k='OD'; try{ k=toolKind(seg&&seg.tool||1).k; }ca
   if(k==='drill'||rr<rw) return [T[0],T[1],T[2]+sz*rw]; const u=[T[0]/rr,T[1]/rr], s=k==='ID'?-1:1, d=rw/Math.SQRT2;
   return [T[0]+s*u[0]*d,T[1]+s*u[1]*d,T[2]+sz*d]; }
 function set3d(on){ SIMV.mode3d=on; { const f=$('#v3dFoc'); if(f&&!on) f.hidden=true; } $('#sim3d').hidden=!on; { const o=$('#sim3dO'); if(o) o.hidden=!on; } $('#simCv').hidden=on; $('#v2d').classList.toggle('on',!on); $('#v3d').classList.toggle('on',on); $('#v2d').setAttribute('aria-pressed',!on); $('#v3d').setAttribute('aria-pressed',on);
-  try{ localStorage.setItem('lynxgc_3d',on?'1':'0'); }catch(e){} if(on) sim3dDraw(true); else { simLayout(); simReplay(SIMV.T); } }
+  try{ localStorage.setItem('lathelab.3d',on?'1':'0'); }catch(e){} if(on) sim3dDraw(true); else { simLayout(); simReplay(SIMV.T); } }
 /* program wklejony w formacie Haas / Siemens → równoważny Fanuc (system A) dla symulatora */
 function toCanon(text,ctrl){ const src=String(text).split(/\r?\n/), out=[], ci=[], msgs=new Set();
   const words=b=>{ const w={}; b.replace(/([A-Z])\s*(-?(?:\d+\.?\d*|\.\d+))/g,(_,k,v)=>{ if(k!=='G'&&k!=='N') w[k]=v; return ''; }); return w; };
@@ -6217,7 +6270,7 @@ function simRebuild(){
   $('#simTotal').textContent=fmtT(SIMV.total);
   $('#simList').innerHTML=SIMV.src.map((l,i)=>`<div class="sl" ${SIMV.dci[i]>=0?`data-i="${SIMV.dci[i]}"`:''}><span class="ln">${i+1}</span>${hl(l)||'&nbsp;'}</div>`).join('');
   SIMV.zoom=1; SIMV.cz=null; simLayout(); simOpsBuild(); simReplay(0); simWarnList(); V3.model=null;
-  if(SIMV.mode3d==null){ let o=false; try{ o=localStorage.getItem('lynxgc_3d')==='1'; }catch(e){} if(o) set3d(true); else SIMV.mode3d=false; } else if(SIMV.mode3d) sim3dDraw(true);
+  if(SIMV.mode3d==null){ let o=false; try{ o=localStorage.getItem('lathelab.3d')==='1'; }catch(e){} if(o) set3d(true); else SIMV.mode3d=false; } else if(SIMV.mode3d) sim3dDraw(true);
 }
 /* rodzaje operacji – stałe kolory (te same w jasnym i ciemnym motywie), ink = kolor napisu na pasku, ln = kolor linii toru w 2D na jasnym tle */
 const OCAT={turn:{n:'Toczenie zewnętrzne OD',c:'#818cf8',g:'#a78bfa',ln:'#6366f1'},bore:{n:'Toczenie wewnętrzne ID',c:'#4338ca',g:'#6d28d9',ls:1},face:{n:'Planowanie czoła',c:'#e879f9',g:'#a855f7'},
@@ -6351,6 +6404,12 @@ function simCommit0(seg,f0,f1,sub){
     if(seg.k==='r') pc.setLineDash([5*v.dpr,4*v.dpr]); if(seg.k==='t') pc.setLineDash([2*v.dpr,2*v.dpr]);
     pc.beginPath(); pts.forEach((q,i)=>{ const x=v.px(q.z),y=v.py(q.r); i?pc.lineTo(x,y):pc.moveTo(x,y); }); pc.stroke(); pc.restore();
   }
+  if(!sub&&SIMV.removal&&seg.k==='t'&&seg.cut&&f0===0&&SIMV.coll[seg.line]==null){ // gwint w pełnym materiale: nad wierzchołkiem gwintu (OD) / pod nim (ID) nie może być materiału
+    const s=v.sctx, k=toolKind(seg.tool), idd=k.k==='ID', Pt=Math.max(0.05,seg.F||1), off=0.65*Pt+0.5; let n=0, hit=0, rr=0;
+    for(let i=1;i<seg.P.length;i++){ const a=seg.P[i-1], b=seg.P[i], l=Math.hypot(b.z-a.z,b.r-a.r), m=Math.max(1,Math.floor(l/0.5));
+      for(let j=1;j<m;j++){ const z=a.z+(b.z-a.z)*j/m, r=(a.r+(b.r-a.r)*j/m)+(idd?-off:off); if(r<0.3) continue; n++;
+        const d=s.getImageData(Math.round(v.px(z)),Math.round(v.sy(r)),1,1).data; if(d[3]>250){ hit++; rr=Math.max(rr,r); } } }
+    if(n>=3&&hit>=3&&hit>=n*0.3) SIMV.coll[seg.line]=idd?'Gwint wewnętrzny w pełnym materiale: otwór nie jest wytoczony do średnicy gwintu. Nóż do gwintu wejdzie w materiał całą oprawką – najpierw wywierć / wytocz otwór.':'Gwint w pełnym materiale: nad gwintem jest jeszcze materiał (powyżej Ø'+String(Math.round((rr-off)*2*10)/10).replace('.',',')+'). Nóż do gwintu wejdzie w materiał całą płytką – najpierw stocz średnicę gwintu.'; }
   if(seg.k==='t'&&seg.cut&&SIMV.removal){ // gwint: rowki o profilu 60° co skok, materiał między nimi zostaje
     const k=toolKind(seg.tool), s=v.sctx, Pt=Math.max(0.05,seg.F||1), idd=k.k==='ID', z0=seg.P[0].z, r=seg.P[0].r, H=1.5*Pt, tg=Math.tan(Math.PI/6);
     const a=pts[0], b=pts[pts.length-1], zA=Math.min(a.z,b.z)-1e-6, zB=Math.max(a.z,b.z)+1e-6, dir=(seg.P[seg.P.length-1].z<z0)?-1:1;
@@ -6453,7 +6512,7 @@ function simReadout(seg,pos){
   const nc=Object.values(SIMV.coll).filter(Boolean).length+(SIMV.subEv?SIMV.subEv.length*1000:0); if(nc!==SIMV._nc){ SIMV._nc=nc; simWarnList(); }
 }
 function simWarnList(){
-  const it=[...Object.keys(SIMV.coll).filter(l=>SIMV.coll[l]).map(l=>({line:+l,m:'Ruch szybki G00 przez materiał – możliwa kolizja!',lvl:'bad'})),...(SIMV.subEv||[]),...SIMV.warns];
+  const it=[...Object.keys(SIMV.coll).filter(l=>SIMV.coll[l]).map(l=>({line:+l,m:SIMV.coll[l]===true?'Ruch szybki G00 przez materiał – możliwa kolizja!':SIMV.coll[l],lvl:'bad'})),...(SIMV.subEv||[]),...SIMV.warns];
   $('#simWarns').innerHTML=it.length?it.map(w=>`<div class="w ${w.lvl==='bad'?'bad':''}">${w.line>=0?`<button class="lnk" data-go="${w.line}">linia ${(SIMV.inv&&SIMV.inv[w.line]!=null?SIMV.inv[w.line]:w.line)+1}</button> `:''}${esc(w.m)}</div>`).join('')
     :`<div class="w ok">Brak kolizji i błędów do tej chwili symulacji. Czas cyklu ok. ${fmtT(SIMV.total)} (bez przyspieszeń osi).</div>`;
 }
@@ -6636,8 +6695,8 @@ $('#botnav').addEventListener('click',e=>{ const b=e.target.closest('[data-go]')
   if(g==='copy'){ $('#copyBtn').click(); return; } if(VIEW!=='prog') setView('prog');
   const el=g==='out'?document.querySelector('.out-col'):g==='editor'?$('#editor'):document.querySelector('.ops-col'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); });
 /* START */
-try{ if(localStorage.getItem('lynxgc_mbar')==='1') $('#machBar').classList.add('open'); }catch(e){}
-if(!load()||!OPS.length){ loadDemo(false); }
+try{ if(localStorage.getItem('lathelab.mbar')==='1') $('#machBar').classList.add('open'); }catch(e){}
+if(!load()){ loadDemo(false); } else if(S.demoLang&&S.demoLang!==UI_LANG&&S.demoSig===demoSig()){ loadDemo(false); } /* przykład tylko przy pierwszym uruchomieniu – pusty program zostaje pusty po odświeżeniu */
 onSetChange.ms={material:S.material,hard:S.hard};
 setView(VIEW);
 </script>
@@ -6671,7 +6730,6 @@ setView(VIEW);
           <select id="addSel"></select>
           <button class="btn pri" id="addBtn">+ Add to program</button>
           <div class="row"><button class="btn sm" id="impBtn" title="Read an existing G-code program: tools, cycles, contours">📂 Load G-code</button><button class="btn sm" id="demoBtn">Load example</button><button class="btn sm" id="clearBtn">Clear</button></div>
-          <div id="clearConfirm" hidden class="row"><span class="note">Delete all operations?</span><button class="btn sm" id="clearYes">Yes, delete</button><button class="btn sm" id="clearNo">Cancel</button></div>
         </div>
         <ul class="ops" id="opList"></ul>
       </div>
@@ -6866,11 +6924,11 @@ Object.entries(CSEL).forEach(([ck,c])=>c.eq.forEach(e=>{ MACH[ck+'_'+e]={n:`${c.
 const MACH_OLD={l2100:'fanuc_t',l2100m:'fanuc_c',l2100y:'fanuc_y',l2100ly:'fanuc_y',puma:'fanuc_t',pumam:'fanuc_c',pumay:'fanuc_y',fan:'fanuc_t',fanm:'fanuc_c',fany:'fanuc_y',mazak:'mazak_t',mitsu:'mitsu_t',haas10:'haas_t',haas20:'haas_t',haas30:'haas_t',haasm:'haas_c',sie:'siemens_t',iso:'iso_t'};
 Object.entries(MACH_OLD).forEach(([o,n])=>{ MACH[o]={...MACH[n],alias:n}; }); // zgodność ze starymi zapisami
 /* MASZYNY OPERATORA: sterowanie + wyposażenie + kody M, które różnią się między maszynami (zapis w przeglądarce) */
-const MCK=['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff'], LIMK=['maxRpm','liveMax','yLim','threadMaxF'];
-let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lynxgc_mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
+const MCK=['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff'], LIMK=['maxRpm','liveMax','yLim','threadMaxF','rapid'];
+let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lathelab.mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
 function regUMach(){ Object.keys(MACH).forEach(k=>{ if(k.startsWith('u_')) delete MACH[k]; });
   UMACH.forEach(u=>{ const c=CSEL[u.cs]; if(!c) return; const eq=c.eq.includes(u.eq)?u.eq:'t'; MACH['u_'+u.id]={n:u.n,cs:u.cs,eq,ctrl:c.ctrl,live:EQ[eq].live,y:EQ[eq].y,sub:!!EQ[eq].sub,mc:u.mc||{},mcCheck:false,verify:c.verify,user:true,uid:u.id,lim:u.lim||{}}; }); }
-function saveUMach(){ try{ localStorage.setItem('lynxgc_mach',JSON.stringify(UMACH)); }catch(e){} regUMach(); }
+function saveUMach(){ try{ localStorage.setItem('lathelab.mach',JSON.stringify(UMACH)); }catch(e){} regUMach(); }
 regUMach();
 const ctrlOf=()=>(MACH[S.machine]||MACH.fanuc_t).ctrl;
 const machOf=()=>MACH[S.machine]||MACH.fanuc_t;
@@ -6879,7 +6937,7 @@ const opSp2=(op,Sx,m)=>{ Sx=Sx||S; m=m||MACH[Sx.machine]||MACH.fanuc_t; return !
 
 const DEF_S = {
   machine:'fanuc_t', hard:200, siHomeX:'G75 FP=1 X1=0', siHomeZ:'G75 FP=1 Z1=0', progNum:1001, progName:'PART', material:'c45', stockD:50, maxRpm:3500, liveMax:5000, yLim:52.5,
-  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000,
+  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000,
   cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', clampOn:'M68', clampOff:'M69', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
   // przeciwwrzeciono (DMG MORI NL/NLX SY – MAPPS): kody do potwierdzenia na maszynie
   sp2CW:'M203', sp2CCW:'M204', sp2Stop:'M205', c2On:'M245', ch2Close:'M210', ch2Open:'M211', syncOn:'G114.1 H1 D-2', syncOff:'G113', bHome:'G330', subWcs:'G55', spindle:'1', bWork:-200, bAtZ0:-720, subFz:0.5, bFeed:1000, subChuckD:210, subEnd:'m00'
@@ -6919,7 +6977,7 @@ cyc('g71',{name:'Longitudinal roughing',code:'G71 + G70',grp:'Turning',kind:'tur
   {k:'D',l:'Stock Ø (OD)',u:'mm',d:S=>S.stockD,h:'Bar diameter; start point X = Ø + 2 mm.'},
   {k:'Db',l:'Pre-drilled hole Ø',u:'mm',d:20,show:p=>p.side==='ID',h:'Cycle start X = hole Ø − 1 mm.'},
   {k:'zs',l:'Start point Z',u:'mm',d:2,h:'Distance of the start point in front of the face (Z0).'},
-  {k:'ap',l:'U(Δd) depth of cut',u:'mm/str.',d:2,h:'First G71 block: depth of one pass per side (radius).'},
+  {k:'ap',l:'U(Δd) depth of cut',u:'mm/side',d:2,h:'First G71 block: depth of one pass per side (radius).'},
   {k:'e',l:'R(e) retract',u:'mm',d:0.5,h:'Retract of the tool from the material after each pass (45°).'},
   {k:'du',l:'U(Δu) X allowance',u:'mm on Ø',d:0.4,h:'Allowance on diameter for G70. For ID the minus sign is added automatically.'},
   {k:'dw',l:'W(Δw) Z allowance',u:'mm',d:0.1,h:'Allowance on faces/shoulders.'},
@@ -6985,7 +7043,7 @@ cyc('g73',{name:'Pattern turning (forgings, castings)',code:'G73 + G70',grp:'Tur
  fmt:'G73 U(Δi) W(Δk) R(d);\nG73 P(ns) Q(nf) U(Δu) W(Δw) F(f);\nN(ns) ... contour ... N(nf)\nG70 P(ns) Q(nf);',
  fields:[
   {k:'D',l:'Max blank Ø',u:'mm',d:S=>S.stockD},{k:'zs',l:'Start point Z',u:'mm',d:2},
-  {k:'iU',l:'U(Δi) total allowance X',u:'mm/str.',d:3,h:'How much material to remove in X per side (beyond the Δu allowance).'},
+  {k:'iU',l:'U(Δi) total allowance X',u:'mm/side',d:3,h:'How much material to remove in X per side (beyond the Δu allowance).'},
   {k:'kW',l:'W(Δk) total allowance Z',u:'mm',d:1},
   {k:'dN',l:'R(d) number of passes',u:'pcs',d:3},
   {k:'du',l:'U(Δu) X allowance for G70',u:'mm on Ø',d:0.4},{k:'dw',l:'W(Δw) Z allowance for G70',u:'mm',d:0.1},
@@ -7020,7 +7078,7 @@ cyc('cont',{name:'Turning along the drawn contour (in drawing direction)',code:'
   {k:'zf',l:'Stock face Z',u:'mm',d:0,h:'Where the bar ends (e.g. 0 after facing, 1 with a face allowance).'},
   {k:'zs',l:'Safe Z in front of the face',u:'mm',d:2},
   {k:'strat',l:'Strategy',t:'s',o:[['rf','Roughing + finishing'],['f','Finishing only (material already close to the contour)'],['r','Roughing only (with allowance)']],d:'rf'},
-  {k:'ap',l:'Roughing depth of cut',u:'mm/str.',d:1.5,show:p=>p.strat!=='f'},
+  {k:'ap',l:'Roughing depth of cut',u:'mm/side',d:1.5,show:p=>p.strat!=='f'},
   {k:'du',l:'Finishing allowance X',u:'mm on Ø',d:0.4,show:p=>p.strat!=='f'},
   {k:'vcR',l:'Roughing Vc',u:'m/min',d:200,show:p=>p.strat!=='f'},{k:'fR',l:'Roughing feed F',u:'mm/rev',d:0.25,show:p=>p.strat!=='f'},
   {k:'fin',l:'Finishing',t:'s',o:[['same','With the same tool'],['other','With a separate tool']],d:'same',show:p=>p.strat==='rf'},
@@ -7237,7 +7295,7 @@ cyc('trn',{name:'Contour turning – external or internal',code:'contour',grp:'T
   {k:'zs',l:'Safe Z in front of the face',u:'mm',d:2},
   {k:'strat',l:'Strategy',t:'s',o:[['rf','Roughing + finishing'],['f','Finishing only (material already close to the contour)'],['r','Roughing only (with allowance)']],d:'rf'},
   ISHF, RNF,
-  {k:'ap',l:'Layer depth',u:'mm/str.',d:2,show:p=>p.strat!=='f'},
+  {k:'ap',l:'Layer depth',u:'mm/side',d:2,show:p=>p.strat!=='f'},
   {k:'du',l:'Finishing allowance X',u:'mm on Ø',d:0.4,show:p=>p.strat!=='f'},
   {k:'dw',l:'Finishing allowance Z',u:'mm',d:0.1,show:p=>p.strat!=='f'},
   {k:'e',l:'Retract',u:'mm',d:0.5},
@@ -7329,7 +7387,7 @@ cyc('grv',{name:'Contour groove – with chamfers and radii',code:'contour',grp:
   {k:'zg',l:'Z of the groove right edge',u:'mm',d:-10,h:'Changing it moves the whole drawn groove.'},
   ...BLADEF,
   {k:'strat',l:'Stage',t:'s',o:[['rf','Plunging + finishing in one operation'],['r','Roughing – plunges with allowance'],['f','Finishing – along the contour']],d:'rf',h:'Finishing as a separate operation – you can move it and use a different tool.'},
-  {k:'du',l:'Finishing allowance',u:'mm/str.',d:0.1,show:p=>p.strat!=='f'},
+  {k:'du',l:'Finishing allowance',u:'mm/side',d:0.1,show:p=>p.strat!=='f'},
   {k:'pk',l:'Chip breaking every',u:'mm',d:0,h:'0 = plunge without interruptions.'},
   {k:'e',l:'Retract',u:'mm',d:0.5},
   {k:'vc',l:'Vc',u:'m/min',d:130},{k:'f',l:'Plunge feed F',u:'mm/rev',d:0.07},{k:'fF',l:'Finishing feed F',u:'mm/rev',d:0.1}],
@@ -7426,7 +7484,7 @@ cyc('g90',{name:'Simple longitudinal turning cycle',code:'G90',grp:'Turning',kin
   {k:'D',l:'Start Ø',u:'mm',d:S=>S.stockD,h:'OD: stock Ø; ID: pre-drilled hole Ø.'},
   {k:'De',l:'End Ø',u:'mm',d:40},
   {k:'zs',l:'Start point Z',u:'mm',d:2},{k:'ze',l:'Z of turning end',u:'mm',d:-30},
-  {k:'ap',l:'Depth of cut',u:'mm/str.',d:2},
+  {k:'ap',l:'Depth of cut',u:'mm/side',d:2},
   {k:'tap',l:'Taper',t:'c',d:false},
   {k:'Dz',l:'Taper Ø at Z0',u:'mm',d:36,show:p=>p.tap,h:'Diameter of the finished taper at the face (Z0). At the end (end Z) = end Ø.'},
   {k:'vc',l:'Vc',u:'m/min',d:200},{k:'f',l:'Feed F',u:'mm/rev',d:0.25}],
@@ -7709,7 +7767,7 @@ cyc('g76',{name:'Multi-pass threading',code:'G76',grp:'Threads',kind:'turn',stag
   {k:'fin',l:'R(d) finishing allowance',u:'mm',d:0.05},
   {k:'hh',l:'Thread height (0 = auto)',u:'mm',d:0,h:'Auto: OD 0.6134 × P, ID 0.5413 × P.'},
   {k:'stage',l:'Stage',t:'s',o:[['all','Complete in one operation'],['r','Roughing (leave an allowance)'],['f','Finishing (last passes)']],d:'all',h:'Finishing as a separate operation – you can move it and use a different insert.'},
-  {k:'dfin',l:'Allowance for the finishing insert',u:'mm/str.',d:0.1,show:p=>p.stage==='r'||p.stage==='f'},
+  {k:'dfin',l:'Allowance for the finishing insert',u:'mm/side',d:0.1,show:p=>p.stage==='r'||p.stage==='f'},
   {k:'vc',l:'Vc',u:'m/min',d:120}],
  rec:(p,m)=>({vc:m.th,n:thPasses(p.P,m),zs:+Math.max(3,3*p.P+1).toFixed(1)}),
  gen(c,p,op){
@@ -8351,10 +8409,10 @@ function catDefault(op,famId){ const f=TF[famId], G=isoOf(), p=op.p||{};
   else if(f.kind==='drill') si=near(p.dd||8); else if(f.kind==='tap'||f.kind==='mill') si=near(p.Dt||8);
   return {fam:famId,g,si}; }
 /* historia narzędzi: w ilu operacjach użyto danego narzędzia (pamięć przeglądarki + kopia zapasowa) */
-let TUSE={}; try{ TUSE=JSON.parse(localStorage.getItem('lynxgc_tools')||'{}')||{}; }catch(e){}
+let TUSE={}; try{ TUSE=JSON.parse(localStorage.getItem('lathelab.tools')||'{}')||{}; }catch(e){}
 const famKey=f=>`${f.b}|${f.kind}|${f.code}|${f.br||''}`;
 function useKey(c){ const f=TF[c.fam]; return f?`${famKey(f)}#${c.g}#${JSON.stringify(f.sizes[c.si])}`:''; }
-function saveTuse(){ try{ localStorage.setItem('lynxgc_tools',JSON.stringify(TUSE)); }catch(e){} }
+function saveTuse(){ try{ localStorage.setItem('lathelab.tools',JSON.stringify(TUSE)); }catch(e){} }
 function recordUse(op){ if(!op.cat) return; const k=useKey(op.cat); if(!k||op.catUsed===k) return;
   if(op.catUsed&&TUSE[op.catUsed]) TUSE[op.catUsed].n=Math.max(0,TUSE[op.catUsed].n-1);
   const u=TUSE[k]||{n:0,t:0}; u.n++; u.t=Date.now(); TUSE[k]=u; op.catUsed=k; saveTuse(); }
@@ -8970,7 +9028,7 @@ function generate(S,ops){
     try{ const rp=resolveParams(op,S);
       // planowanie czoła po innych operacjach: start nad rzeczywistym materiałem (np. czoło na gotowo po zgrubnym toczeniu), a nie nad Ø pręta
       if(op.type==='g94'&&i>0){ const d=autoFaceD(S,ops,i,rp); if(d&&d<rp.D-0.4){ c.info(`Facing starts from Ø${F(d).replace(/\.$/,'')} instead of Ø${F(rp.D).replace(/\.$/,'')} – this much material is left at the face after the previous operations (simulation).`); rp.D=d; } }
-      cy.gen(c,rp,op); sizeCheck(c,op,rp); vcCheck(c,op,rp); }catch(e){ c.warn('Generation error: '+e.message,'bad'); }
+      cy.gen(c,rp,op); sizeCheck(c,op,rp); vcCheck(c,op,rp); paramCheck(c,op); }catch(e){ c.warn('Generation error: '+e.message,'bad'); }
     c.iso=isoSave;
   });
   curOp=-1;
@@ -9056,7 +9114,7 @@ function siePost(out,S){ const list=[], msgs=[]; let lims=null;
     if(/(^|\s)G[23](\s|$)/.test(code)) code=code.replace(/\sR(-?[\d.]+)/,' CR=$1');
     if(/\bG(28|30|32|50|7\d|8\d|9[0-4]|98|99)\b/.test(code)||/(^|\s)[UW]-?[\d.]/.test(code)) msgs.push({lvl:'bad',m:`Block “${code}” has no equivalent on Siemens – do not run the program, report this case.`});
     list.push({...e,t:code+tail,ci:i}); }
-  msgs.push({lvl:'warn',m:`Siemens: return home was written as “${S.siHomeX}” / „${S.siHomeZ}” (fixed point 1). If your machine uses a different tool change position, change it in Settings → Program.`});
+  msgs.push({lvl:'warn',m:`Siemens: return home was written as “${S.siHomeX}” / “${S.siHomeZ}” (fixed point 1). If your machine uses a different tool change position, change it in Settings → Program.`});
   return {list,msgs}; }
 /* fazy na początku i końcu gwintu muszą sięgać poniżej średnicy rdzenia – inaczej gwint je zetnie */
 function threadChamferCheck(ops){ const out=[];
@@ -9078,8 +9136,8 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
-function save(){ try{localStorage.setItem('lynxgc_v1',JSON.stringify({S,OPS,SEL,VIEW,iso1:1}))}catch(e){} }
-function load(){ try{const d=JSON.parse(localStorage.getItem('lynxgc_v1')||'null'); if(d){S={...DEF_S,...d.S}; if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
+function save(){ try{localStorage.setItem('lathelab.v1',JSON.stringify({S,OPS,SEL,VIEW,iso1:1}))}catch(e){} }
+function load(){ try{const d=JSON.parse(localStorage.getItem('lathelab.v1')||'null'); if(d){S={...DEF_S,...d.S}; if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
 let uid=1;
 function freeTool(){ const used=new Set(OPS.filter(o=>CY[o.type]&&CY[o.type].kind!=='raw').map(o=>+o.tool)); for(let t=1;t<=12;t++) if(!used.has(t)) return t; return 12; }
 function newOp(type){ const cy=CY[type]; const op={id:Date.now()+(uid++),type,tool:1,off:1,tdesc:'',dir:cy.kind==='live'?'CW':S.dir,p:{}};
@@ -9113,6 +9171,24 @@ function sizeAdj(op,p){ const out={}; if(!['g71','g72','g73','g90','g94','cont']
 function vcCheck(c,op,p){ const m=matEff(), cy=CY[op.type]; if(!cy||cy.kind==='raw') return;
   const ref={g71:m.r[0],g72:m.r[0],g73:m.r[0],g90:m.r[0],g94:m.r[0],g75:m.gr[0],part:m.pt[0],g76:m.th,g92:m.th}[op.type]; if(!ref) return;
   const vc=num(p.vcR||p.vc||0); if(vc>ref*1.8) c.warn(`Vc ${I(vc)} m/min is much higher than typical for material ${MAT[S.material].n.split('(')[0].trim()} (ok. ${I(ref)} m/min). Check the parameters – “Apply all recommended” will set the right ones.`,'bad',{k:'vc'}); }
+/* kontrola wartości pól: puste/zerowe Vc, posuw, głębokość, obroty, skok; wartości dużo większe od zalecanych */
+const FLD_N=['n','dN','cnt'];
+function fieldProblem(f,v,rec,op){ if(!f||['s','t','a','c'].includes(f.t)) return null; const raw=String(v==null?'':v).trim(), x=num(raw), u=f.u||'', fx=a=>String(+(+a).toFixed(3)).replace('.','.'), r=rec&&rec[f.k]!=null?num(rec[f.k]):0;
+  const empty=raw===''||!isFinite(parseFloat(raw.replace(',','.')));
+  if(u==='m/min'){ if(empty||x<=0) return {lvl:'bad',m:`${f.l}: ${empty?'field is empty':'value '+fx(x)} – the spindle would get S0 and not start. Enter the cutting speed${r>0?` (recommended ${fx(r)} m/min)`:''}.`};
+    if(x>1500) return {lvl:'bad',m:`${f.l} ${fx(x)} m/min is unrealistic for turning. Check that rpm was not entered instead of Vc.`}; return null; }
+  if(u==='mm/rev'||u==='mm/tooth'){ if(empty||x<=0) return {lvl:'bad',m:`${f.l}: ${empty?'field is empty':'value '+fx(x)} – feed F0 stops the tool in the material or the control raises an alarm. Enter the feed${r>0?` (recommended ${fx(r)} ${u})`:''}.`};
+    if(u==='mm/rev'&&x>1.2) return {lvl:'bad',m:`${f.l} ${fx(x)} mm/rev is unrealistic – typically 0.05–0.5 mm/rev. Check that the feed was not entered in mm/min.`};
+    if(r>0&&x>r*3) return {lvl:'warn',m:`${f.l} ${fx(x)} ${u} is more than 3 times the recommended value (${fx(r)} ${u}). Risk of insert breakage – check the value.`}; return null; }
+  if(u==='mm/min'||u==='rpm'){ if(empty||x<=0) return {lvl:'bad',m:`${f.l}: ${empty?'field is empty':'value '+fx(x)} – enter a value greater than 0.`}; return null; }
+  if(f.k==='ap'){ if(empty||x<=0) return {lvl:'bad',m:`${f.l}: ${empty?'field is empty':'value '+fx(x)} – the depth must be greater than 0${r>0?` (recommended ${fx(r)} mm)`:''}.`};
+    if(r>0&&x>r*2.5) return {lvl:'warn',m:`${f.l} ${fx(x)} mm is more than 2.5 times the recommended value (${fx(r)} mm). Check the rigidity and power of the machine.`}; return null; }
+  if(f.k==='P'&&u==='mm'&&(empty||x<=0)) return {lvl:'bad',m:`${f.l}: ${empty?'field is empty':'value '+fx(x)} – the pitch must be greater than 0.`};
+  if(FLD_N.includes(f.k)&&(empty||x<1)) return {lvl:'bad',m:`${f.l}: enter at least 1.`};
+  return null; }
+function fieldVisible(f,p){ try{ return !f.show||!!f.show(p); }catch(e){ return true; } }
+function paramCheck(c,op){ const cy=CY[op.type]; if(!cy||cy.kind==='raw'||!cy.fields) return; let rp, rec={}; try{ rp=resolveParams(op,S); }catch(e){ return; } try{ rec=recFor(op); }catch(e){}
+  cy.fields.forEach(f=>{ if(!fieldVisible(f,rp)) return; const v=op.p[f.k]===undefined?(typeof f.d==='function'?f.d(S):f.d):op.p[f.k]; const pr=fieldProblem(f,v,rec,op); if(pr) c.warn(pr.m,pr.lvl,{k:'fld',key:f.k}); }); }
 function sizeCheck(c,op,p){ if(!['g71','g72','g73','g90','cont'].includes(op.type)||(p.side||'OD')==='ID') return; const D=num(p.D)||S.stockD, L=partLen(op,p);
   if(D>0&&L/D>4) c.warn(`Slender part: turning length approx. ${F(L).replace(/\.$/,'')} mm at Ø${F(D).replace(/\.$/,'')} (L/D = ${(L/D).toFixed(1)}). Without support it will chatter and bend – make a center hole (“Center hole” operation) and support it with the tailstock center, or reduce the stickout. Recommended depth and feed are already reduced.`);
   let dmin=D; if(op.profile&&op.profile.length) dmin=Math.min(...profSolved(op).map(q=>num(q.x)).filter(x=>x>0.5),D); const vc=num(p.vcF||p.vc||p.vcR||0);
@@ -9129,10 +9205,16 @@ CY.g94.name='Face turning (facing)'; CY.g76.name='Threading with a tool – exte
 ['g74','spot','center','ream','tapz'].forEach(k=>{ if(CY[k]) CY[k].grp='Drilling'; });
 { const i=ORDER.indexOf('g94'); ORDER.splice(i,1); ORDER.splice(ORDER.indexOf('trn'),0,'g94'); const g=ORDER.indexOf('g76'); ['grv','cut'].forEach(k=>{ ORDER.splice(ORDER.indexOf(k),1); }); ORDER.splice(ORDER.indexOf('g74'),0,'grv','cut'); }
 /* ================== RENDER ================== */
+/* operacja niedostępna na wybranej maszynie/sterowaniu: powód (wyszarzona w liście „Dodaj operację”), albo '' */
+function opUnavail(k,m){ const c=CY[k], ct=CTRL[m.ctrl]||{}; if(!c) return '';
+  if(c.needSub&&!m.sub) return 'requires a sub-spindle'; if(c.needY&&!m.y) return 'requires a Y axis'; if(c.kind==='live'&&!m.live) return 'requires a C axis and live tools';
+  if(k==='tapz'&&ct.isoOnly) return 'not available on this control (no G84 cycle)';
+  if(['g84','g88'].includes(k)&&(m.ctrl==='haas'||ct.isoOnly)) return 'not available on this control';
+  return ''; }
 function renderAddSel(){
   const groups={}; ORDER.filter(k=>!CY[k].hidden).forEach(k=>{const c=CY[k];(groups[c.grp]=groups[c.grp]||[]).push(k)});
   const m=MACH[S.machine];
-  $('#addSel').innerHTML=Object.entries(groups).map(([g,ks])=>`<optgroup label="${esc(g)}">`+ks.filter(k=>!CY[k].hidden).map(k=>{const c=CY[k];const dis=(c.kind==='live'&&!m.live)||(c.needY&&!m.y)||(c.needSub&&!m.sub);return `<option value="${k}">${esc(c.name)}${dis?(c.needSub?' – requires sub-spindle':c.needY?' – requires Y axis':' – requires C axis'):''}</option>`}).join('')+'</optgroup>').join('');
+  $('#addSel').innerHTML=Object.entries(groups).map(([g,ks])=>`<optgroup label="${esc(g)}">`+ks.filter(k=>!CY[k].hidden).map(k=>{const c=CY[k], why=opUnavail(k,m);return `<option value="${k}"${why?' disabled':''}>${esc(c.name)}${why?' – '+why:''}</option>`}).join('')+'</optgroup>').join('');
 }
 const stageOf=o=>{ const c=CY[o.type]; if(!c||!o.p) return null; const k=c.stageKey||(c.fields.some(f=>f&&f.k==='strat')?'strat':null); return k?o.p[k]:null; };
 const stageTag=o=>{ const v=stageOf(o); return v==='r'?' – roughing':v==='f'?' – finishing':''; };
@@ -9154,10 +9236,11 @@ function fieldHTML(f,val,rec,id,P){
   else if(f.t==='a') inp=`<textarea id="${id}" data-k="${f.k}">${esc(val)}</textarea>`;
   else if(f.t==='t') inp=`<input type="text" id="${id}" data-k="${f.k}" value="${esc(val)}">`;
   else inp=`<input type="number" step="any" inputmode="decimal" id="${id}" data-k="${f.k}" value="${esc(val)}">`;
-  return `<div class="fld"${f.t==='a'?' style="grid-column:1/-1"':''}><label for="${id}">${esc(f.l)}</label><div class="in">${inp}${f.u?`<span class="u">${esc(f.u)}</span>`:''}</div>${chip}${f.h?`<span class="h">${esc(f.h)}</span>`:''}</div>`;
+  const pb=fieldProblem(f,val,rec);
+  return `<div class="fld${pb?' fbad'+(pb.lvl==='bad'?'':' fwarn'):''}"${f.t==='a'?' style="grid-column:1/-1"':''}><label for="${id}">${esc(f.l)}</label><div class="in">${inp}${f.u?`<span class="u">${esc(f.u)}</span>`:''}</div>${chip}${pb?`<span class="err">${esc(pb.m)}</span>`:''}${f.h?`<span class="h">${esc(f.h)}</span>`:''}</div>`;
 }
-let DESC_OPEN=true; try{ DESC_OPEN=localStorage.getItem('lynxgc_desc')!=='0'; }catch(e){}
-document.addEventListener('toggle',e=>{ if(e.target.id==='catMore') CATMORE=e.target.open; if(e.target.id==='descBox'){ DESC_OPEN=e.target.open; try{ localStorage.setItem('lynxgc_desc',DESC_OPEN?'1':'0'); }catch(_){} } },true);
+let DESC_OPEN=true; try{ DESC_OPEN=localStorage.getItem('lathelab.desc')!=='0'; }catch(e){}
+document.addEventListener('toggle',e=>{ if(e.target.id==='catMore') CATMORE=e.target.open; if(e.target.id==='descBox'){ DESC_OPEN=e.target.open; try{ localStorage.setItem('lathelab.desc',DESC_OPEN?'1':'0'); }catch(_){} } },true);
 function renderEditor(){
   if(NEWOP){ renderNewOp(); return; }
   const ed=$('#editor'); const op=OPS[SEL];
@@ -9375,6 +9458,7 @@ const SET_DEF={
  liveMax:{l:'Live tool speed limit',u:'rpm',show:()=>machOf().live},
  yLim:{l:'Y-axis range (±)',u:'mm',show:()=>machOf().y,h:'Check in the technical data of your Y-axis version.'},
  threadMaxF:{l:'Max. feed when threading',u:'mm/min',h:'Limits the speed at large thread pitches.'},
+ rapid:{l:'Machine rapid rate (G00)',u:'mm/min',h:'From the machine specification – enter the slower of the X and Z axes. Used only to calculate the cycle time.'},
  material:{l:'Part material',t:'s',o:['P','M','K','N','S','H'].flatMap(g=>Object.entries(MAT).filter(([k,v])=>v.iso===g).map(([k,v])=>[k,`${v.iso} · ${v.n}`,ISO_G[g]])),h:'The recommended Vc, feeds and depths and the tool catalogue data are calculated from it.'},
  hard:{l:'Material hardness',lFn:()=>{ const h=HB[S.material]; return h?`Hardness (${h[0]}–${h[1]} ${h[3]})`:'Hardness'; },show:()=>!!HB[S.material],uFn:()=>HB[S.material]?HB[S.material][3]:'',hFn:()=>{ const h=HB[S.material]; if(!h) return ''; const c=h[3]==='HB'&&S.hard>=226?` (≈ ${hbToHrc(S.hard)} HRC)`:''; const f=hardF(); return `Range for this material: ${h[0]}–${h[1]} ${h[3]}, typically ${h[2]}${c}. ${Math.abs(f-1)<0.005?'Parameters for typical hardness.':`Vc ${f<1?'reduced':'increased'} o ${Math.abs(Math.round((f-1)*100))}%${f<1?', feeds slightly reduced':''}.`}`; }},
  stockD:{l:'Raw stock Ø',u:'mm',h:'Used in new operations. The button below changes it in all operations.'},
@@ -9404,7 +9488,7 @@ const SET_DEF={
  bFeed:{l:'B axis feed to grip',u:'mm/min'},subFz:{l:'Face allowance after cut-off (side 2)',u:'mm'},subChuckD:{l:'Max Ø in the spindle 2 chuck',u:'mm'}
 };
 const SET_GROUPS=[
- {id:'mach',t:'Machine',d:'Lathe version and its limits. The program makes sure they are not exceeded.',k:['umach','csel','equip','style','maxRpm','liveMax','yLim','threadMaxF']},
+ {id:'mach',t:'Machine',d:'Lathe version and its limits. The program makes sure they are not exceeded.',k:['umach','csel','equip','style','maxRpm','liveMax','yLim','threadMaxF','rapid']},
  {id:'mat',t:'Material and blank',d:'The material and its hardness determine the recommended cutting data. The diameter is the raw bar or forging.',k:['material','hard','stockD'],extra:'<div class="row" style="margin-top:10px"><button class="btn" id="stockAll">Set this Ø in all operations</button></div>'},
  {id:'prog',t:'Program',d:'Program number and name, coordinate system and how to return home.',k:['progNum','progName','spindle','wcs','subWcs','bWork','home','dir','siHomeX','siHomeZ']},
  {id:'code',t:'G-code appearance',d:'Format and comments in the generated program.',k:['comments','explain','optStop','nums','step']},
@@ -9421,7 +9505,7 @@ function setFields(keys,prefix){ const bar=prefix==='b_'; return keys.filter(k=>
     return h; }).join(''); }
 let THEMEDIRTY=false;
 function curTheme(){ const t=document.documentElement.dataset.theme; return t==='light'||t==='dark'?t:'auto'; }
-function setTheme(t){ const r=document.documentElement; if(t==='light'||t==='dark') r.dataset.theme=t; else delete r.dataset.theme; try{ localStorage.setItem('lynxgc_theme',t); }catch(e){} THEMEDIRTY=true; if(typeof thSync==='function') thSync(); if(VIEW==='set') renderSettings(); if(VIEW==='draw') drawRender(); }
+function setTheme(t){ const r=document.documentElement; if(t==='light'||t==='dark') r.dataset.theme=t; else delete r.dataset.theme; try{ localStorage.setItem('lathelab.theme',t); }catch(e){} THEMEDIRTY=true; if(typeof thSync==='function') thSync(); if(VIEW==='set') renderSettings(); if(VIEW==='draw') drawRender(); }
 function skinHTML(){ return `<section class="card setcard"><div class="hd"><h2>Program appearance</h2></div><div class="bd"><p class="note setdesc">Light or dark mode. “Automatic” – the same as on your phone / computer. Remembered on this device.</p>
   <div class="themepick" role="group" aria-label="Mode">${[['auto','Automatic (follow system)'],['light','☀ Light'],['dark','☾ Dark']].map(([k,n])=>`<button type="button" data-theme-pick="${k}" aria-pressed="${curTheme()===k}">${n}</button>`).join('')}</div></div></section>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-theme-pick]'); if(b) setTheme(b.dataset.themePick); });
@@ -9488,6 +9572,7 @@ function applyFix(w){ const op=OPS[w.op], f=w.fix; if(!f) return null; const nm=
     const was=op.cat?catLabel(op.cat):'custom'; op.cat={...r.cat}; catApply(op,true); recordUse(op); return `${nm(w.op)}: insert chosen for the contour ${was} → ${catLabel(op.cat)}.`; }
   if(f.k==='mill'&&op){ const was=num(op.p.Dt); if(op.cat){ const fm=TF[op.cat.fam], si=fm.sizes.findIndex(x=>Math.abs(x-f.v)<1e-6); if(si>=0){ op.cat.si=si; catApply(op,true); recordUse(op); } else { op.cat=null; op.tdesc=''; } }
     op.p.Dt=f.v; applyRec(op); return `${nm(w.op)}: end mill Ø${F(was).replace(/\.$/,'')} → Ø${F(f.v).replace(/\.$/,'')} (groove width).`; }
+  if(f.k==='fld'&&op){ const cy=CY[op.type], fd=cy.fields.find(q=>q.k===f.key); if(!fd) return null; const r=recFor(op); let v=r[f.key]; if(v==null||!(num(v)>0)) v=typeof fd.d==='function'?fd.d(S):fd.d; if(!(num(v)>0)) return null; const was=op.p[f.key]; op.p[f.key]=v; return `${nm(w.op)}: ${fd.l} ${was===''||was==null?'(empty)':String(was).replace('.','.')} → ${String(v).replace('.','.')}.`; }
   if(f.k==='thrEnd'&&op){ const old=op.p.ze; op.p.ze=f.z; return `${nm(w.op)}: thread end Z${F(old)} → Z${F(f.z)} (before the back chamfer).`; }
   if(f.k==='thrStart'){ const src=OPS[f.src]; if(!src||!src.profile) return null; const P=src.profile, k=P.findIndex(q=>+q.x>=f.xm-0.01&&+q.z<=0.001); if(k<0) return null;
     const c=+((f.xm-f.xn)/2).toFixed(2);
@@ -9497,7 +9582,7 @@ function applyFix(w){ const op=OPS[w.op], f=w.fix; if(!f) return null; const nm=
   return null; }
 function fixWarnings(list){ const old=JSON.parse(JSON.stringify(OPS)), done=[];
   // kolejność: najpierw narzędzia, potem parametry, potem geometria
-  const order={tool:1,shape:1,mill:1,tnum:2,vc:3,thrStart:4,thrEnd:4};
+  const order={tool:1,shape:1,mill:1,tnum:2,vc:3,fld:3,thrStart:4,thrEnd:4};
   [...list].filter(w=>w.fix).sort((a,b)=>(order[a.fix.k]||9)-(order[b.fix.k]||9)).forEach(w=>{ try{ const r=applyFix(w); if(r&&!done.includes(r)) done.push(r); }catch(e){} });
   renderAll(); FIXLOG={done,old}; renderOut();
   wToggle(true); $('#warns').scrollTop=0; return done; }
@@ -9532,13 +9617,13 @@ function stockAll(){ const D=S.stockD, old=JSON.parse(JSON.stringify(OPS)); let 
 function tuState(){ const e=$('#tuState'); if(!e) return; if(NO_CAT){ e.textContent=''; return; } const n=Object.values(TUSE).filter(u=>u.n>0).length; e.textContent=n?`Remembered tools: ${n}.`:'Tool history is empty.'; }
 document.addEventListener('click',e=>{ const t=e.target;
   if(t.id==='bkSave'){ const d=new Date(), stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    saveFile(`lathelab-backup-${stamp}.json`,JSON.stringify({app:'lynx-generator',ver:1,S,OPS,TUSE,UMACH},null,1)); return; }
+    saveFile(`lathelab-backup-${stamp}.json`,JSON.stringify({app:'lathelab',ver:1,S,OPS,TUSE,UMACH},null,1)); return; }
   if(t.id==='tuClear'){ const old=TUSE; TUSE={}; saveTuse(); tuState(); renderEditor(); toast('Tool history cleared','Undo',()=>{ TUSE=old; saveTuse(); tuState(); renderEditor(); }); return; } });
 document.addEventListener('change',async e=>{ if(e.target.id!=='bkFile') return; const f=e.target.files&&e.target.files[0]; if(!f) return;
-  try{ const d=JSON.parse(await f.text()); if(d.app!=='lynx-generator') throw new Error('this is not a backup of this program');
+  try{ const d=JSON.parse(await f.text()); if(d.app!=='lathelab'&&d.app!=='lynx-generator') throw new Error('this is not a backup of this program');
     S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?d.OPS:[]; TUSE=d.TUSE||{}; SEL=0; if(Array.isArray(d.UMACH)){ d.UMACH.forEach(u=>{ if(u&&u.id&&u.n&&CSEL[u.cs]&&!UMACH.some(x=>x.id===u.id)) UMACH.push(u); }); saveUMach(); } if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard}; saveTuse(); save(); renderSettings(); tuState(); toast(`Backup loaded: ${OPS.length} ${OPS.length===1?"operation":"operations"}`); }
   catch(err){ toast('Cannot load the file: '+(err.message||err)); } e.target.value=''; });
-document.addEventListener('click',e=>{ if(e.target.closest('#mbarTog')||(e.target.closest('#machBar .mbar-t')&&!$('#machBar').classList.contains('open'))){ const o=$('#machBar').classList.toggle('open'); try{ localStorage.setItem('lynxgc_mbar',o?'1':'0'); }catch(_){} renderMachBar(); return; } const b=e.target.closest('#stockAll,#stockAllBar,[data-goset]'); if(!b) return; if(b.dataset.goset) setView('set'); else stockAll(); });
+document.addEventListener('click',e=>{ if(e.target.closest('#mbarTog')||(e.target.closest('#machBar .mbar-t')&&!$('#machBar').classList.contains('open'))){ const o=$('#machBar').classList.toggle('open'); try{ localStorage.setItem('lathelab.mbar',o?'1':'0'); }catch(_){} renderMachBar(); return; } const b=e.target.closest('#stockAll,#stockAllBar,[data-goset]'); if(!b) return; if(b.dataset.goset) setView('set'); else stockAll(); });
 
 /* ================== PROGRAM ZE ZDJĘCIA RYSUNKU ==================
    1. zdjęcie → Claude odczytuje detal (wersja online: capability „sample” z obrazami)
@@ -9582,8 +9667,8 @@ const PH_RULES=()=>`Reading rules (part turned on a lathe):
 - When something is not visible or you are not sure, enter the best approximation and mention it in "notes" (in English, briefly).
 Format (example):
 ${PH_FMT}`;
-function phState(){ if(!PH){ let s=null; try{ s=JSON.parse(localStorage.getItem('lynxgc_photo')||'null'); }catch(e){} PH={step:s&&s.part?2:1,part:s&&s.part?phNorm(s.part):null,A:s&&s.A||null,chat:s&&Array.isArray(s.chat)?s.chat.slice(-12):[],order:s&&s.order||null,img:null,url:'',busy:false,msg:'',ctl:null,how:{}}; } return PH; }
-function phSave(){ try{ localStorage.setItem('lynxgc_photo',JSON.stringify({part:PH.part,A:PH.A,chat:PH.chat,order:PH.order})); }catch(e){} }
+function phState(){ if(!PH){ let s=null; try{ s=JSON.parse(localStorage.getItem('lathelab.photo')||'null'); }catch(e){} PH={step:s&&s.part?2:1,part:s&&s.part?phNorm(s.part):null,A:s&&s.A||null,chat:s&&Array.isArray(s.chat)?s.chat.slice(-12):[],order:s&&s.order||null,img:null,url:'',busy:false,msg:'',ctl:null,how:{}}; } return PH; }
+function phSave(){ try{ localStorage.setItem('lathelab.photo',JSON.stringify({part:PH.part,A:PH.A,chat:PH.chat,order:PH.order})); }catch(e){} }
 function phOpen(){ phState(); phLast=document.activeElement; $('#phDlg').hidden=false; document.body.classList.add('modal-open'); phRender(); }
 let phLast=null;
 function phClose(){ if(PH&&PH.ctl) PH.ctl.abort(); if(PH) PH.busy=false; $('#phDlg').hidden=true; document.body.classList.remove('modal-open'); if(phLast&&document.contains(phLast)) phLast.focus(); }
@@ -9873,9 +9958,10 @@ function renderRef(){
    <div class="fields"><div class="fld"><label for="k_vc">Vc</label><div class="in"><input id="k_vc" type="number" step="any" value="${m.r[0]}"><span class="u">m/min</span></div></div>
    <div class="fld"><label for="k_d">Diameter</label><div class="in"><input id="k_d" type="number" step="any" value="${S.stockD}"><span class="u">mm</span></div></div>
    <div class="fld"><label for="k_f">Feed</label><div class="in"><input id="k_f" type="number" step="any" value="${m.r[1]}"><span class="u">mm/rev</span></div></div>
-   <div class="fld"><label for="k_ap">ap</label><div class="in"><input id="k_ap" type="number" step="any" value="${m.r[2]}"><span class="u">mm</span></div></div></div>
+   <div class="fld"><label for="k_ap">ap</label><div class="in"><input id="k_ap" type="number" step="any" value="${m.r[2]}"><span class="u">mm</span></div></div>
+   <div class="fld"><label for="k_re">Nose radius rε</label><div class="in"><input id="k_re" type="number" step="any" value="0.8"><span class="u">mm</span></div></div></div>
    <div class="calc" id="k_out"></div>
-   <p class="note" style="margin-top:12px">Formulas: n = Vc·1000 / (π·D) · F[mm/min] = f·n · removal rate Q = Vc·ap·f [cm³/min] · theoretical roughness Ra ≈ f²/(32·rε)·1000·0.25 [µm] for rε = 0.8.</p>
+   <p class="note" style="margin-top:12px">Formulas: n = Vc·1000 / (π·D) · F[mm/min] = f·n · removal rate Q = Vc·ap·f [cm³/min] · theoretical roughness Ra ≈ f²/(32·rε)·1000 [µm], Rz ≈ f²/(8·rε)·1000 [µm]. In practice Ra is usually slightly higher (vibration, insert wear).</p>
   </div></div>
   <div class="card"><div class="hd"><h2>Recommended data – ${esc(m.n)}</h2></div><div class="bd"><div class="tbl-wrap"><table class="ref"><thead><tr><th>Operation</th><th>Vc m/min</th><th>f</th><th>ap</th></tr></thead><tbody>
    <tr><td>Rough turning</td><td>${m.r[0]}</td><td>${m.r[1]} mm/rev</td><td>${m.r[2]} mm</td></tr>
@@ -9890,9 +9976,9 @@ function renderRef(){
   <div class="card"><div class="hd"><h2>G codes – Fanuc lathe (system A)</h2></div><div class="bd"><p class="note" style="margin-bottom:8px">Haas uses the same codes (the G71–G76 cycle format differs – see the cycle description in the editor). Siemens: G0/G1/G2/G3, arc CR=, thread G33 K, feed/rev G95, speed limit LIMS=.</p>${tb(G)}</div></div>
   <div class="card"><div class="hd"><h2>M codes</h2><span class="tag">check the list in the manual</span></div><div class="bd">${tb(M)}
    <p class="note" style="margin-top:10px">Tip direction (T) in the offsets for G41/G42 compensation: right-hand external tool = 3, boring bar = 2, facing tool = 3/4. Radius R = insert nose radius (e.g. 0.8 for CNMG 120408).</p></div></div>`;
-  const k=()=>{const vc=num($('#k_vc').value),d=num($('#k_d').value),f=num($('#k_f').value),ap=num($('#k_ap').value);const n=rpmOf(vc,d);
-    $('#k_out').innerHTML=`<span>n = <b>${I(n)}</b> rpm</span><span>F = <b>${Math.round(n*f)}</b> mm/min</span><span>Q = <b>${(vc*ap*f).toFixed(1)}</b> cm³/min</span><span>Ra ≈ <b>${(f*f/(32*0.8)*1000*0.25).toFixed(2)}</b> µm</span>`;};
-  ['#k_vc','#k_d','#k_f','#k_ap'].forEach(s=>$(s).addEventListener('input',k)); k();
+  const k=()=>{const vc=num($('#k_vc').value),d=num($('#k_d').value),f=num($('#k_f').value),ap=num($('#k_ap').value),re=num($('#k_re').value);const n=rpmOf(vc,d), ra=re>0?f*f/(32*re)*1000:NaN;
+    $('#k_out').innerHTML=`<span>n = <b>${I(n)}</b> rpm</span><span>F = <b>${Math.round(n*f)}</b> mm/min</span><span>Q = <b>${(vc*ap*f).toFixed(1)}</b> cm³/min</span><span>Ra ≈ <b>${isFinite(ra)?ra.toFixed(2):'—'}</b> µm</span><span>Rz ≈ <b>${isFinite(ra)?(ra*4).toFixed(1):'—'}</b> µm</span>`;};
+  ['#k_vc','#k_d','#k_f','#k_ap','#k_re'].forEach(s=>$(s).addEventListener('input',k)); k();
 }
 
 /* ================== ZDARZENIA ================== */
@@ -9949,6 +10035,7 @@ $('#opList').addEventListener('click',e=>{ const b=e.target.closest('button'); i
 $('#demoBtn').addEventListener('click',()=>loadDemo(true));
 /* PRZYKŁAD: tuleja przyłączeniowa M30×1,5 – pokazuje możliwie dużo funkcji: planowanie, nawiercanie, wiercenie, toczenie zgrubne i wykańczające,
    wytaczanie, podcięcie pod gwint, gwint G76, wiercenie promieniowe (oś C), płaszczyzny pod klucz (oś Y), odcinanie z fazką */
+function demoSig(){ return JSON.stringify([S.progName,S.stockD,OPS.map(o=>({...o,id:0}))]); }
 function loadDemo(withToast){ const old={OPS,SEL,machine:S.machine,stockD:S.stockD,progName:S.progName};
   const m=machOf(); if(!(m.live&&m.y)){ const k=Object.keys(MACH).find(k=>k===m.cs+'_y')||'fanuc_y'; if(MACH[k]) S.machine=k; }
   S.stockD=50; S.progName='BUSHING M30X1.5'; OPS=[]; SEL=0;
@@ -9966,10 +10053,11 @@ function loadDemo(withToast){ const old={OPS,SEL,machine:S.machine,stockD:S.stoc
   mk('flat',10,'END MILL 8',{D:48,nf:'2',S:41,zs:-45,L:9.5,ca:90,Dt:8});
   mk('cut',7,'PARTING TOOL 3MM',{D:50,tw:3,rc:0.2},[{g:'G01',x:48,z:-52},{g:'G01',x:48,z:-54,cc:'C',cv:0.5},{g:'G01',x:0,z:-54}]);
   renderAll(); updateBrand&&updateBrand();
+  S.demoLang=typeof UI_LANG==='string'?UI_LANG:'pl'; S.demoSig=demoSig(); save(); /* nietknięty przykład po zmianie języka wczytuje się w nowym języku */
   if(withToast) toast(old.machine!==S.machine?`Example loaded: M30×1.5 bushing (11 operations). Machine changed to “${machOf().n}” – the example uses C and Y axes.`:'Example loaded: M30×1.5 bushing (11 operations)','Undo',()=>{ OPS=old.OPS; SEL=old.SEL; S.machine=old.machine; S.stockD=old.stockD; S.progName=old.progName; renderAll(); updateBrand&&updateBrand(); }); }
-$('#clearBtn').addEventListener('click',()=>{$('#clearConfirm').hidden=false;});
-$('#clearNo').addEventListener('click',()=>{$('#clearConfirm').hidden=true;});
-$('#clearYes').addEventListener('click',()=>{OPS=[];SEL=0;$('#clearConfirm').hidden=true;renderAll();});
+$('#clearBtn').addEventListener('click',()=>{ if(!OPS.length){ toast('The program is already empty'); return; } /* bez okna z pytaniem: usuwa od razu, „Cofnij” przywraca */
+  const old={OPS:JSON.parse(JSON.stringify(OPS)),SEL}, n=OPS.length; NEWOP=null; OPS=[]; SEL=0; renderAll();
+  toast(`All operations removed (${n})`,'Undo',()=>{ OPS=old.OPS; SEL=old.SEL; renderAll(); }); });
 
 const ed=$('#editor');
 function onNew(e,commit){ const t=e.target, n=NEWOP;
@@ -10003,12 +10091,18 @@ ed.addEventListener('keydown',e=>{ if(e.target.id!=='c_find') return; const box=
   if(e.key==='Enter'){ e.preventDefault(); const f=box&&box.querySelector('[data-fam]'); if(f) f.click(); }
   if(e.key==='Escape'){ e.target.value=''; if(box){ box.hidden=true; box.innerHTML=''; } }
   if(e.key==='ArrowDown'){ const f=box&&box.querySelector('[data-fam]'); if(f){ e.preventDefault(); f.focus(); } } });
-ed.addEventListener('input',e=>{ if(e.target.tagName==='SELECT'||e.target.type==='checkbox') return; onEd(e,false); });
+ed.addEventListener('input',e=>{ if(e.target.tagName==='SELECT'||e.target.type==='checkbox') return; onEd(e,false); if(!NEWOP&&OPS[SEL]&&e.target.type==='number'&&e.target.dataset.k){ try{ fldMarks(OPS[SEL],recFor(OPS[SEL])); }catch(_){} } });
 ed.addEventListener('change',e=>{ if(NEWOP){ onNew(e,true); return; } if(e.target.tagName==='SELECT'||e.target.type==='checkbox'||(e.target.dataset.pi!==undefined&&['cn','x','z','a'].includes(e.target.dataset.pk))||(['zg','Lp'].includes(e.target.dataset.k)&&['grv','cut'].includes((OPS[SEL]||{}).type))){onEd(e,true);} else { refreshChips(); renderOps(); } });
 function refreshChips(){ /* odśwież etykiety „zalecane” bez utraty fokusu */ const op=OPS[SEL]; if(!op) return; const rec=recFor(op);
   ed.querySelectorAll('#pf .fld').forEach(fl=>{const inp=fl.querySelector('[data-k]'); if(!inp) return; const k=inp.dataset.k, r=rec[k]; const old=fl.querySelector('.chip'); if(r===undefined){ if(old) old.remove(); return;}
     const html=(+r===+op.p[k])?`<span class="chip same">✓ recommended</span>`:`<button class="chip" data-rec="${k}" data-v="${r}">recommended: ${r}</button>`;
-    const tmp=document.createElement('div'); tmp.innerHTML=html; if(old) old.replaceWith(tmp.firstChild); else fl.querySelector('.in').after(tmp.firstChild); }); }
+    const tmp=document.createElement('div'); tmp.innerHTML=html; if(old) old.replaceWith(tmp.firstChild); else fl.querySelector('.in').after(tmp.firstChild); });
+  fldMarks(op,rec); }
+function fldMarks(op,rec){ /* czerwone/pomarańczowe pole + komunikat pod nim, odświeżane przy wpisywaniu */ const cy=CY[op.type]; if(!cy||!cy.fields) return;
+  ed.querySelectorAll('#pf .fld').forEach(fl=>{ const inp=fl.querySelector('input[data-k]'); if(!inp||inp.type!=='number') return; const f=cy.fields.find(x=>x.k===inp.dataset.k); if(!f) return;
+    const pb=fieldProblem(f,op.p[f.k]===undefined?inp.value:op.p[f.k],rec), old=fl.querySelector(':scope > .err');
+    fl.classList.toggle('fbad',!!pb); fl.classList.toggle('fwarn',!!pb&&pb.lvl!=='bad');
+    if(!pb){ if(old) old.remove(); return; } const sp=old||document.createElement('span'); sp.className='err'; sp.textContent=pb.m; if(!old){ const ch=fl.querySelector('.chip'); (ch||fl.querySelector('.in')).after(sp); } }); }
 ed.addEventListener('click',e=>{ const fr=e.target.closest('#c_res [data-fam]'); if(fr&&OPS[SEL]){ const op=OPS[SEL]; op.cat=catDefault(op,+fr.dataset.fam); catApply(op,true); recordUse(op);
     const same=OPS.find(o=>o!==op&&o.tdesc&&clean(o.tdesc)===clean(op.tdesc)); if(same){ op.tool=same.tool; op.off=same.off; } else if(OPS.some(o=>o!==op&&+o.tool===+op.tool&&CY[o.type].kind!=='raw')){ op.tool=freeTool(); op.off=op.tool; }
     renderOps(); renderEditor(); renderOut(); save(); toast('Selected: '+catLabel(op.cat)); return; }
@@ -10090,7 +10184,7 @@ if(!inFrame){ $('#dlBtn').hidden=false; }
 /* ================== SYMULATOR ==================
    Interpreter G-kodu Fanuc (tokarka, system A): G00/G01/G02/G03/G32, G28/G30, G50/G96/G97/G98/G99,
    cykle G70–G76, G90/G92/G94, G80–G89. Widok XZ (połowa przekroju + odbicie), tor ostrza bez kompensacji promienia. */
-const RAPID=30000; // mm/min – Lynx 2100: X 30 m/min, Z 36 m/min (przyjęto wolniejszą oś)
+const RAPID_DEF=30000; const rapidOf=()=>{ const v=num(S.rapid); return v>=1000&&v<=200000?v:RAPID_DEF; }; // mm/min – z ustawień maszyny (wolniejsza oś), do czasu cyklu
 const SIMV={segs:[],src:[],T:0,total:0,playing:false,speed:5,idx:0,frac:0,info:{},kinds:{},coll:{},warns:[],source:'gen',custom:'',stock:null,manual:false,showRapid:true,removal:true,last:0,v:null};
 
 function sParse(text){
@@ -10144,7 +10238,7 @@ function simBuild(text,info){
     const P=pts.map(p=>({z:p.z,r:p.x/2})); let L=[0];
     for(let i=1;i<P.length;i++) L.push(L[i-1]+Math.hypot(P[i].z-P[i-1].z,P[i].r-P[i-1].r));
     const len=L[L.length-1], d3=Math.hypot(len,dy||0); let dur=0;
-    if(kind==='r') dur=d3/RAPID*60+Math.abs(dc||0)/360*0.3;
+    if(kind==='r') dur=d3/rapidOf()*60+Math.abs(dc||0)/360*0.3;
     else { const xm=(pts[0].x+pts[pts.length-1].x)/2, n=rpm(xm), fr=st.fpr?st.F*n:st.F;
       if(!(fr>0)){ warn(line, st.fpr&&!(n>0)?'Feed per revolution at zero speed (no S or spindle stopped).':'Feed F = 0.', 'bad'); dur=d3/1000*60; }
       else dur=d3/fr*60; }
@@ -10838,26 +10932,39 @@ function impUpd(){ if(!IMP) return; const r=IMP.res, pv=$('#impPrev'), ft=$('#im
   if(!r){ pv.innerHTML=''; }
   else { const s=r.set, m=s.machine&&MACH[s.machine], tools=[...new Set(r.ops.filter(o=>o.type!=='raw').map(o=>o.tool))];
     const head=[s.progNum?`O${String(s.progNum).padStart(4,'0')}`:'',s.progName||'',s.stockD>0?`stock Ø${String(s.stockD).replace('.','.')}`:'',m?m.n:'',s.style==='iso'?'expanded code':'code with cycles'].filter(Boolean).join(' · ');
-    pv.innerHTML=r.ops.length?`<h3>Imported: ${r.ops.length} ${r.ops.length===1?'operation':r.ops.length<5?'operations':'operations'}, ${tools.length} ${tools.length===1?'tool':tools.length<5?'tools':'tools'}</h3><p class="note">${esc(head)}</p>
+    pv.innerHTML=r.ops.length?`<h3>Imported: ${r.ops.length} ${r.ops.length===1?'operation':r.ops.length<5?'operations':'operations'}, ${tools.length} ${tools.length===1?'tool':tools.length<5?'tools':'tools'}</h3><p class="note">${esc(head)}</p>${impChgHTML(s)}
       <ol class="implist">${r.ops.map(impDescOp).join('')}</ol>${r.notes.length?`<ul class="impnotes">${r.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
       <p class="note">After loading, check the contours and parameters in each operation, and run the program in the simulator first.</p>`
       :`<div class="danger" role="alert">${esc(r.notes.join(' ')||'No operation recognised.')}</div>`; }
   const has=IMP.text.trim().length>0, ok=r&&r.ops.length>0;
   ft.innerHTML=`<button class="btn" id="impGo" ${has?'':'disabled'}>Read program</button><span class="sp"></span>
     ${ok?`<button class="btn" id="impAdd" title="Append the read operations after the current ones">Add at end</button><button class="btn pri" id="impRep">Replace current program</button>`:''}<button class="btn" id="impNo">Cancel</button>`; }
+/* import: co zmieni się w ustawieniach przy „Zastąp” – pokazane przed wczytaniem, z możliwością odmowy */
+function impChanges(s){ const out=[], sty=v=>v==='iso'?'expanded code':'code with cycles', f=v=>'Ø'+String(v).replace('.','.');
+  if(s.machine&&MACH[s.machine]&&s.machine!==S.machine) out.push(['Machine',MACH[S.machine].n,MACH[s.machine].n]);
+  const mNew=s.machine&&MACH[s.machine]?MACH[s.machine]:MACH[S.machine]; if(s.style&&!CTRL[mNew.ctrl].isoOnly&&s.style!==S.style) out.push(['Code style',sty(S.style),sty(s.style)]);
+  if(s.spindle!==undefined&&s.spindle!==''&&String(s.spindle)!==String(S.spindle||'1')) out.push(['Spindle',String(S.spindle||'1'),String(s.spindle)]);
+  if(s.stockD>0&&+s.stockD!==+S.stockD) out.push(['Material',f(S.stockD),f(s.stockD)]);
+  if(s.material&&MAT[s.material]&&s.material!==S.material) out.push(['Material grade',MAT[S.material].n.split('(')[0].trim(),MAT[s.material].n.split('(')[0].trim()]);
+  return out; }
+function impChgHTML(s){ const ch=impChanges(s); if(!ch.length) return ''; const on=!IMP||IMP.useSet!==false;
+  return `<div class="w" style="margin:10px 0"><b>The program was written for different settings.</b> “Replace current program” will change:<ul class="impnotes">${ch.map(c=>`<li>${esc(c[0])}: ${esc(c[1])} → <b>${esc(c[2])}</b></li>`).join('')}</ul>
+    <label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="impSet" ${on?'checked':''}> Use the settings from the program (recommended)</label></div>`; }
 function impApply(mode){ const r=IMP&&IMP.res; if(!r||!r.ops.length) return; const snap=JSON.stringify({S,OPS,SEL});
   const ops=r.ops.map(o=>{ const c={}; Object.keys(o).forEach(k=>{ if(k[0]!=='_') c[k]=o[k]; }); return JSON.parse(JSON.stringify(c)); });
   const old=S.machine, n=ops.length;
-  if(mode==='rep'){ const s=r.set; ['progNum','progName','stockD','material','hard','spindle'].forEach(k=>{ if(s[k]!==undefined&&s[k]!=='') S[k]=s[k]; });
-    if(s.machine&&MACH[s.machine]) S.machine=s.machine; OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
+  const ch=mode==='rep'?impChanges(r.set):[], useSet=IMP.useSet!==false;
+  if(mode==='rep'){ const s=r.set; ['progNum','progName'].concat(useSet?['stockD','material','hard','spindle']:[]).forEach(k=>{ if(s[k]!==undefined&&s[k]!=='') S[k]=s[k]; });
+    if(useSet&&s.machine&&MACH[s.machine]) S.machine=s.machine; OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
   else { OPS=OPS.concat(ops); SEL=OPS.length-n; }
   impClose(); setView('prog'); renderAll();
-  toast(`Loaded ${n} ${n===1?'operation':n<5?'operations':'operations'} from the program – check the contours and parameters.`,'Undo',()=>{ const d=JSON.parse(snap); const o=S.machine; S=d.S; OPS=d.OPS; SEL=d.SEL; if(o!==S.machine) updateBrand(); renderAll(); }); }
+  toast(`Loaded ${n} ${n===1?'operation':n<5?'operations':'operations'} from the program${ch.length?(useSet?` – changed: ${ch.map(c=>c[0].toLowerCase()).join(', ')}`:' – settings unchanged'):''}. Check the contours and parameters.`,'Undo',()=>{ const d=JSON.parse(snap); const o=S.machine; S=d.S; OPS=d.OPS; SEL=d.SEL; if(o!==S.machine) updateBrand(); renderAll(); }); }
 document.addEventListener('click',e=>{ const t=e.target;
   if(t.closest('#impBtn')){ impOpen(); return; }
   if(!IMP) return;
   if(t.closest('#impX')||t.closest('#impNo')||t===$('#impDlg')){ impClose(); return; }
   if(t.closest('#impGo')){ impRead(); return; }
+  if(t.id==='impSet'){ IMP.useSet=t.checked; return; }
   if(t.closest('#impRep')){ impApply('rep'); return; }
   if(t.closest('#impAdd')){ impApply('add'); return; } });
 document.addEventListener('input',e=>{ if(!IMP||e.target.id!=='impTxt') return; IMP.text=e.target.value; if(IMP.res){ IMP.res=null; } impUpd(); });
@@ -10991,11 +11098,11 @@ function drawTool(c,v,pos,k){ let parts=[]; try{ parts=toolParts(k); }catch(e){}
   c.restore(); }
 
 function simDefaults(){ // materiał do symulacji: z ustawień i operacji
-  const g94=OPS.find(o=>o.type==='g94'), id=OPS.find(o=>['g71','g90','trn','grv','cont','g75'].includes(o.type)&&o.p.side==='ID');
+  const g94=OPS.find(o=>o.type==='g94'), id=OPS.find(o=>['g71','g90','trn','grv','cont','g75','g76','g92'].includes(o.type)&&o.p.side==='ID');
   let L=10, wl=3; SIMV.segs.forEach(s=>{ if(s.k!=='r'&&s.k!=='b'&&(!s.sub||SIMV.subOnly)) s.P.forEach(q=>{ if(q.z<-L) L=-q.z; }); }); Object.values(SIMV.info||{}).forEach(k=>{ if(k&&isFinite(k.wL)) wl=Math.max(wl,k.wL); });
   // otwór wstępny tylko wtedy, gdy program sam go nie wierci: wiercenie / rozwiercanie w osi przed obróbką wewnętrzną = pełny pręt na starcie
   const iId=id?OPS.indexOf(id):-1, drilled=iId>0&&OPS.slice(0,iId).some(o=>['g74','ream'].includes(o.type));
-  return {D:S.stockD, face:g94?num(g94.p.zm):0.5, L:Math.ceil(L+wl+10), bore:id&&!drilled?(['g71','trn','cont'].includes(id.type)?num(id.p.Db):num(id.p.D)):0};
+  return {D:S.stockD, face:g94?num(g94.p.zm):0.5, L:Math.ceil(L+wl+10), bore:id&&!drilled?(['g71','trn','cont'].includes(id.type)?num(id.p.Db):['g76','g92'].includes(id.type)?Math.max(0,+(num(id.p.D??20)-1.0825*num(id.p.P??1.5)).toFixed(2)):num(id.p.D)):0};
 }
 
 /* ===== WIDOK 3D: bryła obrotowa z materiału po symulacji + otwory, płaszczyzny, gniazda z operacji ===== */
@@ -11405,9 +11512,9 @@ let _hvA=0; function heroAnim(to){ const fr={...HV}; let da=((to.az??fr.az)-fr.a
     else if(k==='cut'){ HV.cut=!HG.cutNow; redraw(); } });
 })();
 function heroTogSync(){ const h=$('#hero'), b=$('#heroTog'); if(!h||!b) return; const off=h.classList.contains('nostage'); b.textContent=off?'Show preview':'Hide preview'; b.setAttribute('aria-expanded',String(!off)); }
-$('#heroTog').addEventListener('click',()=>{ const h=$('#hero'); h.classList.toggle('nostage'); try{ localStorage.setItem('lynxgc_nostage',h.classList.contains('nostage')?'1':'0'); }catch(e){} heroTogSync(); if(!h.classList.contains('nostage')) requestAnimationFrame(()=>heroLayout()); });
+$('#heroTog').addEventListener('click',()=>{ const h=$('#hero'); h.classList.toggle('nostage'); try{ localStorage.setItem('lathelab.nostage',h.classList.contains('nostage')?'1':'0'); }catch(e){} heroTogSync(); if(!h.classList.contains('nostage')) requestAnimationFrame(()=>heroLayout()); });
 try{ let rw=0,rh=0; new ResizeObserver(en=>{ const r=en[0].contentRect; if(r.width>0&&Math.abs(r.width-rw)>0.5){ rw=r.width; rh=r.height; if(VIEW==='prog') heroLayout(); } }).observe($('#heroStage')); }catch(e){}
-try{ if(localStorage.getItem('lynxgc_nostage')==='1') $('#hero').classList.add('nostage'); }catch(e){}
+try{ if(localStorage.getItem('lathelab.nostage')==='1') $('#hero').classList.add('nostage'); }catch(e){}
 heroTogSync();
 document.addEventListener('mouseover',e=>{ if(!HERO||!HERO.v) return; const b=e.target.closest&&e.target.closest('#heroStage .hco,#heroStage .hfr'); const k=b?+b.dataset.i:null; if(HERO.hov!==k){ HERO.hov=k; heroOverlay(k!=null?k:(NEWOP?-1:SEL)); } });
 document.addEventListener('click',e=>{ const n=e.target.closest('#heroStage .hnav'); if(n){ const nav=opNav(), pos=nav.indexOf(SEL), j=nav[Math.max(0,Math.min(nav.length-1,(pos<0?0:pos)+(+n.dataset.nav)))]; if(j!=null){ NEWOP=null; SEL=j; HERO&&(HERO.hov=null); renderAll(); } return; }
@@ -12085,7 +12192,7 @@ function tipBall(T,seg,rw){ let k='OD'; try{ k=toolKind(seg&&seg.tool||1).k; }ca
   if(k==='drill'||rr<rw) return [T[0],T[1],T[2]+sz*rw]; const u=[T[0]/rr,T[1]/rr], s=k==='ID'?-1:1, d=rw/Math.SQRT2;
   return [T[0]+s*u[0]*d,T[1]+s*u[1]*d,T[2]+sz*d]; }
 function set3d(on){ SIMV.mode3d=on; { const f=$('#v3dFoc'); if(f&&!on) f.hidden=true; } $('#sim3d').hidden=!on; { const o=$('#sim3dO'); if(o) o.hidden=!on; } $('#simCv').hidden=on; $('#v2d').classList.toggle('on',!on); $('#v3d').classList.toggle('on',on); $('#v2d').setAttribute('aria-pressed',!on); $('#v3d').setAttribute('aria-pressed',on);
-  try{ localStorage.setItem('lynxgc_3d',on?'1':'0'); }catch(e){} if(on) sim3dDraw(true); else { simLayout(); simReplay(SIMV.T); } }
+  try{ localStorage.setItem('lathelab.3d',on?'1':'0'); }catch(e){} if(on) sim3dDraw(true); else { simLayout(); simReplay(SIMV.T); } }
 /* program wklejony w formacie Haas / Siemens → równoważny Fanuc (system A) dla symulatora */
 function toCanon(text,ctrl){ const src=String(text).split(/\r?\n/), out=[], ci=[], msgs=new Set();
   const words=b=>{ const w={}; b.replace(/([A-Z])\s*(-?(?:\d+\.?\d*|\.\d+))/g,(_,k,v)=>{ if(k!=='G'&&k!=='N') w[k]=v; return ''; }); return w; };
@@ -12128,7 +12235,7 @@ function simRebuild(){
   $('#simTotal').textContent=fmtT(SIMV.total);
   $('#simList').innerHTML=SIMV.src.map((l,i)=>`<div class="sl" ${SIMV.dci[i]>=0?`data-i="${SIMV.dci[i]}"`:''}><span class="ln">${i+1}</span>${hl(l)||'&nbsp;'}</div>`).join('');
   SIMV.zoom=1; SIMV.cz=null; simLayout(); simOpsBuild(); simReplay(0); simWarnList(); V3.model=null;
-  if(SIMV.mode3d==null){ let o=false; try{ o=localStorage.getItem('lynxgc_3d')==='1'; }catch(e){} if(o) set3d(true); else SIMV.mode3d=false; } else if(SIMV.mode3d) sim3dDraw(true);
+  if(SIMV.mode3d==null){ let o=false; try{ o=localStorage.getItem('lathelab.3d')==='1'; }catch(e){} if(o) set3d(true); else SIMV.mode3d=false; } else if(SIMV.mode3d) sim3dDraw(true);
 }
 /* rodzaje operacji – stałe kolory (te same w jasnym i ciemnym motywie), ink = kolor napisu na pasku, ln = kolor linii toru w 2D na jasnym tle */
 const OCAT={turn:{n:'External turning OD',c:'#818cf8',g:'#a78bfa',ln:'#6366f1'},bore:{n:'Internal turning ID',c:'#4338ca',g:'#6d28d9',ls:1},face:{n:'Face facing',c:'#e879f9',g:'#a855f7'},
@@ -12262,6 +12369,12 @@ function simCommit0(seg,f0,f1,sub){
     if(seg.k==='r') pc.setLineDash([5*v.dpr,4*v.dpr]); if(seg.k==='t') pc.setLineDash([2*v.dpr,2*v.dpr]);
     pc.beginPath(); pts.forEach((q,i)=>{ const x=v.px(q.z),y=v.py(q.r); i?pc.lineTo(x,y):pc.moveTo(x,y); }); pc.stroke(); pc.restore();
   }
+  if(!sub&&SIMV.removal&&seg.k==='t'&&seg.cut&&f0===0&&SIMV.coll[seg.line]==null){ // gwint w pełnym materiale: nad wierzchołkiem gwintu (OD) / pod nim (ID) nie może być materiału
+    const s=v.sctx, k=toolKind(seg.tool), idd=k.k==='ID', Pt=Math.max(0.05,seg.F||1), off=0.65*Pt+0.5; let n=0, hit=0, rr=0;
+    for(let i=1;i<seg.P.length;i++){ const a=seg.P[i-1], b=seg.P[i], l=Math.hypot(b.z-a.z,b.r-a.r), m=Math.max(1,Math.floor(l/0.5));
+      for(let j=1;j<m;j++){ const z=a.z+(b.z-a.z)*j/m, r=(a.r+(b.r-a.r)*j/m)+(idd?-off:off); if(r<0.3) continue; n++;
+        const d=s.getImageData(Math.round(v.px(z)),Math.round(v.sy(r)),1,1).data; if(d[3]>250){ hit++; rr=Math.max(rr,r); } } }
+    if(n>=3&&hit>=3&&hit>=n*0.3) SIMV.coll[seg.line]=idd?'Internal thread in solid material: the hole is not bored to the thread diameter. The threading tool will plunge into the material with the whole bar – drill / bore the hole first.':'Thread in solid material: there is still material above the thread (above Ø'+String(Math.round((rr-off)*2*10)/10).replace('.','.')+'). The threading tool will plunge into the material with the whole insert – turn the thread diameter first.'; }
   if(seg.k==='t'&&seg.cut&&SIMV.removal){ // gwint: rowki o profilu 60° co skok, materiał między nimi zostaje
     const k=toolKind(seg.tool), s=v.sctx, Pt=Math.max(0.05,seg.F||1), idd=k.k==='ID', z0=seg.P[0].z, r=seg.P[0].r, H=1.5*Pt, tg=Math.tan(Math.PI/6);
     const a=pts[0], b=pts[pts.length-1], zA=Math.min(a.z,b.z)-1e-6, zB=Math.max(a.z,b.z)+1e-6, dir=(seg.P[seg.P.length-1].z<z0)?-1:1;
@@ -12364,7 +12477,7 @@ function simReadout(seg,pos){
   const nc=Object.values(SIMV.coll).filter(Boolean).length+(SIMV.subEv?SIMV.subEv.length*1000:0); if(nc!==SIMV._nc){ SIMV._nc=nc; simWarnList(); }
 }
 function simWarnList(){
-  const it=[...Object.keys(SIMV.coll).filter(l=>SIMV.coll[l]).map(l=>({line:+l,m:'Rapid G00 move through the material – possible collision!',lvl:'bad'})),...(SIMV.subEv||[]),...SIMV.warns];
+  const it=[...Object.keys(SIMV.coll).filter(l=>SIMV.coll[l]).map(l=>({line:+l,m:SIMV.coll[l]===true?'Rapid G00 move through the material – possible collision!':SIMV.coll[l],lvl:'bad'})),...(SIMV.subEv||[]),...SIMV.warns];
   $('#simWarns').innerHTML=it.length?it.map(w=>`<div class="w ${w.lvl==='bad'?'bad':''}">${w.line>=0?`<button class="lnk" data-go="${w.line}">line ${(SIMV.inv&&SIMV.inv[w.line]!=null?SIMV.inv[w.line]:w.line)+1}</button> `:''}${esc(w.m)}</div>`).join('')
     :`<div class="w ok">No collisions or errors up to this point of the simulation. Cycle time approx. ${fmtT(SIMV.total)} (without axis accelerations).</div>`;
 }
@@ -12547,8 +12660,8 @@ $('#botnav').addEventListener('click',e=>{ const b=e.target.closest('[data-go]')
   if(g==='copy'){ $('#copyBtn').click(); return; } if(VIEW!=='prog') setView('prog');
   const el=g==='out'?document.querySelector('.out-col'):g==='editor'?$('#editor'):document.querySelector('.ops-col'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); });
 /* START */
-try{ if(localStorage.getItem('lynxgc_mbar')==='1') $('#machBar').classList.add('open'); }catch(e){}
-if(!load()||!OPS.length){ loadDemo(false); }
+try{ if(localStorage.getItem('lathelab.mbar')==='1') $('#machBar').classList.add('open'); }catch(e){}
+if(!load()){ loadDemo(false); } else if(S.demoLang&&S.demoLang!==UI_LANG&&S.demoSig===demoSig()){ loadDemo(false); } /* przykład tylko przy pierwszym uruchomieniu – pusty program zostaje pusty po odświeżeniu */
 onSetChange.ms={material:S.material,hard:S.hard};
 setView(VIEW);
 </script>
