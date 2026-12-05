@@ -3341,8 +3341,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.6.2', APP_DATE='2026-12-05';
+const APP_VER='1.6.3', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.6.3',d:'2026-12-05',it:['Symulator 2D: przesuwanie i przybliżanie w trakcie odtwarzania jest płynne (wcześniej każde poruszenie przeliczało całą symulację od początku)']},
  {v:'1.6.2',d:'2026-12-05',it:['Ruch szybki (G00) nigdy po skosie: dojazd do detalu najpierw w Z, potem w X (także powroty na punkt startu i kod rozpisany). Najkrótszą drogę X+Z razem można włączyć w Ustawieniach (Program) – program wtedy ostrzega o możliwej kolizji z konikiem lub przeciwwrzecionem']},
  {v:'1.6.1',d:'2026-12-05',it:['Komunikaty na dole ekranu (np. „Usunięto… Cofnij”) są czytelne w trybie ciemnym i jasnym']},
  {v:'1.6',d:'2026-12-05',it:['Maszynę (sterowanie, producent, wyposażenie) zmienia się w jednym miejscu: Ustawienia → Maszyna. Pasek „Maszyna i materiał” ją pokazuje i ma przycisk „Zmień maszynę”. Przy każdej zmianie widać „✓ Zapisano” – zapis jest automatyczny','Symulacja: wiertło, gwintownik i frez napędzany nie przecinają już detalu, gdy kod osi C jest nieznany (M??) albo program jest wklejony','Nieznane kody M zawsze jako „M??” (także po zmianie producenta na „nie wiem”); osobny kod gwintowania gwintownikiem stałym; hamulec osi C zwalniany przed obrotem C','Wczytywanie G-kodu bez cichej utraty danych: stożek gwintu, naroża, kąt boku gwintu, cale (G20), podprogramy, Siemens CYCLE95','Lista kolizji symulatora jest widoczna; ostrzeżenie o gwincie w pełnym materiale już w generatorze; poprawki wyglądu']},
@@ -7093,6 +7094,7 @@ function simProgress(target){
 function simReplay(target){ SIMV.idx=0; SIMV.frac=0; SIMV.T=0; simResetLayers(); simProgress(target); simDraw(); }
 function simDraw(){
   const v=SIMV.v, cv=$('#simCv'), c=cv.getContext('2d'), st=SIMV.stock;
+  if(!SIMV.ia) SIMV.rv={cz:SIMV.cz,cr:SIMV.cr,K:v.sc}; // widok tej klatki – podstawa podglądu przy przesuwaniu (simPreview)
   c.setTransform(1,0,0,1,0,0); c.fillStyle=tok('--sim-bg'); c.fillRect(0,0,v.W,v.H);
   c.strokeStyle=tok('--sim-grid'); c.lineWidth=1; c.beginPath();
   const gs=[0.1,0.2,0.5,1,2,5,10,20,50].find(g=>g*v.sc>=40*v.dpr)||100; // podziałka siatki zależna od powiększenia
@@ -7157,7 +7159,8 @@ function simWarnList(){
     :`<div class="w ok">Brak kolizji i błędów do tej chwili symulacji. Czas cyklu ok. ${fmtT(SIMV.total)} (bez przyspieszeń osi).</div>`;
 }
 function simTick(ts){ SIMV.raf=0; if(!SIMV.playing) return; const dt=Math.min(0.1,(ts-SIMV.last)/1000); SIMV.last=ts;
-  simProgress(SIMV.T+dt*SIMV.speed); simDraw();
+  if(SIMV.ia) SIMV.T=Math.min(SIMV.total,SIMV.T+dt*SIMV.speed); /* w trakcie gestu czas biegnie, rysowanie po geście (simSettle) */
+  else { simProgress(SIMV.T+dt*SIMV.speed); simDraw(); }
   if(SIMV.T>=SIMV.total){ SIMV.playing=false; $('#simPlay').textContent='▶ Start'; return; } SIMV.raf=requestAnimationFrame(simTick); }
 function simPlay(on){ SIMV.playing=on??!SIMV.playing; $('#simPlay').textContent=SIMV.playing?'❚❚ Pauza':'▶ Start';
   if(SIMV.playing){ if(SIMV.T>=SIMV.total) simReplay(0); SIMV.last=performance.now(); if(!SIMV.raf) SIMV.raf=requestAnimationFrame(simTick); } // jedna pętla animacji (pauza+start nie dubluje klatek)
@@ -7181,11 +7184,22 @@ $('#simSrcGen').addEventListener('click',()=>{ SIMV.source='gen'; SIMV.manual=fa
 $('#simSrcCustom').addEventListener('click',()=>{ const t=$('#simCustom').value.trim(); if(!t){ toast('Wklej najpierw program'); return; } SIMV.source='custom'; SIMV.custom=t; SIMV.manual=false; simRebuild(); toast('Symulacja wklejonego programu'); });
 function simGo(){ SIMV.source='gen'; setView('sim'); }
 /* powiększanie i przesuwanie symulacji */
-let _zr=0; function simRedraw(){ if(_zr) return; _zr=requestAnimationFrame(()=>{ _zr=0; simLayout(); simReplay(SIMV.T); }); }
+/* przesuwanie / powiększanie: w trakcie gestu tylko przesunięty i przeskalowany obraz ostatniej klatki (szybko, także przy odtwarzaniu);
+   pełne przeliczenie warstw (simLayout + simReplay) raz, chwilę po ostatnim ruchu – wcześniej każde zdarzenie przeliczało całą symulację od początku */
+let _zr=0; const simK=()=>SIMV.v?SIMV.v.base*SIMV.zoom:1;
+function simRedraw(){ const cv=$('#simCv'), v=SIMV.v, rv=SIMV.rv;
+  if(!v||!rv||!cv.width){ if(_zr) return; _zr=requestAnimationFrame(()=>{ _zr=0; simLayout(); simReplay(SIMV.T); }); return; }
+  if(!SIMV.ia){ const sn=document.createElement('canvas'); sn.width=cv.width; sn.height=cv.height; sn.getContext('2d').drawImage(cv,0,0); SIMV.ia={sn}; }
+  if(!_zr) _zr=requestAnimationFrame(()=>{ _zr=0; simPreview(); });
+  clearTimeout(SIMV.iaT); SIMV.iaT=setTimeout(simSettle,140); }
+function simSettle(){ clearTimeout(SIMV.iaT); if(_zr){ cancelAnimationFrame(_zr); _zr=0; } SIMV.ia=null; simLayout(); simReplay(SIMV.T); }
+function simPreview(){ const ia=SIMV.ia, v=SIMV.v, rv=SIMV.rv; if(!ia||!v||!rv) return; const cv=$('#simCv'), c=cv.getContext('2d'), K=simK(), k=K/rv.K;
+  c.setTransform(1,0,0,1,0,0); c.fillStyle=tok('--sim-bg'); c.fillRect(0,0,cv.width,cv.height);
+  c.setTransform(k,0,0,k,v.W/2*(1-k)+(rv.cz-SIMV.cz)*K,v.H/2*(1-k)-(rv.cr-SIMV.cr)*K); c.drawImage(ia.sn,0,0); c.setTransform(1,0,0,1,0,0); }
 function simZoomAt(f,mx,my){ const v=SIMV.v; if(!v) return; const nz=Math.max(0.5,Math.min(200,SIMV.zoom*f)); f=nz/SIMV.zoom; if(f===1) return;
   if(mx==null){ mx=v.W/2; my=v.H/2; }
-  const z=SIMV.cz+(mx-v.W/2)/v.sc, r=SIMV.cr-(my-v.H/2)/v.sc; // punkt pod kursorem zostaje w miejscu
-  SIMV.zoom=nz; const K=v.sc*f; SIMV.cz=z-(mx-v.W/2)/K; SIMV.cr=r+(my-v.H/2)/K; simRedraw(); }
+  const K0=simK(), z=SIMV.cz+(mx-v.W/2)/K0, r=SIMV.cr-(my-v.H/2)/K0; // punkt pod kursorem zostaje w miejscu (skala bieżąca – także w trakcie gestu)
+  SIMV.zoom=nz; const K=K0*f; SIMV.cz=z-(mx-v.W/2)/K; SIMV.cr=r+(my-v.H/2)/K; simRedraw(); }
 function simFit(){ SIMV.zoom=1; SIMV.cz=null; simRedraw(); }
 /* krzyżyk z pozycją kursora (X = średnica, Z) – w symulatorze i w edytorze konturu */
 function xhEl(wrap){ let x=wrap.querySelector(':scope>.xh'); if(!x){ x=document.createElement('div'); x.className='xh'; x.hidden=true; x.setAttribute('aria-hidden','true'); x.innerHTML='<i class="xv"></i><i class="xhh"></i><span class="xlx"></span><span class="xlz"></span><i class="xs" hidden></i>'; wrap.appendChild(x); } return x; }
@@ -7221,7 +7235,7 @@ const fx3=v=>F(+v.toFixed(3)).replace(/\.$/,'');
   cv.addEventListener('pointerleave',()=>xhHide(cv.parentElement));
   cv.addEventListener('pointermove',e=>{ if(!P.has(e.pointerId)||!SIMV.v) return; const prev=P.get(e.pointerId), cur=xy(e); P.set(e.pointerId,cur);
     if(P.size===2&&pinch){ const [a,b]=[...P.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(pinch.d>10) simZoomAt(pinch.z*d/pinch.d/SIMV.zoom,(a[0]+b[0])/2,(a[1]+b[1])/2); return; }
-    if(P.size===1){ SIMV.cz-=(cur[0]-prev[0])/SIMV.v.sc; SIMV.cr+=(cur[1]-prev[1])/SIMV.v.sc; simRedraw(); } });
+    if(P.size===1){ SIMV.cz-=(cur[0]-prev[0])/simK(); SIMV.cr+=(cur[1]-prev[1])/simK(); simRedraw(); } });
   const up=e=>{ P.delete(e.pointerId); if(P.size<2) pinch=null; if(!P.size) cv.classList.remove('drag'); };
   cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
   cv.addEventListener('dblclick',simFit);
@@ -9928,8 +9942,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.6.2', APP_DATE='2026-12-05';
+const APP_VER='1.6.3', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.6.3',d:'2026-12-05',it:['2D simulator: panning and zooming during playback is smooth (before, every move recalculated the whole simulation from the start)']},
  {v:'1.6.2',d:'2026-12-05',it:['Rapid moves (G00) never go diagonally: the approach to the part goes first in Z, then in X (also returns to the start point and expanded code). The shortest X+Z path can be turned on in Settings (Program) – the program then warns about a possible collision with the tailstock or sub-spindle']},
  {v:'1.6.1',d:'2026-12-05',it:['Messages at the bottom of the screen (e.g. “Deleted… Undo”) are readable in dark and light mode']},
  {v:'1.6',d:'2026-12-05',it:['The machine (control, builder, equipment) is changed in one place: Settings → Machine. The “Machine and material” bar shows it and has a “Change machine” button. Every change shows “✓ Saved” – saving is automatic','Simulation: a live drill, tap or mill no longer cuts through the part when the C-axis code is unknown (M??) or the program is pasted','Unknown M codes are always “M??” (also after switching the builder to “I don\'t know”); a separate code for tapping with a stationary tap; the C-axis brake is released before turning C','G-code import without silent data loss: thread taper, corners, thread flank angle, inches (G20), subprograms, Siemens CYCLE95','The simulator\'s collision list is visible; the thread-in-solid-material warning already in the generator; layout fixes']},
@@ -13680,6 +13695,7 @@ function simProgress(target){
 function simReplay(target){ SIMV.idx=0; SIMV.frac=0; SIMV.T=0; simResetLayers(); simProgress(target); simDraw(); }
 function simDraw(){
   const v=SIMV.v, cv=$('#simCv'), c=cv.getContext('2d'), st=SIMV.stock;
+  if(!SIMV.ia) SIMV.rv={cz:SIMV.cz,cr:SIMV.cr,K:v.sc}; // widok tej klatki – podstawa podglądu przy przesuwaniu (simPreview)
   c.setTransform(1,0,0,1,0,0); c.fillStyle=tok('--sim-bg'); c.fillRect(0,0,v.W,v.H);
   c.strokeStyle=tok('--sim-grid'); c.lineWidth=1; c.beginPath();
   const gs=[0.1,0.2,0.5,1,2,5,10,20,50].find(g=>g*v.sc>=40*v.dpr)||100; // podziałka siatki zależna od powiększenia
@@ -13744,7 +13760,8 @@ function simWarnList(){
     :`<div class="w ok">No collisions or errors up to this point of the simulation. Cycle time approx. ${fmtT(SIMV.total)} (without axis accelerations).</div>`;
 }
 function simTick(ts){ SIMV.raf=0; if(!SIMV.playing) return; const dt=Math.min(0.1,(ts-SIMV.last)/1000); SIMV.last=ts;
-  simProgress(SIMV.T+dt*SIMV.speed); simDraw();
+  if(SIMV.ia) SIMV.T=Math.min(SIMV.total,SIMV.T+dt*SIMV.speed); /* w trakcie gestu czas biegnie, rysowanie po geście (simSettle) */
+  else { simProgress(SIMV.T+dt*SIMV.speed); simDraw(); }
   if(SIMV.T>=SIMV.total){ SIMV.playing=false; $('#simPlay').textContent='▶ Start'; return; } SIMV.raf=requestAnimationFrame(simTick); }
 function simPlay(on){ SIMV.playing=on??!SIMV.playing; $('#simPlay').textContent=SIMV.playing?'❚❚ Pause':'▶ Start';
   if(SIMV.playing){ if(SIMV.T>=SIMV.total) simReplay(0); SIMV.last=performance.now(); if(!SIMV.raf) SIMV.raf=requestAnimationFrame(simTick); } // jedna pętla animacji (pauza+start nie dubluje klatek)
@@ -13768,11 +13785,22 @@ $('#simSrcGen').addEventListener('click',()=>{ SIMV.source='gen'; SIMV.manual=fa
 $('#simSrcCustom').addEventListener('click',()=>{ const t=$('#simCustom').value.trim(); if(!t){ toast('Paste a program first'); return; } SIMV.source='custom'; SIMV.custom=t; SIMV.manual=false; simRebuild(); toast('Simulation of the pasted program'); });
 function simGo(){ SIMV.source='gen'; setView('sim'); }
 /* powiększanie i przesuwanie symulacji */
-let _zr=0; function simRedraw(){ if(_zr) return; _zr=requestAnimationFrame(()=>{ _zr=0; simLayout(); simReplay(SIMV.T); }); }
+/* przesuwanie / powiększanie: w trakcie gestu tylko przesunięty i przeskalowany obraz ostatniej klatki (szybko, także przy odtwarzaniu);
+   pełne przeliczenie warstw (simLayout + simReplay) raz, chwilę po ostatnim ruchu – wcześniej każde zdarzenie przeliczało całą symulację od początku */
+let _zr=0; const simK=()=>SIMV.v?SIMV.v.base*SIMV.zoom:1;
+function simRedraw(){ const cv=$('#simCv'), v=SIMV.v, rv=SIMV.rv;
+  if(!v||!rv||!cv.width){ if(_zr) return; _zr=requestAnimationFrame(()=>{ _zr=0; simLayout(); simReplay(SIMV.T); }); return; }
+  if(!SIMV.ia){ const sn=document.createElement('canvas'); sn.width=cv.width; sn.height=cv.height; sn.getContext('2d').drawImage(cv,0,0); SIMV.ia={sn}; }
+  if(!_zr) _zr=requestAnimationFrame(()=>{ _zr=0; simPreview(); });
+  clearTimeout(SIMV.iaT); SIMV.iaT=setTimeout(simSettle,140); }
+function simSettle(){ clearTimeout(SIMV.iaT); if(_zr){ cancelAnimationFrame(_zr); _zr=0; } SIMV.ia=null; simLayout(); simReplay(SIMV.T); }
+function simPreview(){ const ia=SIMV.ia, v=SIMV.v, rv=SIMV.rv; if(!ia||!v||!rv) return; const cv=$('#simCv'), c=cv.getContext('2d'), K=simK(), k=K/rv.K;
+  c.setTransform(1,0,0,1,0,0); c.fillStyle=tok('--sim-bg'); c.fillRect(0,0,cv.width,cv.height);
+  c.setTransform(k,0,0,k,v.W/2*(1-k)+(rv.cz-SIMV.cz)*K,v.H/2*(1-k)-(rv.cr-SIMV.cr)*K); c.drawImage(ia.sn,0,0); c.setTransform(1,0,0,1,0,0); }
 function simZoomAt(f,mx,my){ const v=SIMV.v; if(!v) return; const nz=Math.max(0.5,Math.min(200,SIMV.zoom*f)); f=nz/SIMV.zoom; if(f===1) return;
   if(mx==null){ mx=v.W/2; my=v.H/2; }
-  const z=SIMV.cz+(mx-v.W/2)/v.sc, r=SIMV.cr-(my-v.H/2)/v.sc; // punkt pod kursorem zostaje w miejscu
-  SIMV.zoom=nz; const K=v.sc*f; SIMV.cz=z-(mx-v.W/2)/K; SIMV.cr=r+(my-v.H/2)/K; simRedraw(); }
+  const K0=simK(), z=SIMV.cz+(mx-v.W/2)/K0, r=SIMV.cr-(my-v.H/2)/K0; // punkt pod kursorem zostaje w miejscu (skala bieżąca – także w trakcie gestu)
+  SIMV.zoom=nz; const K=K0*f; SIMV.cz=z-(mx-v.W/2)/K; SIMV.cr=r+(my-v.H/2)/K; simRedraw(); }
 function simFit(){ SIMV.zoom=1; SIMV.cz=null; simRedraw(); }
 /* krzyżyk z pozycją kursora (X = średnica, Z) – w symulatorze i w edytorze konturu */
 function xhEl(wrap){ let x=wrap.querySelector(':scope>.xh'); if(!x){ x=document.createElement('div'); x.className='xh'; x.hidden=true; x.setAttribute('aria-hidden','true'); x.innerHTML='<i class="xv"></i><i class="xhh"></i><span class="xlx"></span><span class="xlz"></span><i class="xs" hidden></i>'; wrap.appendChild(x); } return x; }
@@ -13808,7 +13836,7 @@ const fx3=v=>F(+v.toFixed(3)).replace(/\.$/,'');
   cv.addEventListener('pointerleave',()=>xhHide(cv.parentElement));
   cv.addEventListener('pointermove',e=>{ if(!P.has(e.pointerId)||!SIMV.v) return; const prev=P.get(e.pointerId), cur=xy(e); P.set(e.pointerId,cur);
     if(P.size===2&&pinch){ const [a,b]=[...P.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(pinch.d>10) simZoomAt(pinch.z*d/pinch.d/SIMV.zoom,(a[0]+b[0])/2,(a[1]+b[1])/2); return; }
-    if(P.size===1){ SIMV.cz-=(cur[0]-prev[0])/SIMV.v.sc; SIMV.cr+=(cur[1]-prev[1])/SIMV.v.sc; simRedraw(); } });
+    if(P.size===1){ SIMV.cz-=(cur[0]-prev[0])/simK(); SIMV.cr+=(cur[1]-prev[1])/simK(); simRedraw(); } });
   const up=e=>{ P.delete(e.pointerId); if(P.size<2) pinch=null; if(!P.size) cv.classList.remove('drag'); };
   cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
   cv.addEventListener('dblclick',simFit);
