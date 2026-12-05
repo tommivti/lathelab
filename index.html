@@ -263,7 +263,7 @@ pre.gcode{position:relative;margin:0;background:var(--code-bg);color:var(--code-
 .w.ok{border-color:var(--ok);background:transparent}
 .stat{font:12px var(--f-mono);color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:6px;font-weight:600;z-index:40}
-.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
 .tbl-wrap{overflow-x:auto}
 table.ref{border-collapse:collapse;width:100%}
 table.ref td,table.ref th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
@@ -552,6 +552,18 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 .wbox .acc input{width:20px;height:20px;flex:none;margin-top:1px}
 .wbox .wfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
 @media (max-width:560px){ .wbox .fields{grid-template-columns:1fr} }
+.seg.ktabs{display:flex;flex-wrap:wrap;gap:0;margin:0 0 14px;overflow:visible;border:0}
+.ktabs button{border:1px solid var(--line);margin:0 -1px -1px 0;padding:7px 11px;font-size:12.5px}
+.ts{display:none}
+@media (max-width:600px){#tab-ref .tl{display:none} #tab-ref .ts{display:inline} .tabs{flex-wrap:nowrap;width:100%;min-width:0;justify-content:space-between;overflow-x:auto;scrollbar-width:none} .tabs::-webkit-scrollbar{display:none} .tabs{gap:0} .tabs button{padding:7px 6px;font-size:12px;white-space:nowrap;flex:0 0 auto}}
+@media (max-width:380px){.tabs button{padding:6px 5px;font-size:11px}}
+@media (max-width:340px){.tabs button{padding:6px 4px;font-size:10.5px;letter-spacing:-.02em}}
+.ktabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+#kBody .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 14px;margin-top:8px}
+#kBody .kres{margin-top:12px}
+#kBody table.ref.kres td:first-child{font:500 13.5px var(--f-body);color:var(--fg);white-space:normal}
+#kBody table.ref td:last-child{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.calc{font-variant-numeric:tabular-nums}
 .langbtn{font:600 12px/1 var(--f-head);letter-spacing:.03em}
 .pgrid{--stk:calc(env(safe-area-inset-top,0px) + var(--hdr,64px) + 12px);display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "ops" "ed" "code"}
 .pgrid>.hero{grid-area:hero;min-width:0}
@@ -596,7 +608,8 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 .hero-hd #heroTog{margin-left:auto;align-self:center}
 .hero.nostage .hero-stage{display:none}
 .hbar{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin-bottom:8px;min-width:0}
-.hbar b{font:700 15px var(--f-body);white-space:nowrap}
+.hbar b{font:700 15px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+@media (max-width:360px){.hbar .hpos{display:none}}
 .hbar .hds{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
 .hbar .hpos{color:var(--mute);font:12px var(--f-mono);white-space:nowrap}
 .hbar .hnav{width:32px;padding:5px 0;flex:none}.hbar .hnav:disabled{opacity:.35;cursor:default}
@@ -688,6 +701,7 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 .ghd .gact{display:flex;gap:4px;margin-left:auto;flex:none}
 .ghd .btn.sm{padding:5px 9px;min-height:0}
 .ghd .btn.ico{width:30px;padding:5px 0;justify-content:center}
+@media (max-width:360px){.ghd{flex-wrap:wrap} .ghd .stat{display:none}}
 .drawbar{padding:8px 12px;margin-bottom:10px}
 .drawbar .row{flex-wrap:wrap;gap:8px;align-items:center}
 .drawbar>.row{flex-wrap:nowrap} .drawbar #drawInfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
@@ -754,6 +768,9 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 .oplg .st{margin-left:auto}
 .oplg .st i,.oplg .gl i{width:22px}
 .cvwrap #simRO{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(14,17,26,.74)!important}
+/* telefon: nagłówek mieści się w jednym rzędzie */
+@media (max-width:440px){header.top{column-gap:6px} .thbtn{width:32px;height:32px;font-size:14px}}
+@media (max-width:370px){.brand h1 .wm{font-size:14px!important} .brand .bmark{height:24px} .brand{gap:6px;min-width:0;flex:0 1 auto} .brand .by{font-size:8.5px;white-space:normal;line-height:1.15}}
 </style>
 
 <noscript><style>body>*:not(noscript){display:none!important}</style><div style="max-width:560px;margin:40px auto;padding:20px;font:16px/1.5 system-ui,sans-serif;color:#e8edf2;background:#1b2129;border:1px solid #3a4450;border-radius:10px">
@@ -775,7 +792,7 @@ try{var th=localStorage.getItem('lathelab.theme');if(th==='light'||th==='dark')d
     <button role="tab" id="tab-sim" aria-selected="false" data-v="sim">Symulator</button>
     <button role="tab" id="tab-draw" aria-selected="false" data-v="draw">Rysunek</button>
     <button role="tab" id="tab-set" aria-selected="false" data-v="set">⚙ Ustawienia</button>
-    <button role="tab" id="tab-ref" aria-selected="false" data-v="ref">Ściąga i kalkulator</button>
+    <button role="tab" id="tab-ref" aria-selected="false" data-v="ref"><span class="tl">Ściąga i kalkulatory</span><span class="ts">Ściąga</span></button>
   </nav>
 </header>
 
@@ -3206,8 +3223,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.1', APP_DATE='2026-12-05';
+const APP_VER='1.2', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.2',d:'2026-12-05',it:['Kalkulatory w zakładce Ściąga: obroty i posuw, chropowatość → posuw, gwinty (M, MF, UNC, UNF, G, Tr – średnice, głębokość, wiertło, pomiar 3 drutami, dodanie gwintu do programu), tolerancje ISO 286 z korekcją zużycia, stożek i faza, moc skrawania, czas i wycena, twardość','Telefon: zakładki w jednym rzędzie, poprawki dla ekranów 320 px']},
  {v:'1.1',d:'2026-12-05',it:['Sprawdzanie pól: puste lub zerowe Vc, posuw i głębokość są błędem (zamiast S0/F0 w programie), wartości wielokrotnie większe od zalecanych – ostrzeżenie','Symulator wykrywa gwint w pełnym materiale (przed stoczeniem średnicy albo bez otworu)','Cofnij / Ponów dla wszystkich zmian (Ctrl+Z / Ctrl+Shift+Z)','Projekty: nowy program, lista ostatnich programów, zapis i otwieranie pliku .lathelab','Karta ustawienia do druku / PDF: narzędzia, korektory, czasy operacji, lista kontrolna','Szukaj polecenia (Ctrl+K albo lupa w nagłówku)','Ekran powitalny przy pierwszym uruchomieniu: maszyna, materiał, pręt i zasady bezpieczeństwa','„Wyczyść” bez pytania, z przyciskiem Cofnij; pusty program zostaje pusty po odświeżeniu','Wczytywanie G-kodu pokazuje, jakie ustawienia się zmienią, i pozwala ich nie przyjmować','Operacje niedostępne na wybranej maszynie są wyszarzone z podanym powodem','Posuw szybki maszyny w ustawieniach (czas cyklu)','Kalkulator: poprawny wzór chropowatości Ra i Rz, promień naroża jako pole','Wersja programu w nagłówku G-kodu']},
  {v:'1.0',d:'2026-11',it:['Wersja angielska (wybór języka z przeglądarki, przycisk PL/EN)','Wczytywanie G-kodu w obu językach komentarzy']}];
 /* PROJEKTY: ostatnie programy w przeglądarce + plik .lathelab; przy otwarciu innego programu obecny zapisuje się sam */
@@ -3234,7 +3252,7 @@ const PAL={items:[],sel:0};
 function palCmds(){ const L=[], add=(g,t,run,dis)=>L.push({g,t,run,dis}), m=machOf();
   ORDER.filter(k=>!CY[k].hidden&&k!=='raw').forEach(k=>{ const why=opUnavail(k,m); add('Dodaj',CY[k].name+(why?' – '+why:''),()=>{ setView('prog'); startNewOp(k); },!!why); });
   add('Dodaj',CY.raw.name,()=>{ setView('prog'); startNewOp('raw'); });
-  [['prog','Program'],['sim','Symulator'],['draw','Rysunek'],['set','Ustawienia'],['ref','Ściąga i kalkulator']].forEach(([v,n])=>add('Widok',n,()=>setView(v)));
+  [['prog','Program'],['sim','Symulator'],['draw','Rysunek'],['set','Ustawienia'],['ref','Ściąga i kalkulatory']].forEach(([v,n])=>add('Widok',n,()=>setView(v)));
   add('Program','Kopiuj G-kod',()=>$('#copyBtn').click()); add('Program','Pobierz plik z programem',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
   add('Program','Karta ustawienia (druk / PDF)',sheetOpen); add('Program','Projekty: nowy, zapisz, otwórz',projOpen); add('Program','Wczytaj G-kod',impOpen);
   add('Program','Wczytaj przykład',()=>loadDemo(true)); add('Program','Wyczyść program',()=>$('#clearBtn').click());
@@ -4111,21 +4129,92 @@ document.addEventListener('change',e=>{ if(!MD) return; const t=e.target, k=t.da
 document.addEventListener('keydown',e=>{ if(MD&&e.key==='Escape'){ e.preventDefault(); mdClose(); } if(MD&&e.key==='Enter'&&e.target.dataset&&e.target.dataset.md&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){ e.preventDefault(); mdSave(); } });
 
 /* ================== ŚCIĄGA ================== */
+/* ================== KALKULATORY (Ściąga) ================== */
+const fxn=(v,n=3)=>isFinite(v)?String(+(+v).toFixed(n)).replace('.',','):'—';
+const KIN=(id,l,u,v,h)=>`<div class="fld"><label for="${id}">${esc(l)}</label><div class="in"><input id="${id}" type="number" step="any" inputmode="decimal" value="${esc(v)}">${u?`<span class="u">${esc(u)}</span>`:''}</div>${h?`<span class="h">${esc(h)}</span>`:''}</div>`;
+const KNV=id=>{ const e=document.getElementById(id); return e?num(e.value):0; }, KNE=id=>{ const e=document.getElementById(id); return !e||String(e.value).trim()===''; };
+/* gwinty: [nazwa, Ø mm, skok mm, rodzaj] rodzaj: m = 60° metryczny, u = 60° calowy UN, g = 55° rurowy G (BSP), t = 30° trapezowy */
+const THR_TAB=(()=>{ const L=[], inch=(n,d,tpi,g)=>L.push([`${n}-${tpi} ${g}`,d*25.4,25.4/tpi,'u','UNC / UNF']);
+  [[3,0.5],[4,0.7],[5,0.8],[6,1],[8,1.25],[10,1.5],[12,1.75],[14,2],[16,2],[18,2.5],[20,2.5],[22,2.5],[24,3],[27,3],[30,3.5],[33,3.5],[36,4],[42,4.5],[48,5]].forEach(([d,P])=>L.push([`M${d}`,d,P,'m','Metryczny zwykły']));
+  [[8,1],[10,1],[10,1.25],[12,1.25],[12,1.5],[14,1.5],[16,1.5],[18,1.5],[20,1.5],[22,1.5],[24,1.5],[24,2],[27,2],[30,1.5],[30,2],[33,2],[36,1.5],[36,2],[36,3],[42,2],[42,3],[48,2],[48,3]].forEach(([d,P])=>L.push([`M${d}×${String(P).replace('.',',')}`,d,P,'m','Metryczny drobnozwojny']));
+  [['1/4',.25,20],['5/16',.3125,18],['3/8',.375,16],['7/16',.4375,14],['1/2',.5,13],['5/8',.625,11],['3/4',.75,10],['7/8',.875,9],['1',1,8]].forEach(([n,d,t])=>inch(n,d,t,'UNC'));
+  [['1/4',.25,28],['5/16',.3125,24],['3/8',.375,24],['7/16',.4375,20],['1/2',.5,20],['5/8',.625,18],['3/4',.75,16],['7/8',.875,14],['1',1,12]].forEach(([n,d,t])=>inch(n,d,t,'UNF'));
+  [['1/8',9.728,28],['1/4',13.157,19],['3/8',16.662,19],['1/2',20.955,14],['3/4',26.441,14],['1',33.249,11],['1 1/4',41.91,11],['1 1/2',47.803,11],['2',59.614,11]].forEach(([n,d,t])=>L.push([`G${n}`,d,25.4/t,'g','Rurowy G (BSP, 55°)']));
+  [[10,2],[12,3],[14,3],[16,4],[18,4],[20,4],[24,5],[28,5],[32,6],[36,6],[40,7],[44,7],[50,8],[60,9]].forEach(([d,P])=>L.push([`Tr${d}×${P}`,d,P,'t','Trapezowy Tr (30°)']));
+  return L; })();
+function thrCalc(kind,d,P){ const r={kind,d,P};
+  if(kind==='g'){ const h=0.640327*P; r.ang=55; r.d2=d-h; r.d1=d-2*h; r.hE=h; r.hI=h; r.D1=r.d1; r.drill=r.d1; r.w=0.56368*P; r.M=r.d2+3.16568*r.w-0.96049*P; }
+  else if(kind==='t'){ const ac=P<=1.5?0.15:P<=5?0.25:P<=12?0.5:1; r.ang=30; r.ac=ac; r.d2=d-0.5*P; r.hE=0.5*P+ac; r.d1=d-2*r.hE; r.D1=d-P; r.hI=0.5*P+ac; r.D4=d+2*ac; r.drill=r.D1; r.w=0.517638*P; r.M=r.d2+4.8637*r.w-1.86603*P; }
+  else { r.ang=60; r.d2=d-0.649519*P; r.d1=d-1.226869*P; r.hE=0.613435*P; r.D1=d-1.082532*P; r.hI=0.541266*P; r.drill=kind==='m'?d-P:Math.round((d-P)*10)/10; r.w=0.57735*P; r.M=r.d2+3*r.w-0.866025*P; }
+  return r; }
+/* ISO 286: przedziały wymiarów [od, do] mm, IT5–IT11 [µm], odchyłki podstawowe wałków [µm] */
+const ISO_R=[[0,3],[3,6],[6,10],[10,18],[18,30],[30,50],[50,80],[80,120],[120,180],[180,250],[250,315],[315,400],[400,500]];
+const ISO_IT={5:[4,5,6,8,9,11,13,15,18,20,23,25,27],6:[6,8,9,11,13,16,19,22,25,29,32,36,40],7:[10,12,15,18,21,25,30,35,40,46,52,57,63],8:[14,18,22,27,33,39,46,54,63,72,81,89,97],9:[25,30,36,43,52,62,74,87,100,115,130,140,155],10:[40,48,58,70,84,100,120,140,160,185,210,230,250],11:[60,75,90,110,130,160,190,220,250,290,320,360,400]};
+const ISO_ES={f:[-6,-10,-13,-16,-20,-25,-30,-36,-43,-50,-56,-62,-68],g:[-2,-4,-5,-6,-7,-9,-10,-12,-14,-15,-17,-18,-20],h:[0,0,0,0,0,0,0,0,0,0,0,0,0]};
+const ISO_EI={k:[0,1,1,1,2,2,2,3,3,4,4,4,5],m:[2,4,6,7,8,9,11,13,15,17,20,21,23],n:[4,8,10,12,15,17,20,23,27,31,34,37,40],p:[6,12,15,18,22,26,32,37,43,50,56,62,68]};
+/* zwraca {up,lo} w µm albo {err}; wałki: f g h js k m n p, otwory: F G H JS K M N P */
+function isoFit(D,cls){ const m=String(cls||'').trim().match(/^(js|JS|[fghkmnpFGHKMNP])\s*(\d{1,2})$/); if(!m) return {err:'Wpisz klasę jak h7, g6, H7, K7, js6.'};
+  const L=m[1], g=+m[2]; if(!(D>0&&D<=500)) return {err:'Wymiar poza zakresem tabeli (0–500 mm).'}; if(!ISO_IT[g]) return {err:'Obsługiwane klasy dokładności: 5–11.'};
+  const i=ISO_R.findIndex(([a,b])=>D>a&&D<=b), IT=ISO_IT[g][i], hole=L===L.toUpperCase(), l=L.toLowerCase();
+  if(l==='js'){ const h=(IT%2?IT-1:IT)/2; return {up:h,lo:-h,IT}; }
+  if(!hole){ if(ISO_ES[l]) return {up:ISO_ES[l][i],lo:ISO_ES[l][i]-IT,IT}; let ei=ISO_EI[l][i]; if(l==='k'&&(g>7||g<4)) ei=0; return {up:ei+IT,lo:ei,IT}; }
+  if(ISO_ES[l]) return {up:-ISO_ES[l][i]+IT,lo:-ISO_ES[l][i],IT};
+  if(['k','m','n'].includes(l)&&g>8) return {err:'Otwory K, M, N: klasy 5–8.'}; if(l==='p'&&g>9) return {err:'Otwory P: klasy 5–9.'};
+  const dl=(i===0||g>8||(l==='p'&&g>7))?0:ISO_IT[g][i]-ISO_IT[g-1]?.[i]; const ei=l==='k'?ISO_EI.k[i]:ISO_EI[l][i], up=-ei+(isFinite(dl)?dl:0); return {up,lo:up-IT,IT}; }
+const KCK={P:[1700,0.25],M:[2000,0.21],K:[1100,0.28],N:[700,0.25],S:[2600,0.25],H:[3500,0.25]};
+const CALCS=[
+ {id:'cut',n:'Obroty i posuw',html:()=>{ const m=matEff(); return `<div class="fields">${KIN('k_vc','Vc','m/min',m.r[0])}${KIN('k_d','Średnica','mm',S.stockD)}${KIN('k_f','Posuw','mm/obr',m.r[1])}${KIN('k_ap','ap','mm',m.r[2])}${KIN('k_re','Promień naroża rε','mm',0.8)}</div><div class="calc" id="k_out"></div>
+   <p class="note" style="margin-top:12px">Wzory: n = Vc·1000 / (π·D) · F[mm/min] = f·n · wydajność Q = Vc·ap·f [cm³/min] · chropowatość teoretyczna Ra ≈ f²/(32·rε)·1000 [µm], Rz ≈ f²/(8·rε)·1000 [µm]. W praktyce Ra jest zwykle trochę większa (drgania, zużycie płytki).</p>`; },
+  run:()=>{ const vc=KNV('k_vc'),d=KNV('k_d'),f=KNV('k_f'),ap=KNV('k_ap'),re=KNV('k_re'), n=rpmOf(vc,d), ra=re>0?f*f/(32*re)*1000:NaN, lim=n>S.maxRpm;
+   $('#k_out').innerHTML=`<span>n = <b>${I(n)}</b> obr/min${lim?` (limit ${I(S.maxRpm)})`:''}</span><span>F = <b>${Math.round(n*f)}</b> mm/min</span><span>Q = <b>${(vc*ap*f).toFixed(1)}</b> cm³/min</span><span>Ra ≈ <b>${isFinite(ra)?ra.toFixed(2):'—'}</b> µm</span><span>Rz ≈ <b>${isFinite(ra)?(ra*4).toFixed(1):'—'}</b> µm</span>`; }},
+ {id:'ra',n:'Chropowatość → posuw',html:()=>`<p class="note">Jaki największy posuw da wymaganą chropowatość przy danym promieniu naroża (teoretycznie – w praktyce weź ok. 80%).</p><div class="fields">${KIN('k_ra','Wymagana Ra','µm',1.6)}${KIN('k_re2','Promień naroża rε','mm',0.8)}</div><div class="calc" id="k_out2"></div>`,
+  run:()=>{ const ra=KNV('k_ra'), re=KNV('k_re2'), f=ra>0&&re>0?Math.sqrt(ra*32*re/1000):NaN;
+   $('#k_out2').innerHTML=`<span>posuw maks. <b>${fxn(f,3)}</b> mm/obr</span><span>bezpiecznie ≈ <b>${fxn(f*0.8,2)}</b> mm/obr</span><span>Rz ≈ <b>${fxn(ra*4,1)}</b> µm</span>`+[0.4,0.8,1.2,1.6].map(r=>`<span>rε ${fxn(r,1)}: <b>${fxn(Math.sqrt(ra*32*r/1000),2)}</b></span>`).join(''); }},
+ {id:'thr',n:'Gwinty',html:()=>{ const grp=[...new Set(THR_TAB.map(t=>t[4]))]; return `<div class="fields"><div class="fld"><label for="k_tsel">Gwint z tabeli</label><select id="k_tsel"><option value="">— własny (wpisz Ø i skok) —</option>${grp.map(g=>`<optgroup label="${esc(g)}">${THR_TAB.map((t,i)=>t[4]===g?`<option value="${i}"${t[0]==='M30'?'':''}>${esc(t[0])}</option>`:'').join('')}</optgroup>`).join('')}</select></div>
+   <div class="fld"><label for="k_tkind">Profil</label><select id="k_tkind"><option value="m">60° metryczny</option><option value="u">60° calowy (UN)</option><option value="g">55° rurowy (G / BSP)</option><option value="t">30° trapezowy (Tr)</option></select></div>${KIN('k_td','Ø nominalna','mm',30)}${KIN('k_tp','Skok','mm',1.5)}</div><div id="k_tout"></div>`; },
+  run:()=>{ const r=thrCalc($('#k_tkind').value,KNV('k_td'),KNV('k_tp')), f=v=>fxn(v,3), rows=[['Ø podziałowa d2',f(r.d2)],['Zewnętrzny: Ø rdzenia d3',f(r.d1)],['Zewnętrzny: głębokość gwintu',f(r.hE)+' mm na stronę'],['Wewnętrzny: Ø otworu D1',f(r.D1)],['Wewnętrzny: głębokość gwintu',f(r.hI)+' mm na stronę'],
+    ['Wiertło / otwór pod gwint',f(r.drill)],['Kąt profilu',r.ang+'°'],['Pomiar 3 drutami: Ø drutu',f(r.w)],['Pomiar 3 drutami: wymiar M',f(r.M)]];
+   const ok60=r.ang===60&&r.d>0&&r.P>0;
+   $('#k_tout').innerHTML=r.d>0&&r.P>0&&r.d1>0?`<div class="tbl-wrap"><table class="ref kres"><tbody>${rows.map(x=>`<tr><td>${esc(x[0])}</td><td><b>${x[1]}</b></td></tr>`).join('')}</tbody></table></div>
+    <p class="note" style="margin-top:8px">Wymiary nominalne (bez tolerancji klasy gwintu). Wymiar M dla drutów o podanej średnicy.${r.ang!==60?' Ten gwint wymaga płytki o kącie '+r.ang+'° – generator pisze G76 dla płytek 60°.':''}</p>
+    ${ok60?`<div class="row" style="margin-top:10px;gap:8px"><button type="button" class="btn sm" data-thadd="OD">+ Dodaj gwint zewnętrzny do programu</button><button type="button" class="btn sm" data-thadd="ID">+ Dodaj gwint wewnętrzny</button></div>`:''}`:'<p class="note">Wpisz Ø i skok większe od zera.</p>'; }},
+ {id:'iso',n:'Tolerancja i korekcja',html:()=>`<p class="note">Wymiar z tolerancją ISO 286 (np. Ø40 g6, Ø30 H7) – granice i środek tolerancji. Po zmierzeniu detalu program poda, ile wpisać w zużycie (wear) X.</p>
+   <div class="fields">${KIN('k_iD','Wymiar nominalny','mm',40)}<div class="fld"><label for="k_icl">Klasa (np. g6, h7, H7)</label><div class="in"><input id="k_icl" type="text" value="g6" autocapitalize="off" spellcheck="false"></div></div>${KIN('k_imeas','Zmierzony Ø (opcjonalnie)','mm','')}</div><div id="k_iout"></div>`,
+  run:()=>{ const D=KNV('k_iD'), r=isoFit(D,$('#k_icl').value), o=$('#k_iout'); if(r.err){ o.innerHTML=`<p class="note">${esc(r.err)}</p>`; return; }
+   const hi=D+r.up/1000, lo=D+r.lo/1000, mid=(hi+lo)/2, f=v=>fxn(v,3), sg=(v,n=3)=>(v>0?'+':v<0?'−':'')+fxn(Math.abs(v),n);
+   let h=`<div class="calc"><span>górna <b>${sg(r.up/1000)}</b> → Ø<b>${f(hi)}</b></span><span>dolna <b>${sg(r.lo/1000)}</b> → Ø<b>${f(lo)}</b></span><span>środek Ø<b>${f(mid)}</b></span><span>IT = <b>${r.IT}</b> µm</span></div>`;
+   if(!KNE('k_imeas')){ const ms=KNV('k_imeas'), dx=mid-ms, ok=ms>=lo-1e-9&&ms<=hi+1e-9;
+    h+=`<div class="w ${ok?'ok':'bad'}" style="margin-top:10px">${ok?'Wymiar w tolerancji.':'Wymiar POZA tolerancją.'} Korekcja na środek tolerancji: zużycie X <b>${sg(dx)}</b> mm na średnicy (Fanuc, Haas, Mazak – X na średnicy) · <b>${sg(dx/2,4)}</b> mm, gdy korekcje są na promieniu. ${dx<0?'Narzędzie dosunie się do osi.':dx>0?'Narzędzie odsunie się od osi.':''}</div>`; }
+   o.innerHTML=h; }},
+ {id:'taper',n:'Stożek i faza',html:()=>`<p class="note">Wpisz trzy wartości – czwarta się policzy (zostaw ją pustą).</p><div class="fields">${KIN('k_cD','Ø większa D','mm',30)}${KIN('k_cd','Ø mniejsza d','mm',20)}${KIN('k_cL','Długość L','mm','')}${KIN('k_ca','Kąt (połowa kąta stożka) α','°',15)}</div><div class="calc" id="k_cout"></div>`,
+  run:()=>{ const e=['k_cD','k_cd','k_cL','k_ca'].filter(KNE), o=$('#k_cout'); if(e.length!==1){ o.innerHTML='<span>Zostaw puste dokładnie jedno pole.</span>'; return; }
+   let D=KNV('k_cD'), d=KNV('k_cd'), L=KNV('k_cL'), a=KNV('k_ca'); const t=x=>Math.tan(x*Math.PI/180);
+   if(e[0]==='k_cL') L=(D-d)/2/t(a); else if(e[0]==='k_ca') a=Math.atan((D-d)/2/L)*180/Math.PI; else if(e[0]==='k_cd') d=D-2*L*t(a); else D=d+2*L*t(a);
+   const bad=!(D>d&&L>0&&a>0&&a<90); o.innerHTML=bad?'<span>Sprawdź wartości: D > d, L > 0, kąt 0–90°.</span>':`<span>D = <b>${fxn(D)}</b></span><span>d = <b>${fxn(d)}</b></span><span>L = <b>${fxn(L)}</b></span><span>α = <b>${fxn(a,3)}°</b> (kąt stożka ${fxn(2*a,3)}°)</span><span>zbieżność 1:<b>${fxn(L/(D-d),2)}</b></span><span>faza: ${fxn((D-d)/2)} × ${fxn(L)} mm</span>`; }},
+ {id:'pow',n:'Moc skrawania',html:()=>{ const m=matEff(); return `<p class="note">Szacunek mocy i momentu przy toczeniu (kc z grupy materiału ${esc(MAT[S.material].iso)}). Porównaj z mocą wrzeciona z danych maszyny.</p><div class="fields">${KIN('k_pvc','Vc','m/min',m.r[0])}${KIN('k_pap','ap','mm',m.r[2])}${KIN('k_pf','Posuw','mm/obr',m.r[1])}${KIN('k_pd','Średnica','mm',S.stockD)}${KIN('k_pkw','Moc wrzeciona','kW','')}</div><div class="calc" id="k_pout"></div>`; },
+  run:()=>{ const vc=KNV('k_pvc'),ap=KNV('k_pap'),f=KNV('k_pf'),d=KNV('k_pd'),pw=KNV('k_pkw'), k=KCK[MAT[S.material].iso]||KCK.P, hm=Math.max(0.02,f*Math.sin(95*Math.PI/180)), kc=k[0]*Math.pow(hm,-k[1]), P=vc*ap*f*kc/60000, eff=P/0.8, n=rpmOf(vc,d), Mt=n>0?eff*9550/n:NaN;
+   $('#k_pout').innerHTML=`<span>kc ≈ <b>${I(kc)}</b> N/mm²</span><span>moc skrawania <b>${fxn(P,2)}</b> kW</span><span>na wrzecionie (η 0,8) <b>${fxn(eff,2)}</b> kW</span><span>moment <b>${fxn(Mt,0)}</b> Nm przy ${I(n)} obr/min</span>${pw>0?`<span>${eff>pw?'<b style="color:var(--bad)">ZA MAŁA MOC</b> – zmniejsz ap albo posuw':`zapas mocy <b>${I((1-eff/pw)*100)}%</b>`}</span>`:''}`; }},
+ {id:'quote',n:'Czas i wycena',html:()=>{ let t=0; try{ t=sheetData().total; }catch(e){} return `<p class="note">Czas cyklu z obecnego programu (symulacja) – możesz go zmienić.</p><div class="fields">${KIN('k_qt','Czas cyklu','s',Math.round(t))}${KIN('k_qh','Zmiana detalu / załadunek','s',15)}${KIN('k_qn','Liczba sztuk','szt.',100)}${KIN('k_qs','Ustawienie maszyny','min',60)}${KIN('k_qr','Stawka maszyny','zł/h',150)}${KIN('k_qm','Materiał na sztukę','zł',0)}</div><div class="calc" id="k_qout"></div>`; },
+  run:()=>{ const tc=KNV('k_qt')+KNV('k_qh'), n=Math.max(0,KNV('k_qn')), st=KNV('k_qs'), r=KNV('k_qr'), mt=KNV('k_qm'), tot=(tc*n/3600)+st/60, cost=tot*r+mt*n;
+   $('#k_qout').innerHTML=`<span>sztuk na godzinę <b>${tc>0?fxn(3600/tc,1):'—'}</b></span><span>czas zlecenia <b>${fxn(tot,2)}</b> h</span><span>koszt zlecenia <b>${fxn(cost,2)}</b> zł</span><span>na sztukę <b>${n>0?fxn(cost/n,2):'—'}</b> zł</span>`; }},
+ {id:'hard',n:'Twardość',html:()=>`<p class="note">Przybliżone przeliczenie dla stali (wg tablic ISO 18265 – tylko orientacyjnie).</p><div class="fields">${KIN('k_hb','Twardość Brinella','HB',HB[S.material]&&HB[S.material][3]==='HB'&&S.hard>0?S.hard:200)}</div><div class="calc" id="k_hout"></div>`,
+  run:()=>{ const hb=KNV('k_hb'), hrc=hbToHrc(hb), hv=hb*1.05, rm=hb*3.4; $('#k_hout').innerHTML=`<span>≈ <b>${I(hv)}</b> HV</span><span>${hrc==null?'poniżej 20 HRC':`≈ <b>${hrc}</b> HRC`}</span><span>Rm ≈ <b>${I(rm)}</b> MPa</span>`; }}];
+function calcCur(){ let c='cut'; try{ c=localStorage.getItem('lathelab.calc')||'cut'; }catch(e){} return CALCS.some(x=>x.id===c)?c:'cut'; }
+function calcRender(id){ id=id||calcCur(); const c=CALCS.find(x=>x.id===id)||CALCS[0], b=$('#kBody'); if(!b) return; try{ localStorage.setItem('lathelab.calc',c.id); }catch(e){}
+  document.querySelectorAll('#kTabs [data-k]').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.k===c.id))); b.innerHTML=c.html(); b.dataset.k=c.id; try{ c.run(); }catch(e){} }
+document.addEventListener('click',e=>{ const t=e.target.closest('#kTabs [data-k]'); if(t){ calcRender(t.dataset.k); return; }
+  const a=e.target.closest('[data-thadd]'); if(a){ const d=KNV('k_td'), P=KNV('k_tp'); const op=newOp('g76'); op.p.side=a.dataset.thadd; op.p.D=+d.toFixed(3); op.p.P=+P.toFixed(4); applyRec(op); op.p.D=+d.toFixed(3); op.p.P=+P.toFixed(4);
+    const at=OPS.length?SEL+1:0; OPS.splice(at,0,op); SEL=at; NEWOP=null; setView('prog'); renderAll(); toast(`Dodano gwint Ø${fxn(d)} × ${fxn(P)} jako op. ${at+1} – ustaw Z końca gwintu.`); } });
+document.addEventListener('input',e=>{ const b=$('#kBody'); if(!b||!b.contains(e.target)) return; const c=CALCS.find(x=>x.id===b.dataset.k); if(c) try{ c.run(); }catch(_){} });
+document.addEventListener('change',e=>{ if(e.target.id!=='k_tsel'||!e.target.value) return; const t=THR_TAB[+e.target.value]; $('#k_td').value=+t[1].toFixed(3); $('#k_tp').value=+t[2].toFixed(4); $('#k_tkind').value=t[3]; const c=CALCS.find(x=>x.id==='thr'); c.run(); });
+document.addEventListener('change',e=>{ if(e.target.id==='k_tkind'){ const c=CALCS.find(x=>x.id==='thr'); c.run(); } });
 function renderRef(){
   const G=[['G00','Ruch szybki (pozycjonowanie)'],['G01','Interpolacja liniowa z posuwem F'],['G02 / G03','Łuk zgodnie / przeciwnie do wskazówek zegara (R lub I K)'],['G04','Postój: G04 X1.0 (s) lub P1000 (ms)'],['G18 / G17 / G19','Płaszczyzna ZX (toczenie) / XY / YZ'],['G20 / G21','Wymiary w calach / mm'],['G28','Powrót na punkt referencyjny przez punkt pośredni (U0. W0. = bez punktu pośredniego)'],['G30','Powrót na 2. punkt referencyjny (pozycja wymiany)'],['G32','Gwintowanie pojedynczym ruchem'],['G40 / G41 / G42','Kompensacja promienia ostrza: wył. / lewa / prawa'],['G50 S..','Limit obrotów przy G96. UWAGA: G50 X.. Z.. ustawia układ współrzędnych!'],['G53','Ruch w układzie maszyny'],['G54–G59','Układy współrzędnych przedmiotu'],['G70','Cykl wykańczający'],['G71','Cykl zgrubny wzdłużny'],['G72','Cykl zgrubny poprzeczny'],['G73','Cykl powtarzania kształtu'],['G74','Wiercenie / rowek czołowy z łamaniem wióra'],['G75','Rowek / przecinanie z łamaniem wióra'],['G76','Wieloprzejściowy cykl gwintowania'],['G80','Odwołanie cyklu wiercenia'],['G83 / G84 / G85','Wiercenie / gwintowanie / rozwiercanie czołowe (narz. napędzane)'],['G87 / G88 / G89','Wiercenie / gwintowanie / rozwiercanie promieniowe'],['G90','Prosty cykl toczenia wzdłużnego'],['G92','Prosty cykl gwintowania'],['G94','Prosty cykl planowania'],['G96 / G97','Stała prędkość skrawania m/min / stałe obroty obr/min'],['G98 / G99','Posuw mm/min / mm/obr'],['G12.1 / G13.1','Interpolacja we współrzędnych biegunowych wł. / wył. (opcja)'],['G7.1','Interpolacja cylindryczna (opcja)']];
   const M=[['M00','Stop programu'],['M01','Stop warunkowy (przycisk Optional Stop)'],['M03 / M04 / M05','Wrzeciono prawe / lewe / stop'],['M08 / M09','Chłodziwo wł. / wył.'],['M10 / M11','Zacisk / zwolnienie uchwytu (typowo – sprawdź)'],['M19','Orientacja wrzeciona'],['M30','Koniec programu z powrotem na początek'],['M98 / M99','Wywołanie podprogramu / powrót'],[S.liveCW+' / '+S.liveCCW+' / '+S.liveStop,'Narzędzie napędzane prawe / lewe / stop (z ustawień)'],[S.cOn+' / '+S.cOff,'Tryb osi C wł. / wył. (z ustawień)'],[S.rigid,'Gwintowanie sztywne (z ustawień)'],[S.clampOn+' / '+S.clampOff,'Hamulec osi C (z ustawień)']];
   const tb=(rows)=>`<div class="tbl-wrap"><table class="ref"><thead><tr><th>Kod</th><th>Znaczenie</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`;
   const m=matEff();
   $('#refSheet').innerHTML=`
-  <div class="card"><div class="hd"><h2>Kalkulator</h2></div><div class="bd">
-   <div class="fields"><div class="fld"><label for="k_vc">Vc</label><div class="in"><input id="k_vc" type="number" step="any" value="${m.r[0]}"><span class="u">m/min</span></div></div>
-   <div class="fld"><label for="k_d">Średnica</label><div class="in"><input id="k_d" type="number" step="any" value="${S.stockD}"><span class="u">mm</span></div></div>
-   <div class="fld"><label for="k_f">Posuw</label><div class="in"><input id="k_f" type="number" step="any" value="${m.r[1]}"><span class="u">mm/obr</span></div></div>
-   <div class="fld"><label for="k_ap">ap</label><div class="in"><input id="k_ap" type="number" step="any" value="${m.r[2]}"><span class="u">mm</span></div></div>
-   <div class="fld"><label for="k_re">Promień naroża rε</label><div class="in"><input id="k_re" type="number" step="any" value="0.8"><span class="u">mm</span></div></div></div>
-   <div class="calc" id="k_out"></div>
-   <p class="note" style="margin-top:12px">Wzory: n = Vc·1000 / (π·D) · F[mm/min] = f·n · wydajność Q = Vc·ap·f [cm³/min] · chropowatość teoretyczna Ra ≈ f²/(32·rε)·1000 [µm], Rz ≈ f²/(8·rε)·1000 [µm]. W praktyce Ra jest zwykle trochę większa (drgania, zużycie płytki).</p>
-  </div></div>
+  <div class="card"><div class="hd"><h2>Kalkulatory</h2></div><div class="bd"><div class="seg ktabs" id="kTabs" role="tablist" aria-label="Kalkulatory">${CALCS.map(c=>`<button type="button" role="tab" data-k="${c.id}" aria-selected="${c.id===calcCur()}">${esc(c.n)}</button>`).join('')}</div><div id="kBody"></div></div></div>
   <div class="card"><div class="hd"><h2>Zalecane dane – ${esc(m.n)}</h2></div><div class="bd"><div class="tbl-wrap"><table class="ref"><thead><tr><th>Operacja</th><th>Vc m/min</th><th>f</th><th>ap</th></tr></thead><tbody>
    <tr><td>Toczenie zgrubne</td><td>${m.r[0]}</td><td>${m.r[1]} mm/obr</td><td>${m.r[2]} mm</td></tr>
    <tr><td>Toczenie wykańczające</td><td>${m.f[0]}</td><td>${m.f[1]} mm/obr</td><td>${m.f[2]} mm</td></tr>
@@ -4139,9 +4228,7 @@ function renderRef(){
   <div class="card"><div class="hd"><h2>Kody G – Fanuc tokarka (system A)</h2></div><div class="bd"><p class="note" style="margin-bottom:8px">Haas używa tych samych kodów (różni się zapis cykli G71–G76 – patrz opis cyklu w edytorze). Siemens: G0/G1/G2/G3, łuk CR=, gwint G33 K, posuw/obr G95, limit obrotów LIMS=.</p>${tb(G)}</div></div>
   <div class="card"><div class="hd"><h2>Kody M</h2><span class="tag">sprawdź listę w instrukcji</span></div><div class="bd">${tb(M)}
    <p class="note" style="margin-top:10px">Kierunek ostrza (T) w korekcjach dla kompensacji G41/G42: nóż zewnętrzny prawy = 3, wytaczak = 2, nóż czołowy = 3/4. Promień R = promień naroża płytki (np. 0.8 dla CNMG 120408).</p></div></div>`;
-  const k=()=>{const vc=num($('#k_vc').value),d=num($('#k_d').value),f=num($('#k_f').value),ap=num($('#k_ap').value),re=num($('#k_re').value);const n=rpmOf(vc,d), ra=re>0?f*f/(32*re)*1000:NaN;
-    $('#k_out').innerHTML=`<span>n = <b>${I(n)}</b> obr/min</span><span>F = <b>${Math.round(n*f)}</b> mm/min</span><span>Q = <b>${(vc*ap*f).toFixed(1)}</b> cm³/min</span><span>Ra ≈ <b>${isFinite(ra)?ra.toFixed(2):'—'}</b> µm</span><span>Rz ≈ <b>${isFinite(ra)?(ra*4).toFixed(1):'—'}</b> µm</span>`;};
-  ['#k_vc','#k_d','#k_f','#k_ap','#k_re'].forEach(s=>$(s).addEventListener('input',k)); k();
+  calcRender();
 }
 
 /* ================== ZDARZENIA ================== */
@@ -6913,7 +7000,7 @@ document.addEventListener('keydown',e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey) r
     <button role="tab" id="tab-sim" aria-selected="false" data-v="sim">Simulator</button>
     <button role="tab" id="tab-draw" aria-selected="false" data-v="draw">Drawing</button>
     <button role="tab" id="tab-set" aria-selected="false" data-v="set">⚙ Settings</button>
-    <button role="tab" id="tab-ref" aria-selected="false" data-v="ref">Cheat sheet and calculator</button>
+    <button role="tab" id="tab-ref" aria-selected="false" data-v="ref"><span class="tl">Cheat sheet and calculators</span><span class="ts">Cheat sheet</span></button>
   </nav>
 </header>
 
@@ -9344,8 +9431,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.1', APP_DATE='2026-12-05';
+const APP_VER='1.2', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.2',d:'2026-12-05',it:['Calculators in the Cheat sheet tab: speed and feed, roughness → feed, threads (M, MF, UNC, UNF, G, Tr – diameters, depth, tap drill, 3-wire measurement, adding the thread to the program), ISO 286 tolerances with wear offset, taper and chamfer, cutting power, time and quote, hardness','Phone: tabs in one row, fixes for 320 px screens']},
  {v:'1.1',d:'2026-12-05',it:['Field checks: empty or zero Vc, feed and depth are errors (instead of S0/F0 in the program), values many times the recommended ones – warning','The simulator detects a thread in solid material (before the diameter is turned or without a hole)','Undo / Redo for all changes (Ctrl+Z / Ctrl+Shift+Z)','Projects: new program, list of recent programs, saving and opening a .lathelab file','Setup sheet to print / PDF: tools, offsets, operation times, checklist','Find a command (Ctrl+K or the magnifier in the header)','Welcome screen on first start: machine, material, bar and safety rules','“Clear” without a prompt, with an Undo button; an empty program stays empty after a reload','G-code import shows which settings will change and lets you keep yours','Operations not available on the selected machine are greyed out with the reason','Machine rapid rate in the settings (cycle time)','Calculator: correct Ra and Rz roughness formula, nose radius as a field','Program version in the G-code header']},
  {v:'1.0',d:'2026-11',it:['English version (language from the browser, PL/EN button)','G-code import with comments in both languages']}];
 /* PROJEKTY: ostatnie programy w przeglądarce + plik .lathelab; przy otwarciu innego programu obecny zapisuje się sam */
@@ -9372,7 +9460,7 @@ const PAL={items:[],sel:0};
 function palCmds(){ const L=[], add=(g,t,run,dis)=>L.push({g,t,run,dis}), m=machOf();
   ORDER.filter(k=>!CY[k].hidden&&k!=='raw').forEach(k=>{ const why=opUnavail(k,m); add('Add',CY[k].name+(why?' – '+why:''),()=>{ setView('prog'); startNewOp(k); },!!why); });
   add('Add',CY.raw.name,()=>{ setView('prog'); startNewOp('raw'); });
-  [['prog','Program'],['sim','Simulator'],['draw','Drawing'],['set','Settings'],['ref','Cheat sheet and calculator']].forEach(([v,n])=>add('View',n,()=>setView(v)));
+  [['prog','Program'],['sim','Simulator'],['draw','Drawing'],['set','Settings'],['ref','Cheat sheet and calculators']].forEach(([v,n])=>add('View',n,()=>setView(v)));
   add('Program','Copy G-code',()=>$('#copyBtn').click()); add('Program','Download the program file',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
   add('Program','Setup sheet (print / PDF)',sheetOpen); add('Program','Projects: new, save, open',projOpen); add('Program','Load G-code',impOpen);
   add('Program','Load example',()=>loadDemo(true)); add('Program','Clear the program',()=>$('#clearBtn').click());
@@ -10249,21 +10337,92 @@ document.addEventListener('change',e=>{ if(!MD) return; const t=e.target, k=t.da
 document.addEventListener('keydown',e=>{ if(MD&&e.key==='Escape'){ e.preventDefault(); mdClose(); } if(MD&&e.key==='Enter'&&e.target.dataset&&e.target.dataset.md&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){ e.preventDefault(); mdSave(); } });
 
 /* ================== ŚCIĄGA ================== */
+/* ================== KALKULATORY (Ściąga) ================== */
+const fxn=(v,n=3)=>isFinite(v)?String(+(+v).toFixed(n)).replace('.','.'):'—';
+const KIN=(id,l,u,v,h)=>`<div class="fld"><label for="${id}">${esc(l)}</label><div class="in"><input id="${id}" type="number" step="any" inputmode="decimal" value="${esc(v)}">${u?`<span class="u">${esc(u)}</span>`:''}</div>${h?`<span class="h">${esc(h)}</span>`:''}</div>`;
+const KNV=id=>{ const e=document.getElementById(id); return e?num(e.value):0; }, KNE=id=>{ const e=document.getElementById(id); return !e||String(e.value).trim()===''; };
+/* gwinty: [nazwa, Ø mm, skok mm, rodzaj] rodzaj: m = 60° metryczny, u = 60° calowy UN, g = 55° rurowy G (BSP), t = 30° trapezowy */
+const THR_TAB=(()=>{ const L=[], inch=(n,d,tpi,g)=>L.push([`${n}-${tpi} ${g}`,d*25.4,25.4/tpi,'u','UNC / UNF']);
+  [[3,0.5],[4,0.7],[5,0.8],[6,1],[8,1.25],[10,1.5],[12,1.75],[14,2],[16,2],[18,2.5],[20,2.5],[22,2.5],[24,3],[27,3],[30,3.5],[33,3.5],[36,4],[42,4.5],[48,5]].forEach(([d,P])=>L.push([`M${d}`,d,P,'m','Metric coarse']));
+  [[8,1],[10,1],[10,1.25],[12,1.25],[12,1.5],[14,1.5],[16,1.5],[18,1.5],[20,1.5],[22,1.5],[24,1.5],[24,2],[27,2],[30,1.5],[30,2],[33,2],[36,1.5],[36,2],[36,3],[42,2],[42,3],[48,2],[48,3]].forEach(([d,P])=>L.push([`M${d}×${String(P).replace('.','.')}`,d,P,'m','Metric fine']));
+  [['1/4',.25,20],['5/16',.3125,18],['3/8',.375,16],['7/16',.4375,14],['1/2',.5,13],['5/8',.625,11],['3/4',.75,10],['7/8',.875,9],['1',1,8]].forEach(([n,d,t])=>inch(n,d,t,'UNC'));
+  [['1/4',.25,28],['5/16',.3125,24],['3/8',.375,24],['7/16',.4375,20],['1/2',.5,20],['5/8',.625,18],['3/4',.75,16],['7/8',.875,14],['1',1,12]].forEach(([n,d,t])=>inch(n,d,t,'UNF'));
+  [['1/8',9.728,28],['1/4',13.157,19],['3/8',16.662,19],['1/2',20.955,14],['3/4',26.441,14],['1',33.249,11],['1 1/4',41.91,11],['1 1/2',47.803,11],['2',59.614,11]].forEach(([n,d,t])=>L.push([`G${n}`,d,25.4/t,'g','Pipe G (BSP, 55°)']));
+  [[10,2],[12,3],[14,3],[16,4],[18,4],[20,4],[24,5],[28,5],[32,6],[36,6],[40,7],[44,7],[50,8],[60,9]].forEach(([d,P])=>L.push([`Tr${d}×${P}`,d,P,'t','Trapezoidal Tr (30°)']));
+  return L; })();
+function thrCalc(kind,d,P){ const r={kind,d,P};
+  if(kind==='g'){ const h=0.640327*P; r.ang=55; r.d2=d-h; r.d1=d-2*h; r.hE=h; r.hI=h; r.D1=r.d1; r.drill=r.d1; r.w=0.56368*P; r.M=r.d2+3.16568*r.w-0.96049*P; }
+  else if(kind==='t'){ const ac=P<=1.5?0.15:P<=5?0.25:P<=12?0.5:1; r.ang=30; r.ac=ac; r.d2=d-0.5*P; r.hE=0.5*P+ac; r.d1=d-2*r.hE; r.D1=d-P; r.hI=0.5*P+ac; r.D4=d+2*ac; r.drill=r.D1; r.w=0.517638*P; r.M=r.d2+4.8637*r.w-1.86603*P; }
+  else { r.ang=60; r.d2=d-0.649519*P; r.d1=d-1.226869*P; r.hE=0.613435*P; r.D1=d-1.082532*P; r.hI=0.541266*P; r.drill=kind==='m'?d-P:Math.round((d-P)*10)/10; r.w=0.57735*P; r.M=r.d2+3*r.w-0.866025*P; }
+  return r; }
+/* ISO 286: przedziały wymiarów [od, do] mm, IT5–IT11 [µm], odchyłki podstawowe wałków [µm] */
+const ISO_R=[[0,3],[3,6],[6,10],[10,18],[18,30],[30,50],[50,80],[80,120],[120,180],[180,250],[250,315],[315,400],[400,500]];
+const ISO_IT={5:[4,5,6,8,9,11,13,15,18,20,23,25,27],6:[6,8,9,11,13,16,19,22,25,29,32,36,40],7:[10,12,15,18,21,25,30,35,40,46,52,57,63],8:[14,18,22,27,33,39,46,54,63,72,81,89,97],9:[25,30,36,43,52,62,74,87,100,115,130,140,155],10:[40,48,58,70,84,100,120,140,160,185,210,230,250],11:[60,75,90,110,130,160,190,220,250,290,320,360,400]};
+const ISO_ES={f:[-6,-10,-13,-16,-20,-25,-30,-36,-43,-50,-56,-62,-68],g:[-2,-4,-5,-6,-7,-9,-10,-12,-14,-15,-17,-18,-20],h:[0,0,0,0,0,0,0,0,0,0,0,0,0]};
+const ISO_EI={k:[0,1,1,1,2,2,2,3,3,4,4,4,5],m:[2,4,6,7,8,9,11,13,15,17,20,21,23],n:[4,8,10,12,15,17,20,23,27,31,34,37,40],p:[6,12,15,18,22,26,32,37,43,50,56,62,68]};
+/* zwraca {up,lo} w µm albo {err}; wałki: f g h js k m n p, otwory: F G H JS K M N P */
+function isoFit(D,cls){ const m=String(cls||'').trim().match(/^(js|JS|[fghkmnpFGHKMNP])\s*(\d{1,2})$/); if(!m) return {err:'Enter a class such as h7, g6, H7, K7, js6.'};
+  const L=m[1], g=+m[2]; if(!(D>0&&D<=500)) return {err:'Size outside the table range (0–500 mm).'}; if(!ISO_IT[g]) return {err:'Supported tolerance grades: 5–11.'};
+  const i=ISO_R.findIndex(([a,b])=>D>a&&D<=b), IT=ISO_IT[g][i], hole=L===L.toUpperCase(), l=L.toLowerCase();
+  if(l==='js'){ const h=(IT%2?IT-1:IT)/2; return {up:h,lo:-h,IT}; }
+  if(!hole){ if(ISO_ES[l]) return {up:ISO_ES[l][i],lo:ISO_ES[l][i]-IT,IT}; let ei=ISO_EI[l][i]; if(l==='k'&&(g>7||g<4)) ei=0; return {up:ei+IT,lo:ei,IT}; }
+  if(ISO_ES[l]) return {up:-ISO_ES[l][i]+IT,lo:-ISO_ES[l][i],IT};
+  if(['k','m','n'].includes(l)&&g>8) return {err:'Holes K, M, N: grades 5–8.'}; if(l==='p'&&g>9) return {err:'Holes P: grades 5–9.'};
+  const dl=(i===0||g>8||(l==='p'&&g>7))?0:ISO_IT[g][i]-ISO_IT[g-1]?.[i]; const ei=l==='k'?ISO_EI.k[i]:ISO_EI[l][i], up=-ei+(isFinite(dl)?dl:0); return {up,lo:up-IT,IT}; }
+const KCK={P:[1700,0.25],M:[2000,0.21],K:[1100,0.28],N:[700,0.25],S:[2600,0.25],H:[3500,0.25]};
+const CALCS=[
+ {id:'cut',n:'Speed and feed',html:()=>{ const m=matEff(); return `<div class="fields">${KIN('k_vc','Vc','m/min',m.r[0])}${KIN('k_d','Diameter','mm',S.stockD)}${KIN('k_f','Feed','mm/rev',m.r[1])}${KIN('k_ap','ap','mm',m.r[2])}${KIN('k_re','Nose radius rε','mm',0.8)}</div><div class="calc" id="k_out"></div>
+   <p class="note" style="margin-top:12px">Formulas: n = Vc·1000 / (π·D) · F[mm/min] = f·n · removal rate Q = Vc·ap·f [cm³/min] · theoretical roughness Ra ≈ f²/(32·rε)·1000 [µm], Rz ≈ f²/(8·rε)·1000 [µm]. In practice Ra is usually a little higher (vibration, insert wear).</p>`; },
+  run:()=>{ const vc=KNV('k_vc'),d=KNV('k_d'),f=KNV('k_f'),ap=KNV('k_ap'),re=KNV('k_re'), n=rpmOf(vc,d), ra=re>0?f*f/(32*re)*1000:NaN, lim=n>S.maxRpm;
+   $('#k_out').innerHTML=`<span>n = <b>${I(n)}</b> rpm${lim?` (limit ${I(S.maxRpm)})`:''}</span><span>F = <b>${Math.round(n*f)}</b> mm/min</span><span>Q = <b>${(vc*ap*f).toFixed(1)}</b> cm³/min</span><span>Ra ≈ <b>${isFinite(ra)?ra.toFixed(2):'—'}</b> µm</span><span>Rz ≈ <b>${isFinite(ra)?(ra*4).toFixed(1):'—'}</b> µm</span>`; }},
+ {id:'ra',n:'Roughness → feed',html:()=>`<p class="note">The largest feed that gives the required roughness for a given corner radius (theoretical – in practice use about 80%).</p><div class="fields">${KIN('k_ra','Required Ra','µm',1.6)}${KIN('k_re2','Nose radius rε','mm',0.8)}</div><div class="calc" id="k_out2"></div>`,
+  run:()=>{ const ra=KNV('k_ra'), re=KNV('k_re2'), f=ra>0&&re>0?Math.sqrt(ra*32*re/1000):NaN;
+   $('#k_out2').innerHTML=`<span>max feed <b>${fxn(f,3)}</b> mm/rev</span><span>safe ≈ <b>${fxn(f*0.8,2)}</b> mm/rev</span><span>Rz ≈ <b>${fxn(ra*4,1)}</b> µm</span>`+[0.4,0.8,1.2,1.6].map(r=>`<span>rε ${fxn(r,1)}: <b>${fxn(Math.sqrt(ra*32*r/1000),2)}</b></span>`).join(''); }},
+ {id:'thr',n:'Threads',html:()=>{ const grp=[...new Set(THR_TAB.map(t=>t[4]))]; return `<div class="fields"><div class="fld"><label for="k_tsel">Thread from table</label><select id="k_tsel"><option value="">— custom (enter Ø and pitch) —</option>${grp.map(g=>`<optgroup label="${esc(g)}">${THR_TAB.map((t,i)=>t[4]===g?`<option value="${i}"${t[0]==='M30'?'':''}>${esc(t[0])}</option>`:'').join('')}</optgroup>`).join('')}</select></div>
+   <div class="fld"><label for="k_tkind">Profile</label><select id="k_tkind"><option value="m">60° metric</option><option value="u">60° inch (UN)</option><option value="g">55° pipe (G / BSP)</option><option value="t">30° trapezoidal (Tr)</option></select></div>${KIN('k_td','Nominal Ø','mm',30)}${KIN('k_tp','Pitch','mm',1.5)}</div><div id="k_tout"></div>`; },
+  run:()=>{ const r=thrCalc($('#k_tkind').value,KNV('k_td'),KNV('k_tp')), f=v=>fxn(v,3), rows=[['Pitch Ø d2',f(r.d2)],['External: minor Ø d3',f(r.d1)],['External: thread depth',f(r.hE)+' mm per side'],['Internal: bore Ø D1',f(r.D1)],['Internal: thread depth',f(r.hI)+' mm per side'],
+    ['Tap drill / pre-bore',f(r.drill)],['Profile angle',r.ang+'°'],['3-wire measurement: wire Ø',f(r.w)],['3-wire measurement: M size',f(r.M)]];
+   const ok60=r.ang===60&&r.d>0&&r.P>0;
+   $('#k_tout').innerHTML=r.d>0&&r.P>0&&r.d1>0?`<div class="tbl-wrap"><table class="ref kres"><tbody>${rows.map(x=>`<tr><td>${esc(x[0])}</td><td><b>${x[1]}</b></td></tr>`).join('')}</tbody></table></div>
+    <p class="note" style="margin-top:8px">Nominal sizes (without thread class tolerance). M size for wires of the given diameter.${r.ang!==60?' This thread needs an insert with a profile angle of '+r.ang+'° – the generator writes G76 for 60° inserts.':''}</p>
+    ${ok60?`<div class="row" style="margin-top:10px;gap:8px"><button type="button" class="btn sm" data-thadd="OD">+ Add external thread to program</button><button type="button" class="btn sm" data-thadd="ID">+ Add internal thread</button></div>`:''}`:'<p class="note">Enter Ø and pitch greater than zero.</p>'; }},
+ {id:'iso',n:'Tolerance and offset',html:()=>`<p class="note">Size with ISO 286 tolerance (e.g. Ø40 g6, Ø30 H7) – limits and mid-tolerance. After measuring the part, the program tells you how much to enter in X wear.</p>
+   <div class="fields">${KIN('k_iD','Nominal size','mm',40)}<div class="fld"><label for="k_icl">Class (e.g. g6, h7, H7)</label><div class="in"><input id="k_icl" type="text" value="g6" autocapitalize="off" spellcheck="false"></div></div>${KIN('k_imeas','Measured Ø (optional)','mm','')}</div><div id="k_iout"></div>`,
+  run:()=>{ const D=KNV('k_iD'), r=isoFit(D,$('#k_icl').value), o=$('#k_iout'); if(r.err){ o.innerHTML=`<p class="note">${esc(r.err)}</p>`; return; }
+   const hi=D+r.up/1000, lo=D+r.lo/1000, mid=(hi+lo)/2, f=v=>fxn(v,3), sg=(v,n=3)=>(v>0?'+':v<0?'−':'')+fxn(Math.abs(v),n);
+   let h=`<div class="calc"><span>upper <b>${sg(r.up/1000)}</b> → Ø<b>${f(hi)}</b></span><span>lower <b>${sg(r.lo/1000)}</b> → Ø<b>${f(lo)}</b></span><span>middle Ø<b>${f(mid)}</b></span><span>IT = <b>${r.IT}</b> µm</span></div>`;
+   if(!KNE('k_imeas')){ const ms=KNV('k_imeas'), dx=mid-ms, ok=ms>=lo-1e-9&&ms<=hi+1e-9;
+    h+=`<div class="w ${ok?'ok':'bad'}" style="margin-top:10px">${ok?'Size within tolerance.':'Size OUT of tolerance.'} Offset to mid-tolerance: X wear <b>${sg(dx)}</b> mm on diameter (Fanuc, Haas, Mazak – X on diameter) · <b>${sg(dx/2,4)}</b> mm if offsets are on radius. ${dx<0?'The tool will move towards the axis.':dx>0?'The tool will move away from the axis.':''}</div>`; }
+   o.innerHTML=h; }},
+ {id:'taper',n:'Taper and chamfer',html:()=>`<p class="note">Enter three values – the fourth is calculated (leave it empty).</p><div class="fields">${KIN('k_cD','Large Ø D','mm',30)}${KIN('k_cd','Small Ø d','mm',20)}${KIN('k_cL','Length L','mm','')}${KIN('k_ca','Angle (half of taper angle) α','°',15)}</div><div class="calc" id="k_cout"></div>`,
+  run:()=>{ const e=['k_cD','k_cd','k_cL','k_ca'].filter(KNE), o=$('#k_cout'); if(e.length!==1){ o.innerHTML='<span>Leave exactly one field empty.</span>'; return; }
+   let D=KNV('k_cD'), d=KNV('k_cd'), L=KNV('k_cL'), a=KNV('k_ca'); const t=x=>Math.tan(x*Math.PI/180);
+   if(e[0]==='k_cL') L=(D-d)/2/t(a); else if(e[0]==='k_ca') a=Math.atan((D-d)/2/L)*180/Math.PI; else if(e[0]==='k_cd') d=D-2*L*t(a); else D=d+2*L*t(a);
+   const bad=!(D>d&&L>0&&a>0&&a<90); o.innerHTML=bad?'<span>Check the values: D > d, L > 0, angle 0–90°.</span>':`<span>D = <b>${fxn(D)}</b></span><span>d = <b>${fxn(d)}</b></span><span>L = <b>${fxn(L)}</b></span><span>α = <b>${fxn(a,3)}°</b> (taper angle ${fxn(2*a,3)}°)</span><span>taper 1:<b>${fxn(L/(D-d),2)}</b></span><span>chamfer: ${fxn((D-d)/2)} × ${fxn(L)} mm</span>`; }},
+ {id:'pow',n:'Cutting power',html:()=>{ const m=matEff(); return `<p class="note">Estimated power and torque when turning (kc from material group ${esc(MAT[S.material].iso)}). Compare with the spindle power from the machine data.</p><div class="fields">${KIN('k_pvc','Vc','m/min',m.r[0])}${KIN('k_pap','ap','mm',m.r[2])}${KIN('k_pf','Feed','mm/rev',m.r[1])}${KIN('k_pd','Diameter','mm',S.stockD)}${KIN('k_pkw','Spindle power','kW','')}</div><div class="calc" id="k_pout"></div>`; },
+  run:()=>{ const vc=KNV('k_pvc'),ap=KNV('k_pap'),f=KNV('k_pf'),d=KNV('k_pd'),pw=KNV('k_pkw'), k=KCK[MAT[S.material].iso]||KCK.P, hm=Math.max(0.02,f*Math.sin(95*Math.PI/180)), kc=k[0]*Math.pow(hm,-k[1]), P=vc*ap*f*kc/60000, eff=P/0.8, n=rpmOf(vc,d), Mt=n>0?eff*9550/n:NaN;
+   $('#k_pout').innerHTML=`<span>kc ≈ <b>${I(kc)}</b> N/mm²</span><span>cutting power <b>${fxn(P,2)}</b> kW</span><span>at the spindle (η 0.8) <b>${fxn(eff,2)}</b> kW</span><span>torque <b>${fxn(Mt,0)}</b> Nm at ${I(n)} rpm</span>${pw>0?`<span>${eff>pw?'<b style="color:var(--bad)">NOT ENOUGH POWER</b> – reduce ap or feed':`power margin <b>${I((1-eff/pw)*100)}%</b>`}</span>`:''}`; }},
+ {id:'quote',n:'Time and quote',html:()=>{ let t=0; try{ t=sheetData().total; }catch(e){} return `<p class="note">Cycle time from the current program (simulation) – you can change it.</p><div class="fields">${KIN('k_qt','Cycle time','s',Math.round(t))}${KIN('k_qh','Part change / loading','s',15)}${KIN('k_qn','Quantity','pcs',100)}${KIN('k_qs','Machine setup','min',60)}${KIN('k_qr','Machine rate','€/h',150)}${KIN('k_qm','Material per part','€',0)}</div><div class="calc" id="k_qout"></div>`; },
+  run:()=>{ const tc=KNV('k_qt')+KNV('k_qh'), n=Math.max(0,KNV('k_qn')), st=KNV('k_qs'), r=KNV('k_qr'), mt=KNV('k_qm'), tot=(tc*n/3600)+st/60, cost=tot*r+mt*n;
+   $('#k_qout').innerHTML=`<span>parts per hour <b>${tc>0?fxn(3600/tc,1):'—'}</b></span><span>job time <b>${fxn(tot,2)}</b> h</span><span>job cost <b>${fxn(cost,2)}</b> €</span><span>per part <b>${n>0?fxn(cost/n,2):'—'}</b> €</span>`; }},
+ {id:'hard',n:'Hardness',html:()=>`<p class="note">Approximate conversion for steel (per ISO 18265 tables – for guidance only).</p><div class="fields">${KIN('k_hb','Brinell hardness','HB',HB[S.material]&&HB[S.material][3]==='HB'&&S.hard>0?S.hard:200)}</div><div class="calc" id="k_hout"></div>`,
+  run:()=>{ const hb=KNV('k_hb'), hrc=hbToHrc(hb), hv=hb*1.05, rm=hb*3.4; $('#k_hout').innerHTML=`<span>≈ <b>${I(hv)}</b> HV</span><span>${hrc==null?'below 20 HRC':`≈ <b>${hrc}</b> HRC`}</span><span>Rm ≈ <b>${I(rm)}</b> MPa</span>`; }}];
+function calcCur(){ let c='cut'; try{ c=localStorage.getItem('lathelab.calc')||'cut'; }catch(e){} return CALCS.some(x=>x.id===c)?c:'cut'; }
+function calcRender(id){ id=id||calcCur(); const c=CALCS.find(x=>x.id===id)||CALCS[0], b=$('#kBody'); if(!b) return; try{ localStorage.setItem('lathelab.calc',c.id); }catch(e){}
+  document.querySelectorAll('#kTabs [data-k]').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.k===c.id))); b.innerHTML=c.html(); b.dataset.k=c.id; try{ c.run(); }catch(e){} }
+document.addEventListener('click',e=>{ const t=e.target.closest('#kTabs [data-k]'); if(t){ calcRender(t.dataset.k); return; }
+  const a=e.target.closest('[data-thadd]'); if(a){ const d=KNV('k_td'), P=KNV('k_tp'); const op=newOp('g76'); op.p.side=a.dataset.thadd; op.p.D=+d.toFixed(3); op.p.P=+P.toFixed(4); applyRec(op); op.p.D=+d.toFixed(3); op.p.P=+P.toFixed(4);
+    const at=OPS.length?SEL+1:0; OPS.splice(at,0,op); SEL=at; NEWOP=null; setView('prog'); renderAll(); toast(`Added thread Ø${fxn(d)} × ${fxn(P)} as op. ${at+1} – set the thread end Z.`); } });
+document.addEventListener('input',e=>{ const b=$('#kBody'); if(!b||!b.contains(e.target)) return; const c=CALCS.find(x=>x.id===b.dataset.k); if(c) try{ c.run(); }catch(_){} });
+document.addEventListener('change',e=>{ if(e.target.id!=='k_tsel'||!e.target.value) return; const t=THR_TAB[+e.target.value]; $('#k_td').value=+t[1].toFixed(3); $('#k_tp').value=+t[2].toFixed(4); $('#k_tkind').value=t[3]; const c=CALCS.find(x=>x.id==='thr'); c.run(); });
+document.addEventListener('change',e=>{ if(e.target.id==='k_tkind'){ const c=CALCS.find(x=>x.id==='thr'); c.run(); } });
 function renderRef(){
   const G=[['G00','Rapid move (positioning)'],['G01','Linear interpolation with feed F'],['G02 / G03','Arc clockwise / counter-clockwise (R or I K)'],['G04','Dwell: G04 X1.0 (s) or P1000 (ms)'],['G18 / G17 / G19','ZX plane (turning) / XY / YZ'],['G20 / G21','Dimensions in inches / mm'],['G28','Return to reference point via an intermediate point (U0. W0. = no intermediate point)'],['G30','Return to 2nd reference point (tool change position)'],['G32','Threading with a single move'],['G40 / G41 / G42','Tool nose radius compensation: off / left / right'],['G50 S..','Speed limit with G96. NOTE: G50 X.. Z.. sets the coordinate system!'],['G53','Move in machine coordinates'],['G54–G59','Work coordinate systems'],['G70','Finishing cycle'],['G71','Longitudinal roughing cycle'],['G72','Transverse roughing cycle'],['G73','Pattern repeating cycle'],['G74','Drilling / face groove with chip breaking'],['G75','Grooving / parting with chip breaking'],['G76','Multi-pass threading cycle'],['G80','Drilling cycle cancel'],['G83 / G84 / G85','Face drilling / tapping / reaming (live tools)'],['G87 / G88 / G89','Radial drilling / tapping / reaming'],['G90','Simple longitudinal turning cycle'],['G92','Simple threading cycle'],['G94','Simple facing cycle'],['G96 / G97','Constant surface speed m/min / constant speed rpm'],['G98 / G99','Feed mm/min / mm/rev'],['G12.1 / G13.1','Polar coordinate interpolation on / off (option)'],['G7.1','Cylindrical interpolation (option)']];
   const M=[['M00','Program stop'],['M01','Optional stop (Optional Stop button)'],['M03 / M04 / M05','Spindle clockwise / counter-clockwise / stop'],['M08 / M09','Coolant on / off'],['M10 / M11','Chuck clamp / unclamp (typical – check)'],['M19','Spindle orientation'],['M30','End of program with return to start'],['M98 / M99','Subprogram call / return'],[S.liveCW+' / '+S.liveCCW+' / '+S.liveStop,'Live tool clockwise / counter-clockwise / stop (from settings)'],[S.cOn+' / '+S.cOff,'C axis mode on / off (from settings)'],[S.rigid,'Rigid tapping (from settings)'],[S.clampOn+' / '+S.clampOff,'C axis brake (from settings)']];
   const tb=(rows)=>`<div class="tbl-wrap"><table class="ref"><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`;
   const m=matEff();
   $('#refSheet').innerHTML=`
-  <div class="card"><div class="hd"><h2>Calculator</h2></div><div class="bd">
-   <div class="fields"><div class="fld"><label for="k_vc">Vc</label><div class="in"><input id="k_vc" type="number" step="any" value="${m.r[0]}"><span class="u">m/min</span></div></div>
-   <div class="fld"><label for="k_d">Diameter</label><div class="in"><input id="k_d" type="number" step="any" value="${S.stockD}"><span class="u">mm</span></div></div>
-   <div class="fld"><label for="k_f">Feed</label><div class="in"><input id="k_f" type="number" step="any" value="${m.r[1]}"><span class="u">mm/rev</span></div></div>
-   <div class="fld"><label for="k_ap">ap</label><div class="in"><input id="k_ap" type="number" step="any" value="${m.r[2]}"><span class="u">mm</span></div></div>
-   <div class="fld"><label for="k_re">Nose radius rε</label><div class="in"><input id="k_re" type="number" step="any" value="0.8"><span class="u">mm</span></div></div></div>
-   <div class="calc" id="k_out"></div>
-   <p class="note" style="margin-top:12px">Formulas: n = Vc·1000 / (π·D) · F[mm/min] = f·n · removal rate Q = Vc·ap·f [cm³/min] · theoretical roughness Ra ≈ f²/(32·rε)·1000 [µm], Rz ≈ f²/(8·rε)·1000 [µm]. In practice Ra is usually slightly higher (vibration, insert wear).</p>
-  </div></div>
+  <div class="card"><div class="hd"><h2>Calculators</h2></div><div class="bd"><div class="seg ktabs" id="kTabs" role="tablist" aria-label="Calculators">${CALCS.map(c=>`<button type="button" role="tab" data-k="${c.id}" aria-selected="${c.id===calcCur()}">${esc(c.n)}</button>`).join('')}</div><div id="kBody"></div></div></div>
   <div class="card"><div class="hd"><h2>Recommended data – ${esc(m.n)}</h2></div><div class="bd"><div class="tbl-wrap"><table class="ref"><thead><tr><th>Operation</th><th>Vc m/min</th><th>f</th><th>ap</th></tr></thead><tbody>
    <tr><td>Rough turning</td><td>${m.r[0]}</td><td>${m.r[1]} mm/rev</td><td>${m.r[2]} mm</td></tr>
    <tr><td>Finish turning</td><td>${m.f[0]}</td><td>${m.f[1]} mm/rev</td><td>${m.f[2]} mm</td></tr>
@@ -10277,9 +10436,7 @@ function renderRef(){
   <div class="card"><div class="hd"><h2>G codes – Fanuc lathe (system A)</h2></div><div class="bd"><p class="note" style="margin-bottom:8px">Haas uses the same codes (the G71–G76 cycle format differs – see the cycle description in the editor). Siemens: G0/G1/G2/G3, arc CR=, thread G33 K, feed/rev G95, speed limit LIMS=.</p>${tb(G)}</div></div>
   <div class="card"><div class="hd"><h2>M codes</h2><span class="tag">check the list in the manual</span></div><div class="bd">${tb(M)}
    <p class="note" style="margin-top:10px">Tip direction (T) in the offsets for G41/G42 compensation: right-hand external tool = 3, boring bar = 2, facing tool = 3/4. Radius R = insert nose radius (e.g. 0.8 for CNMG 120408).</p></div></div>`;
-  const k=()=>{const vc=num($('#k_vc').value),d=num($('#k_d').value),f=num($('#k_f').value),ap=num($('#k_ap').value),re=num($('#k_re').value);const n=rpmOf(vc,d), ra=re>0?f*f/(32*re)*1000:NaN;
-    $('#k_out').innerHTML=`<span>n = <b>${I(n)}</b> rpm</span><span>F = <b>${Math.round(n*f)}</b> mm/min</span><span>Q = <b>${(vc*ap*f).toFixed(1)}</b> cm³/min</span><span>Ra ≈ <b>${isFinite(ra)?ra.toFixed(2):'—'}</b> µm</span><span>Rz ≈ <b>${isFinite(ra)?(ra*4).toFixed(1):'—'}</b> µm</span>`;};
-  ['#k_vc','#k_d','#k_f','#k_ap','#k_re'].forEach(s=>$(s).addEventListener('input',k)); k();
+  calcRender();
 }
 
 /* ================== ZDARZENIA ================== */
