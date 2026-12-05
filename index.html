@@ -133,6 +133,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 .tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .tabs button{font:600 13px var(--f-body);border:1px solid var(--line);background:var(--panel2);color:var(--fg);padding:7px 12px;border-radius:6px;cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+footer.copy{margin:28px auto 0;max-width:720px;text-align:center;font-size:12px;line-height:1.6;color:var(--mute)}
 main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
 .grid{display:grid;grid-template-columns:260px minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
 @media (min-width:1500px){.grid{grid-template-columns:310px minmax(0,1fr) minmax(0,1fr)}}
@@ -643,7 +644,7 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 .drawbar>.row{flex-wrap:nowrap} .drawbar #drawInfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
 .drawbar>.row>.row{flex-wrap:nowrap;flex:none} .drawbar select,.drawbar input{height:32px;padding:4px 8px;font-size:13px}
 .drawbar .eyebrow{font-size:11px}
-@media (max-width:1100px){ .drawbar>.row,.drawbar>.row>.row{flex-wrap:wrap} .drawbar>.row>.row{margin-left:0!important} }
+@media (max-width:1100px){ .drawbar>.row,.drawbar>.row>.row{flex-wrap:wrap} .drawbar>.row>.row{margin-left:0!important;flex:1 1 100%;min-width:0} }
 .drawtt{font:700 15px var(--f-head);letter-spacing:-.01em;white-space:nowrap}
 .drawwrap{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:clamp(8px,2vw,28px);overflow:auto}
 .drawwrap .dwd{cursor:pointer}
@@ -823,6 +824,7 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
       </div>
     </div>
   </section>
+  <footer class="copy">© 2026 Łukasz Tomczyk · LatheLAB · Wszelkie prawa zastrzeżone.<br>Kopiowanie, rozpowszechnianie i modyfikowanie programu bez zgody autora jest zabronione.</footer>
 </main>
 <div class="modal" id="profModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
   <div class="mbox">
