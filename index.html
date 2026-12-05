@@ -1077,7 +1077,7 @@ const opSp2=(op,Sx,m)=>{ Sx=Sx||S; m=m||MACH[Sx.machine]||MACH.fanuc_t; return !
 
 const DEF_S = {
   machine:'fanuc_t', hard:200, siHomeX:'G75 FP=1 X1=0', siHomeZ:'G75 FP=1 Z1=0', progNum:1001, progName:'DETAL', material:'c45', stockD:50, maxRpm:3500, liveMax:5000, yLim:52.5,
-  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, turret:12, cyc1:false, bld:'gen', mcKnow:{},
+  style:'iso', wcs:'G54', home:'sep', rapidXZ:false, dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, turret:12, cyc1:false, bld:'gen', mcKnow:{},
   cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveCWr:'', liveCCWr:'', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', rigidMain:'M29', clampOn:'M89', clampOff:'M90', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
   // przeciwwrzeciono (DMG MORI NL/NLX SY – MAPPS): kody do potwierdzenia na maszynie
   sp2CW:'M203', sp2CCW:'M204', sp2Stop:'M205', c2On:'M245', ch2Close:'M210', ch2Open:'M211', syncOn:'G114.1 H1 D-2', syncOff:'G113', bHome:'G330', subWcs:'G55', spindle:'1', bWork:-200, bAtZ0:-720, subFz:0.5, bFeed:1000, subChuckD:210, subEnd:'m00'
@@ -1256,7 +1256,7 @@ cyc('cont',{name:'Toczenie po narysowanym konturze (w kierunku rysowania)',code:
     let fast=false;
     for(let i=1;i<sp.length;i++){ const a=sp[i-1], q=sp[i];
       const inAir=air&&q.g==='G01'&&((od?Math.min(a.x,q.x)/2>Rs+0.5:Math.max(a.x,q.x)/2<Rs-0.5)||Math.min(a.z,q.z)>CR.zf+0.5);
-      if(inAir){ c.L(`G00 X${F(q.x)} Z${F(q.z)}`); fast=true; continue; }
+      if(inAir){ c.G0(q.x,q.z); fast=true; continue; }
       const fs=fast?` F${F(f)}`:''; fast=false;
       c.L(q.g==='G01'?`G01 X${F(q.x)} Z${F(q.z)}${fs}`:`${q.g} X${F(q.x)} Z${F(q.z)} R${F(q.r)}${fs}`); }
     c.L(`G01 ${comp?'G40 ':''}X${F(2*E.r)} Z${F(E.z)}`,'ODJAZD OD KONTURU'); c.L(`G00 X${F(xs)}`); };
@@ -1639,7 +1639,7 @@ cyc('g90',{name:'Prosty cykl toczenia wzdłużnego',code:'G90',grp:'Toczenie',ki
   c.C(`${n} PRZEJSC PO ${F(Math.abs(st)/2)} MM NA STRONE`);
   if(c.iso){ for(let i=1;i<=n;i++){ const x=p.D+st*i; c.L(`G00 X${F(x+2*R)}`,`PRZEJSCIE ${i}`); c.L(`G01 X${F(x)} Z${F(p.ze)} F${F(p.f)}`); c.L(`G01 X${F(xs)}`); c.L(`G00 Z${F(p.zs)}`);} }
   else for(let i=1;i<=n;i++){ const x=p.D+st*i; c.L(i===1?`G90 X${F(x)} Z${F(p.ze)}${R?` R${F(R)}`:''} F${F(p.f)}`:`X${F(x)}`, i===1?'X Z KONCA, F POSUW':''); }
-  c.L(`G00 X${F(xs)} Z${F(p.zs)}`);
+  c.G0(xs,p.zs);
   c.end(op);
  }});
 
@@ -1666,7 +1666,7 @@ cyc('g94',{name:'Prosty cykl planowania czoła',code:'G94',grp:'Toczenie',kind:'
   if(stg!=='f') c.C(`${n} PRZEJSC PO ${F(st)} MM`);
   if(c.iso){ for(let i=1;i<=n;i++){const z=zTop-st*i; c.L(`G00 Z${F(z)}`,`PRZEJSCIE ${i}`); c.L(`G01 X${F(p.xe)} F${F(p.f)}`); c.L(`G00 Z${F(z+1)}`); c.L(`G00 X${F(xs)}`);} }
   else for(let i=1;i<=n;i++){const z=zTop-st*i;c.L(i===1?`G94 X${F(p.xe)} Z${F(z)} F${F(p.f)}`:`Z${F(z)}`, i===1?'X DO OSI, Z WARSTWY':'');}
-  c.L(`G00 X${F(xs)} Z${F(zs)}`);
+  c.G0(xs,zs);
   c.end(op);
  }});
 
@@ -1865,7 +1865,7 @@ cyc('xfer',{name:'Przechwyt detalu na przeciwwrzeciono + odcięcie',code:'B + G1
   c.L(`G98 G01 B${F(bj)} F${I(p.bF)}`,'WRZ 2 NA CHWYT');
   c.L(S.ch2Close,'WRZ 2 ZACISNIJ'); c.L(`G04 X${F(p.dw)}`); c.L('G99','POSUW MM/OBR');
   c.L(`T${p2(t)}${p2(of)}`,'PRZECINAK'); if(S.wcs) c.L(S.wcs);
-  c.L(`G00 X${F(xs)} Z${F(z)} M08`,'DOJAZD');
+  c.G0(xs,z,' M08',S.rapidXZ?'DOJAZD':'DOJAZD Z','DOJAZD X');
   c.L(`G01 X${F(Math.max(p.Dr,p.xe))} F${F(p.f)}`,'ODCIECIE');
   c.L(`G01 X${F(p.xe)} F${F(p.f*p.fr)}`,'REDUKCJA POSUWU PRZY OSI');
   c.L(`G00 X${F(xs)}`); c.L('M09'); c.home();
@@ -1950,7 +1950,7 @@ cyc('g92',{name:'Gwintowanie prostym cyklem',code:'G92',grp:'Gwinty',kind:'turn'
   if(c.iso){ const xl=[]; for(let i=1;i<=N+Math.round(p.sp);i++){const k=Math.min(i,N);const d=h*Math.sqrt(k/N);xl.push(od?p.D-2*d:(p.D-2*h)+2*d);} isoThread(c,xl,xs,p.zs,p.ze,p.P); c.end(op); return; }
   for(let i=1;i<=N+Math.round(p.sp);i++){const k=Math.min(i,N);const d=h*Math.sqrt(k/N);const x=od?p.D-2*d:(p.D-2*h)+2*d;
     c.L(i===1?`G92 X${F(x)} Z${F(p.ze)} F${F(p.P,4)}`:`X${F(x)}`, i===1?'1. PRZEJSCIE':(i>N?'WYGLADZAJACE':''));}
-  c.L(`G00 X${F(xs)} Z${F(p.zs)}`);
+  c.G0(xs,p.zs);
   c.end(op);
  }});
 
@@ -3017,6 +3017,7 @@ function contourBlocks(c,prof,o){
   if(o.first==='X'){ c.L(`G00 ${cp}X${F(p0.x)}`,'POCZATEK KONTURU',o.ns); c.L(`G01 Z${F(p0.z)} F${F(o.f)}`,'F = POSUW G70'); }
   else if(o.first==='XW'){ c.L(`G00 ${cp}X${F(p0.x)} W0.`,'POCZATEK KONTURU (TYP II)',o.ns); c.L(`G01 Z${F(p0.z)} F${F(o.f)}`,'F = POSUW G70'); }
   else if(o.first==='Z'){ c.L(`G00 ${cp}Z${F(p0.z)}`,'POCZATEK KONTURU',o.ns); c.L(`G01 X${F(p0.x)} F${F(o.f)}`,'F = POSUW G70'); }
+  else if(o.ns==null&&!c.S.rapidXZ){ c.L(`G00 ${cp}Z${F(p0.z+1)}`,'POCZATEK KONTURU'); c.L(`G00 X${F(p0.x)}`); c.L(`G01 Z${F(p0.z)} F${F(o.f)}`,'F = POSUW G70'); } /* rozpisany: najpierw Z, potem X (bez ruchu szybkiego po skosie); w definicji cyklu (ns) – jak wymaga sterowanie */
   else { c.L(`G00 ${cp}X${F(p0.x)} Z${F(p0.z+1)}`,'POCZATEK KONTURU',o.ns); c.L(`G01 Z${F(p0.z)} F${F(o.f)}`,'F = POSUW G70'); }
   for(let i=1;i<prof.length;i++){const q=prof[i]; c.L(q.g==='G01'?`G01 X${F(q.x)} Z${F(q.z)}`:`${q.g} X${F(q.x)} Z${F(q.z)} R${F(q.r)}`);}
   c.L(`G01 ${o.exit}`,'KONIEC KONTURU',o.nf);
@@ -3116,6 +3117,8 @@ function generate(S,ops){
     raw(t){out.push({t,raw:true});}, tail(t){tails.push({t,raw:true,op:curOp});},
     C(t){ if(S.comments) out.push({t:`(${clean(t)})`,cmt:true}); },
     label(){return 'L'+(++lab);},
+    /* ruch szybki do punktu X Z: domyślnie najpierw Z, potem X (nigdy po skosie); po skosie tylko z ustawieniem S.rapidXZ */
+    G0(x,z,tail,expl,expl2){ if(S.rapidXZ) out.push({t:`G00 X${F(x)} Z${F(z)}${tail||''}`+ex(expl)}); else { out.push({t:`G00 Z${F(z)}${tail||''}`+ex(expl)}); out.push({t:`G00 X${F(x)}`+ex(expl2||'')}); } },
     warn(m,lvl,fix){warns.push({op:curOp,m,lvl:lvl||'warn',fix});},
     info(m){infos.push({op:curOp,m});},
     home(){ const y=mach.y;
@@ -3136,7 +3139,7 @@ function generate(S,ops){
       const dir=s2?((op.dir||S.dir)==='M04'?S.sp2CCW:S.sp2CW):(op.dir||S.dir);
       if(o.css){ const mx=Math.min(o.maxS||S.maxRpm,S.maxRpm); out.push({t:`G50 S${I(mx)}`+ex('LIMIT OBROTOW')}); out.push({t:`G96 S${I(o.vc)} ${dir}`+ex('STALA VC M/MIN')}); }
       else out.push({t:`G97 S${I(o.rpm)} ${dir}`+ex('STALE OBROTY')});
-      out.push({t:`G00 X${F(o.x)} Z${F(o.z)} M08`+ex('DOJAZD + CHLODZENIE')});
+      c.G0(o.x,o.z,' M08',S.rapidXZ?'DOJAZD + CHLODZENIE':'DOJAZD Z + CHLODZENIE','DOJAZD X');
     },
     end(op,mid){ out.push({t:'M09'}); out.push({t:c.sp2(op)?S.sp2Stop:'M05'}); c.home(); if(S.optStop&&!mid) out.push({t:'M01'+ex('STOP WARUNKOWY')}); },
     liveStart(op,o){
@@ -3151,7 +3154,7 @@ function generate(S,ops){
       out.push({t:'G97'+ex('STALE OBROTY')}); out.push({t:'G98'+ex('POSUW MM/MIN')});
       if(o.rigid) out.push({t:`${S.rigid} S${I(o.rpm)}`+ex('GWINTOWANIE SZTYWNE'),rl:true});
       else { const rad=RADIAL_OPS.has(op.type), M=op.dir==='CCW'?(rad&&S.liveCCWr||S.liveCCW):(rad&&S.liveCWr||S.liveCW); out.push({t:S.liveTpl.replace('{M}',M).replace('{S}',I(o.rpm))+ex('NARZEDZIE NAPEDZANE')}); }
-      out.push({t:`G00 X${F(o.x)} Z${F(o.z)}${o.noC?'':` C${F(o.c)}`} M08`+ex('DOJAZD')});
+      c.G0(o.x,o.z,`${o.noC?'':` C${F(o.c)}`} M08`,S.rapidXZ?'DOJAZD':'DOJAZD Z','DOJAZD X');
       c.clamped=false; if(o.clamp&&S.useClamp&&!o.noC){ out.push({t:S.clampOn+ex('HAMULEC C')}); c.clamped=true; }
     },
     liveEnd(op){
@@ -3213,6 +3216,8 @@ function generate(S,ops){
     const mcKey=S.machine+'|'+(S.bld||'')+'|'+used.join(';'); /* operator potwierdził te kody – ostrzeżenie wraca dopiero, gdy zmieni się maszyna albo kody */
     if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`Program używa kodów M: ${used.join('; ')}. ${src.length?(lrn?'Kody odczytano z Twojego programu – sprawdź, czy dobrze rozpoznałem ich znaczenie.':'Kody wpisane przez Ciebie w Ustawieniach.'):S.bld==='dmg'?'Kody dla DMG MORI przyjęto z dostępnych opisów (M45/M245/M46 – z instrukcji NL), reszta wymaga potwierdzenia na Twojej maszynie.':`Kody to typowe dla marki ${(BLD[S.bld]||BLD.gen).n.split(' (')[0]} (z postprocesorów CAM) – różnią się między modelami.`} Sprawdź je w instrukcji maszyny (lista kodów M) i w razie potrzeby popraw w Ustawienia → Kody M.${has(S.catchOn)?' Jeśli maszyna nie ma chwytacza, wyłącz opcję chwytaka w operacji przecinania.':''}`,lvl:'warn'}); } }
   threadChamferCheck(ops).forEach(w=>warns.push(w)); threadSolidCheck(ops,S).forEach(w=>warns.push(w));
+  if(S.rapidXZ) warns.push({op:-1,lvl:'warn',m:'Ruch szybki X i Z jednocześnie (po skosie) jest włączony – sprawdź, czy na drodze narzędzia nie ma konika, przeciwwrzeciona, oprawek innych narzędzi ani osłon. Możliwa kolizja. Bezpieczniej: wyłącz w Ustawieniach (Program) – dojazd będzie najpierw w Z, potem w X.'});
+  if(ctrl!=='siemens'&&(S.home==='both'||S.home==='g30')) warns.push({op:-1,lvl:'warn',m:`Powrót na bazę ${S.home==='g30'?'G30 U0. W0.':'G28 U0. W0.'} – X i Z jadą jednocześnie (po skosie). Sprawdź, czy na drodze nie ma konika ani przeciwwrzeciona. Bezpieczniej: „G28 U0. potem G28 W0.” w Ustawieniach (Program).`});
   if(mach.verify) warns.push({op:-1,m:(CSEL[mach.cs]||{}).vm||(mach.ctrl==='iso'?'Kod ISO bez cykli: same ruchy G00/G01/G02/G03/G32. Pierwszy program uruchom w trybie graficznym sterowania albo na sucho.':(c.iso?`${mach.verify}: program jest zapisany w formacie Fanuc, rozpisany – same ruchy G00 / G01 / G02 / G03 i gwint G32, bez cykli. To sterowanie zwykle go przyjmuje, ale nie zostało to sprawdzone na maszynie. Pierwszy program uruchom w trybie graficznym sterowania albo na sucho (Dry Run).`:`${mach.verify}: program jest zapisany w formacie Fanuc (cykle G71, G76 itd.). To sterowanie zwykle go przyjmuje, ale nie zostało to sprawdzone na maszynie. Pierwszy program uruchom w trybie graficznym sterowania albo na sucho (Dry Run).`)),lvl:'warn'});
   // WRZECIONO 2: detal odwrócony – lustro Z (Z+ w materiał), G02↔G03, G41↔G42
   if(mach.sub){ let mode=0; out.forEach(l=>{ if(l.raw||l.fix||!(l.op>=0)||!opSp2(ops[l.op],S,mach)) return;
@@ -3336,8 +3341,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.6.1', APP_DATE='2026-12-05';
+const APP_VER='1.6.2', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.6.2',d:'2026-12-05',it:['Ruch szybki (G00) nigdy po skosie: dojazd do detalu najpierw w Z, potem w X (także powroty na punkt startu i kod rozpisany). Najkrótszą drogę X+Z razem można włączyć w Ustawieniach (Program) – program wtedy ostrzega o możliwej kolizji z konikiem lub przeciwwrzecionem']},
  {v:'1.6.1',d:'2026-12-05',it:['Komunikaty na dole ekranu (np. „Usunięto… Cofnij”) są czytelne w trybie ciemnym i jasnym']},
  {v:'1.6',d:'2026-12-05',it:['Maszynę (sterowanie, producent, wyposażenie) zmienia się w jednym miejscu: Ustawienia → Maszyna. Pasek „Maszyna i materiał” ją pokazuje i ma przycisk „Zmień maszynę”. Przy każdej zmianie widać „✓ Zapisano” – zapis jest automatyczny','Symulacja: wiertło, gwintownik i frez napędzany nie przecinają już detalu, gdy kod osi C jest nieznany (M??) albo program jest wklejony','Nieznane kody M zawsze jako „M??” (także po zmianie producenta na „nie wiem”); osobny kod gwintowania gwintownikiem stałym; hamulec osi C zwalniany przed obrotem C','Wczytywanie G-kodu bez cichej utraty danych: stożek gwintu, naroża, kąt boku gwintu, cale (G20), podprogramy, Siemens CYCLE95','Lista kolizji symulatora jest widoczna; ostrzeżenie o gwincie w pełnym materiale już w generatorze; poprawki wyglądu']},
  {v:'1.5.1',d:'2026-12-05',it:['Narzędzia osiowe i promieniowe mogą mieć osobne kody kierunku (Ustawienia → Kody M: „Narzędzie promieniowe”). Tsugami ma już pełne kody: czoło M204 / M203, obwód M203 / M204']},
@@ -3777,6 +3783,7 @@ const SET_DEF={
  progNum:{l:'Numer programu O',u:'0001–9999'},
  progName:{l:'Nazwa programu',t:'t',h:'Wielkie litery, bez polskich znaków (zamieniane automatycznie).'},
  wcs:{l:'Układ współrzędnych',lFn:()=>machOf().sub?'Układ wrzeciona 1 (główne)':'Układ współrzędnych',t:'s',o:[['G54','G54'],['G55','G55'],['G56','G56'],['G57','G57'],['G58','G58'],['G59','G59'],['','Brak – tylko korekcje narzędzi']]},
+ rapidXZ:{l:'Ruch szybki X i Z jednocześnie (najkrótsza droga)',t:'c',h:'Wyłączone = bezpiecznie: dojazd do detalu najpierw w Z, potem w X – ruch szybki (G00) nigdy nie idzie po skosie. Włącz tylko, gdy wiesz, że na drodze narzędzia nic nie stoi (konik, przeciwwrzeciono, oprawki, osłony) – program pokaże ostrzeżenie o możliwej kolizji.'},
  home:{l:'Dojazd na bazę (start, wymiana, koniec)',t:'s',show:()=>ctrlOf()!=='siemens',o:[['sep','G28 U0. potem G28 W0. (najpierw X)'],['both','G28 U0. W0. (razem)'],['g30','G30 U0. W0. (2. punkt ref.)']],h:'Najpierw X chroni przed zahaczeniem o detal przy odjeździe.'},
  dir:{l:'Domyślny kierunek wrzeciona',t:'s',o:[['M03','M03 – prawe'],['M04','M04 – lewe']]},
  style:{l:'Format programu',t:'s',show:()=>!CTRL[ctrlOf()].isoOnly,oFn:()=>{ const c=CTRL[ctrlOf()].short; return [['iso','Rozpisany (G00/G01/G02/G03/G32) – bez cykli'],['fanuc',`Z cyklami ${c} (G71, G76…) – krótki`]]; },h:'Z cyklami: krótki program, przejścia liczy sterowanie. Rozpisany: każde przejście osobno – dłuższy, ale widać każdy ruch.'},
@@ -3804,7 +3811,7 @@ const SET_DEF={
 const SET_GROUPS=[
  {id:'mach',t:'Maszyna',d:'Wersja tokarki i jej limity. Program pilnuje, żeby ich nie przekroczyć. Tylko tutaj zmienia się maszynę – w karcie Program pasek „Maszyna i materiał” ją pokazuje. Każda zmiana zapisuje się od razu (na tym urządzeniu), nie trzeba nic zatwierdzać.',extraFn:()=>`<div class="setact">${machOf().user?'<button class="btn sm" data-medit="1">✎ Edytuj zapisaną maszynę</button>':'<button class="btn sm" data-medit="new">+ Zapisz jako moją maszynę (nazwa, kody M, limity)</button>'}</div>`,k:['umach','csel','bld','equip','style','cyc1','turret','liveMax','yLim','threadMaxF','rapid']},
  {id:'mat',t:'Materiał i półfabrykat',d:'Materiał i jego twardość decydują o zalecanych parametrach skrawania. Średnica to surowy pręt lub odkuwka.',k:['material','hard','stockD'],extra:'<div class="row" style="margin-top:10px"><button class="btn" id="stockAll">Ustaw tę Ø we wszystkich operacjach</button></div>'},
- {id:'prog',t:'Program',d:'Numer i nazwa programu, układ współrzędnych i sposób dojazdu na bazę.',k:['progNum','progName','spindle','wcs','subWcs','bWork','home','dir','siHomeX','siHomeZ']},
+ {id:'prog',t:'Program',d:'Numer i nazwa programu, układ współrzędnych i sposób dojazdu na bazę.',k:['progNum','progName','spindle','wcs','subWcs','bWork','home','rapidXZ','dir','siHomeX','siHomeZ']},
  {id:'code',t:'Wygląd G-kodu',d:'Format i komentarze w generowanym programie.',k:['comments','explain','optStop','nums','step']},
  {id:'backup',t:'Kopia zapasowa',d:'Program pamięta ustawienia i operacje w tej przeglądarce. Zrób kopię do pliku, żeby przenieść je na inny komputer albo zabezpieczyć przed wyczyszczeniem przeglądarki.',k:[],extra:'<div class="row"><button class="btn" id="bkSave">Zapisz kopię do pliku</button><label class="btn" for="bkFile">Wczytaj kopię z pliku</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div><p class="note" id="tuState" style="margin-top:8px"></p>'},
  {id:'sub',t:'Przeciwwrzeciono (oś B)',show:()=>machOf().sub,d:'Kody i wymiary przeciwwrzeciona. Domyślne wartości dla DMG MORI NL/NLX SY (MAPPS, Mitsubishi M730BM) przyjęto z dostępnych opisów i instrukcji Mitsubishi – potwierdź je na maszynie przed pierwszym przechwytem.',warn:true,k:['sp2CW','sp2CCW','sp2Stop','c2On','ch2Close','ch2Open','syncOn','syncOff','bHome','bAtZ0','bFeed','subFz','subChuckD','subEnd']},
@@ -5020,7 +5027,7 @@ function simBuild(text,info){
    Odczyt programu (Fanuc / Haas / ISO, częściowo Siemens): bloki narzędzi T, cykle G70–G76, G90, G92, G94, G74/G83,
    kod rozpisany G00/G01/G02/G03/G32 → kontur (także zdjęcie kompensacji promienia naroża z toru ostrza).
    Czego nie da się bezpiecznie odczytać (oś C, narzędzia napędzane, nieznane cykle) – wstawiane bez zmian jako „Własny blok G-kodu”. */
-const IMP_EXPL=/^(NARZEDZIE \/ KOREKTOR|UKLAD PRZEDMIOTU|LIMIT OBROTOW|STALA VC M\/MIN|STALE OBROTY|DOJAZD( \+ CHLODZENIE)?|BAZA [XYZ]|POWROT NA BAZE|POZYCJA WYMIANY NARZEDZIA|STOP WARUNKOWY|KONIEC PROGRAMU|OS C WLACZ|OS C WYLACZ|BAZOWANIE OSI C|POSUW MM\/(MIN|OBR)|NARZEDZIE NAPEDZANE|GWINTOWANIE SZTYWNE|HAMULEC C|STOP NARZ\. NAPEDZANEGO|VC WYKANCZAJACA|ODWOLANIE KOMPENSACJI|TOOL \/ OFFSET|WORK OFFSET|SPEED LIMIT|CONSTANT VC M\/MIN|CONSTANT RPM|APPROACH( \+ COOLANT)?|HOME [XYZ]|RETURN HOME|TOOL CHANGE POSITION|OPTIONAL STOP|END OF PROGRAM|C AXIS ON|C AXIS OFF|C AXIS HOMING|FEED MM\/(MIN|REV)|LIVE TOOL|RIGID TAPPING|C BRAKE|LIVE TOOL STOP|FINISHING VC|CANCEL COMPENSATION)$/;
+const IMP_EXPL=/^(NARZEDZIE \/ KOREKTOR|UKLAD PRZEDMIOTU|LIMIT OBROTOW|STALA VC M\/MIN|STALE OBROTY|DOJAZD( [XZ])?( \+ CHLODZENIE)?|BAZA [XYZ]|POWROT NA BAZE|POZYCJA WYMIANY NARZEDZIA|STOP WARUNKOWY|KONIEC PROGRAMU|OS C WLACZ|OS C WYLACZ|BAZOWANIE OSI C|POSUW MM\/(MIN|OBR)|NARZEDZIE NAPEDZANE|GWINTOWANIE SZTYWNE|HAMULEC C|STOP NARZ\. NAPEDZANEGO|VC WYKANCZAJACA|ODWOLANIE KOMPENSACJI|TOOL \/ OFFSET|WORK OFFSET|SPEED LIMIT|CONSTANT VC M\/MIN|CONSTANT RPM|APPROACH( [XZ])?( \+ COOLANT)?|HOME [XYZ]|RETURN HOME|TOOL CHANGE POSITION|OPTIONAL STOP|END OF PROGRAM|C AXIS ON|C AXIS OFF|C AXIS HOMING|FEED MM\/(MIN|REV)|LIVE TOOL|RIGID TAPPING|C BRAKE|LIVE TOOL STOP|FINISHING VC|CANCEL COMPENSATION)$/;
 /* blok wstawiony bez zmian z wczytanego programu pamięta sterowanie i producenta (op.src); po zmianie maszyny jego kody M / zapis mogą nie pasować */
 function rawSrcCheck(c,op){ const o=op&&op.src; if(!o||!op.p||String(op.p.code)!==String(o.code)) return; const cs=c.mach.cs, b=c.S.bld||'', kb=x=>x&&x!=='gen'&&BLD[x];
   const difCs=o.cs&&CSEL[o.cs]&&o.cs!==cs, difB=kb(o.bld)&&kb(b)&&o.bld!==b; if(!difCs&&!difB) return;
@@ -7657,7 +7664,7 @@ const opSp2=(op,Sx,m)=>{ Sx=Sx||S; m=m||MACH[Sx.machine]||MACH.fanuc_t; return !
 
 const DEF_S = {
   machine:'fanuc_t', hard:200, siHomeX:'G75 FP=1 X1=0', siHomeZ:'G75 FP=1 Z1=0', progNum:1001, progName:'PART', material:'c45', stockD:50, maxRpm:3500, liveMax:5000, yLim:52.5,
-  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, turret:12, cyc1:false, bld:'gen', mcKnow:{},
+  style:'iso', wcs:'G54', home:'sep', rapidXZ:false, dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, turret:12, cyc1:false, bld:'gen', mcKnow:{},
   cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveCWr:'', liveCCWr:'', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', rigidMain:'M29', clampOn:'M89', clampOff:'M90', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
   // przeciwwrzeciono (DMG MORI NL/NLX SY – MAPPS): kody do potwierdzenia na maszynie
   sp2CW:'M203', sp2CCW:'M204', sp2Stop:'M205', c2On:'M245', ch2Close:'M210', ch2Open:'M211', syncOn:'G114.1 H1 D-2', syncOff:'G113', bHome:'G330', subWcs:'G55', spindle:'1', bWork:-200, bAtZ0:-720, subFz:0.5, bFeed:1000, subChuckD:210, subEnd:'m00'
@@ -7836,7 +7843,7 @@ cyc('cont',{name:'Turning along the drawn contour (in drawing direction)',code:'
     let fast=false;
     for(let i=1;i<sp.length;i++){ const a=sp[i-1], q=sp[i];
       const inAir=air&&q.g==='G01'&&((od?Math.min(a.x,q.x)/2>Rs+0.5:Math.max(a.x,q.x)/2<Rs-0.5)||Math.min(a.z,q.z)>CR.zf+0.5);
-      if(inAir){ c.L(`G00 X${F(q.x)} Z${F(q.z)}`); fast=true; continue; }
+      if(inAir){ c.G0(q.x,q.z); fast=true; continue; }
       const fs=fast?` F${F(f)}`:''; fast=false;
       c.L(q.g==='G01'?`G01 X${F(q.x)} Z${F(q.z)}${fs}`:`${q.g} X${F(q.x)} Z${F(q.z)} R${F(q.r)}${fs}`); }
     c.L(`G01 ${comp?'G40 ':''}X${F(2*E.r)} Z${F(E.z)}`,'RETRACT FROM CONTOUR'); c.L(`G00 X${F(xs)}`); };
@@ -8219,7 +8226,7 @@ cyc('g90',{name:'Simple longitudinal turning cycle',code:'G90',grp:'Turning',kin
   c.C(`${n} ${n===1?"PASS":"PASSES"} OF ${F(Math.abs(st)/2)} MM PER SIDE`);
   if(c.iso){ for(let i=1;i<=n;i++){ const x=p.D+st*i; c.L(`G00 X${F(x+2*R)}`,`PASS ${i}`); c.L(`G01 X${F(x)} Z${F(p.ze)} F${F(p.f)}`); c.L(`G01 X${F(xs)}`); c.L(`G00 Z${F(p.zs)}`);} }
   else for(let i=1;i<=n;i++){ const x=p.D+st*i; c.L(i===1?`G90 X${F(x)} Z${F(p.ze)}${R?` R${F(R)}`:''} F${F(p.f)}`:`X${F(x)}`, i===1?'X FROM END, F FEED':''); }
-  c.L(`G00 X${F(xs)} Z${F(p.zs)}`);
+  c.G0(xs,p.zs);
   c.end(op);
  }});
 
@@ -8246,7 +8253,7 @@ cyc('g94',{name:'Simple face turning cycle',code:'G94',grp:'Turning',kind:'turn'
   if(stg!=='f') c.C(`${n} ${n===1?"PASS":"PASSES"} OF ${F(st)} MM`);
   if(c.iso){ for(let i=1;i<=n;i++){const z=zTop-st*i; c.L(`G00 Z${F(z)}`,`PASS ${i}`); c.L(`G01 X${F(p.xe)} F${F(p.f)}`); c.L(`G00 Z${F(z+1)}`); c.L(`G00 X${F(xs)}`);} }
   else for(let i=1;i<=n;i++){const z=zTop-st*i;c.L(i===1?`G94 X${F(p.xe)} Z${F(z)} F${F(p.f)}`:`Z${F(z)}`, i===1?'X TO AXIS, Z LAYERS':'');}
-  c.L(`G00 X${F(xs)} Z${F(zs)}`);
+  c.G0(xs,zs);
   c.end(op);
  }});
 
@@ -8445,7 +8452,7 @@ cyc('xfer',{name:'Part transfer to the sub-spindle + cut-off',code:'B + G114.1',
   c.L(`G98 G01 B${F(bj)} F${I(p.bF)}`,'SP 2 TO GRIP');
   c.L(S.ch2Close,'SP 2 CLAMP'); c.L(`G04 X${F(p.dw)}`); c.L('G99','FEED MM/REV');
   c.L(`T${p2(t)}${p2(of)}`,'PARTING TOOL'); if(S.wcs) c.L(S.wcs);
-  c.L(`G00 X${F(xs)} Z${F(z)} M08`,'APPROACH');
+  c.G0(xs,z,' M08',S.rapidXZ?'APPROACH':'APPROACH Z','APPROACH X');
   c.L(`G01 X${F(Math.max(p.Dr,p.xe))} F${F(p.f)}`,'CUT-OFF');
   c.L(`G01 X${F(p.xe)} F${F(p.f*p.fr)}`,'FEED REDUCTION NEAR AXIS');
   c.L(`G00 X${F(xs)}`); c.L('M09'); c.home();
@@ -8530,7 +8537,7 @@ cyc('g92',{name:'Threading with a simple cycle',code:'G92',grp:'Threads',kind:'t
   if(c.iso){ const xl=[]; for(let i=1;i<=N+Math.round(p.sp);i++){const k=Math.min(i,N);const d=h*Math.sqrt(k/N);xl.push(od?p.D-2*d:(p.D-2*h)+2*d);} isoThread(c,xl,xs,p.zs,p.ze,p.P); c.end(op); return; }
   for(let i=1;i<=N+Math.round(p.sp);i++){const k=Math.min(i,N);const d=h*Math.sqrt(k/N);const x=od?p.D-2*d:(p.D-2*h)+2*d;
     c.L(i===1?`G92 X${F(x)} Z${F(p.ze)} F${F(p.P,4)}`:`X${F(x)}`, i===1?'1ST PASS':(i>N?'SPRING PASS':''));}
-  c.L(`G00 X${F(xs)} Z${F(p.zs)}`);
+  c.G0(xs,p.zs);
   c.end(op);
  }});
 
@@ -9597,6 +9604,7 @@ function contourBlocks(c,prof,o){
   if(o.first==='X'){ c.L(`G00 ${cp}X${F(p0.x)}`,'CONTOUR START',o.ns); c.L(`G01 Z${F(p0.z)} F${F(o.f)}`,'F = G70 FEED'); }
   else if(o.first==='XW'){ c.L(`G00 ${cp}X${F(p0.x)} W0.`,'CONTOUR START (TYPE II)',o.ns); c.L(`G01 Z${F(p0.z)} F${F(o.f)}`,'F = G70 FEED'); }
   else if(o.first==='Z'){ c.L(`G00 ${cp}Z${F(p0.z)}`,'CONTOUR START',o.ns); c.L(`G01 X${F(p0.x)} F${F(o.f)}`,'F = G70 FEED'); }
+  else if(o.ns==null&&!c.S.rapidXZ){ c.L(`G00 ${cp}Z${F(p0.z+1)}`,'CONTOUR START'); c.L(`G00 X${F(p0.x)}`); c.L(`G01 Z${F(p0.z)} F${F(o.f)}`,'F = G70 FEED'); } /* rozpisany: najpierw Z, potem X (bez ruchu szybkiego po skosie); w definicji cyklu (ns) – jak wymaga sterowanie */
   else { c.L(`G00 ${cp}X${F(p0.x)} Z${F(p0.z+1)}`,'CONTOUR START',o.ns); c.L(`G01 Z${F(p0.z)} F${F(o.f)}`,'F = G70 FEED'); }
   for(let i=1;i<prof.length;i++){const q=prof[i]; c.L(q.g==='G01'?`G01 X${F(q.x)} Z${F(q.z)}`:`${q.g} X${F(q.x)} Z${F(q.z)} R${F(q.r)}`);}
   c.L(`G01 ${o.exit}`,'CONTOUR END',o.nf);
@@ -9696,6 +9704,8 @@ function generate(S,ops){
     raw(t){out.push({t,raw:true});}, tail(t){tails.push({t,raw:true,op:curOp});},
     C(t){ if(S.comments) out.push({t:`(${clean(t)})`,cmt:true}); },
     label(){return 'L'+(++lab);},
+    /* ruch szybki do punktu X Z: domyślnie najpierw Z, potem X (nigdy po skosie); po skosie tylko z ustawieniem S.rapidXZ */
+    G0(x,z,tail,expl,expl2){ if(S.rapidXZ) out.push({t:`G00 X${F(x)} Z${F(z)}${tail||''}`+ex(expl)}); else { out.push({t:`G00 Z${F(z)}${tail||''}`+ex(expl)}); out.push({t:`G00 X${F(x)}`+ex(expl2||'')}); } },
     warn(m,lvl,fix){warns.push({op:curOp,m,lvl:lvl||'warn',fix});},
     info(m){infos.push({op:curOp,m});},
     home(){ const y=mach.y;
@@ -9716,7 +9726,7 @@ function generate(S,ops){
       const dir=s2?((op.dir||S.dir)==='M04'?S.sp2CCW:S.sp2CW):(op.dir||S.dir);
       if(o.css){ const mx=Math.min(o.maxS||S.maxRpm,S.maxRpm); out.push({t:`G50 S${I(mx)}`+ex('SPEED LIMIT')}); out.push({t:`G96 S${I(o.vc)} ${dir}`+ex('CONSTANT VC M/MIN')}); }
       else out.push({t:`G97 S${I(o.rpm)} ${dir}`+ex('CONSTANT RPM')});
-      out.push({t:`G00 X${F(o.x)} Z${F(o.z)} M08`+ex('APPROACH + COOLANT')});
+      c.G0(o.x,o.z,' M08',S.rapidXZ?'APPROACH + COOLANT':'APPROACH Z + COOLANT','APPROACH X');
     },
     end(op,mid){ out.push({t:'M09'}); out.push({t:c.sp2(op)?S.sp2Stop:'M05'}); c.home(); if(S.optStop&&!mid) out.push({t:'M01'+ex('OPTIONAL STOP')}); },
     liveStart(op,o){
@@ -9731,7 +9741,7 @@ function generate(S,ops){
       out.push({t:'G97'+ex('CONSTANT RPM')}); out.push({t:'G98'+ex('FEED MM/MIN')});
       if(o.rigid) out.push({t:`${S.rigid} S${I(o.rpm)}`+ex('RIGID TAPPING'),rl:true});
       else { const rad=RADIAL_OPS.has(op.type), M=op.dir==='CCW'?(rad&&S.liveCCWr||S.liveCCW):(rad&&S.liveCWr||S.liveCW); out.push({t:S.liveTpl.replace('{M}',M).replace('{S}',I(o.rpm))+ex('LIVE TOOL')}); }
-      out.push({t:`G00 X${F(o.x)} Z${F(o.z)}${o.noC?'':` C${F(o.c)}`} M08`+ex('APPROACH')});
+      c.G0(o.x,o.z,`${o.noC?'':` C${F(o.c)}`} M08`,S.rapidXZ?'APPROACH':'APPROACH Z','APPROACH X');
       c.clamped=false; if(o.clamp&&S.useClamp&&!o.noC){ out.push({t:S.clampOn+ex('C BRAKE')}); c.clamped=true; }
     },
     liveEnd(op){
@@ -9793,6 +9803,8 @@ function generate(S,ops){
     const mcKey=S.machine+'|'+(S.bld||'')+'|'+used.join(';'); /* operator potwierdził te kody – ostrzeżenie wraca dopiero, gdy zmieni się maszyna albo kody */
     if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`The program uses M codes: ${used.join('; ')}. ${src.length?(lrn?'The codes were read from your program – check that I recognized their meaning correctly.':'Codes entered by you in Settings.'):S.bld==='dmg'?'DMG MORI codes are taken from available descriptions (M45/M245/M46 – from the NL manual), the rest must be confirmed on your machine.':`These are typical codes for the brand ${(BLD[S.bld]||BLD.gen).n.split(' (')[0]} (from CAM post-processors) – they differ between models.`} Check them in the machine manual (M code list) and correct them in Settings → M codes if needed.${has(S.catchOn)?' If the machine has no parts catcher, switch off the catcher option in the parting operation.':''}`,lvl:'warn'}); } }
   threadChamferCheck(ops).forEach(w=>warns.push(w)); threadSolidCheck(ops,S).forEach(w=>warns.push(w));
+  if(S.rapidXZ) warns.push({op:-1,lvl:'warn',m:'Rapid X and Z together (diagonal) is on – check that there is no tailstock, sub-spindle, other tool holders or guards in the tool\'s path. A collision is possible. Safer: turn it off in Settings (Program) – the approach will go first in Z, then in X.'});
+  if(ctrl!=='siemens'&&(S.home==='both'||S.home==='g30')) warns.push({op:-1,lvl:'warn',m:`Return home ${S.home==='g30'?'G30 U0. W0.':'G28 U0. W0.'} – X and Z move together (diagonal). Check that there is no tailstock or sub-spindle in the way. Safer: “G28 U0. then G28 W0.” in Settings (Program).`});
   if(mach.verify) warns.push({op:-1,m:(CSEL[mach.cs]||{}).vm||(mach.ctrl==='iso'?'ISO code without cycles: only G00/G01/G02/G03/G32 moves. Run the first program in the control\'s graphics mode or dry.':(c.iso?`${mach.verify}: the program is written in Fanuc format, expanded – only G00 / G01 / G02 / G03 moves and G32 threading, no cycles. This control usually accepts it, but this has not been checked on a machine. Run the first program in the control's graphics mode or dry (Dry Run).`:`${mach.verify}: the program is written in Fanuc format (G71, G76 cycles etc.). This control usually accepts it, but it has not been checked on a machine. Run the first program in the control's graphics mode or dry (Dry Run).`)),lvl:'warn'});
   // WRZECIONO 2: detal odwrócony – lustro Z (Z+ w materiał), G02↔G03, G41↔G42
   if(mach.sub){ let mode=0; out.forEach(l=>{ if(l.raw||l.fix||!(l.op>=0)||!opSp2(ops[l.op],S,mach)) return;
@@ -9916,8 +9928,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.6.1', APP_DATE='2026-12-05';
+const APP_VER='1.6.2', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.6.2',d:'2026-12-05',it:['Rapid moves (G00) never go diagonally: the approach to the part goes first in Z, then in X (also returns to the start point and expanded code). The shortest X+Z path can be turned on in Settings (Program) – the program then warns about a possible collision with the tailstock or sub-spindle']},
  {v:'1.6.1',d:'2026-12-05',it:['Messages at the bottom of the screen (e.g. “Deleted… Undo”) are readable in dark and light mode']},
  {v:'1.6',d:'2026-12-05',it:['The machine (control, builder, equipment) is changed in one place: Settings → Machine. The “Machine and material” bar shows it and has a “Change machine” button. Every change shows “✓ Saved” – saving is automatic','Simulation: a live drill, tap or mill no longer cuts through the part when the C-axis code is unknown (M??) or the program is pasted','Unknown M codes are always “M??” (also after switching the builder to “I don\'t know”); a separate code for tapping with a stationary tap; the C-axis brake is released before turning C','G-code import without silent data loss: thread taper, corners, thread flank angle, inches (G20), subprograms, Siemens CYCLE95','The simulator\'s collision list is visible; the thread-in-solid-material warning already in the generator; layout fixes']},
  {v:'1.5.1',d:'2026-12-05',it:['Axial and radial live tools can have separate direction codes (Settings → M-codes: “Radial live tool”). Tsugami now has full codes: face M204 / M203, diameter M203 / M204']},
@@ -10357,6 +10370,7 @@ const SET_DEF={
  progNum:{l:'Program number O',u:'0001–9999'},
  progName:{l:'Program name',t:'t',h:'Upper case, no special characters (converted automatically).'},
  wcs:{l:'Coordinate system',lFn:()=>machOf().sub?'Spindle 1 work offset (main)':'Coordinate system',t:'s',o:[['G54','G54'],['G55','G55'],['G56','G56'],['G57','G57'],['G58','G58'],['G59','G59'],['','None – tool offsets only']]},
+ rapidXZ:{l:'Rapid X and Z together (shortest path)',t:'c',h:'Off = safe: the approach to the part goes first in Z, then in X – a rapid move (G00) never goes diagonally. Turn it on only when you know nothing stands in the tool\'s path (tailstock, sub-spindle, holders, guards) – the program will show a possible-collision warning.'},
  home:{l:'Return to home (start, tool change, end)',t:'s',show:()=>ctrlOf()!=='siemens',o:[['sep','G28 U0. then G28 W0. (X first)'],['both','G28 U0. W0. (together)'],['g30','G30 U0. W0. (2nd reference point)']],h:'X first prevents catching the part when retracting.'},
  dir:{l:'Default spindle direction',t:'s',o:[['M03','M03 – CW'],['M04','M04 – CCW']]},
  style:{l:'Program format',t:'s',show:()=>!CTRL[ctrlOf()].isoOnly,oFn:()=>{ const c=CTRL[ctrlOf()].short; return [['iso','Expanded (G00/G01/G02/G03/G32) – no cycles'],['fanuc',`With cycles ${c} (G71, G76…) – short`]]; },h:'With cycles: short program, the control calculates the passes. Expanded: every pass separately – longer, but you see every move.'},
@@ -10384,7 +10398,7 @@ const SET_DEF={
 const SET_GROUPS=[
  {id:'mach',t:'Machine',d:'Lathe version and its limits. The program makes sure they are not exceeded. The machine is changed only here – on the Program tab the “Machine and material” bar shows it. Every change is saved at once (on this device), there is nothing to confirm.',extraFn:()=>`<div class="setact">${machOf().user?'<button class="btn sm" data-medit="1">✎ Edit saved machine</button>':'<button class="btn sm" data-medit="new">+ Save as my machine (name, M codes, limits)</button>'}</div>`,k:['umach','csel','bld','equip','style','cyc1','turret','liveMax','yLim','threadMaxF','rapid']},
  {id:'mat',t:'Material and blank',d:'The material and its hardness determine the recommended cutting data. The diameter is the raw bar or forging.',k:['material','hard','stockD'],extra:'<div class="row" style="margin-top:10px"><button class="btn" id="stockAll">Set this Ø in all operations</button></div>'},
- {id:'prog',t:'Program',d:'Program number and name, coordinate system and how to return home.',k:['progNum','progName','spindle','wcs','subWcs','bWork','home','dir','siHomeX','siHomeZ']},
+ {id:'prog',t:'Program',d:'Program number and name, coordinate system and how to return home.',k:['progNum','progName','spindle','wcs','subWcs','bWork','home','rapidXZ','dir','siHomeX','siHomeZ']},
  {id:'code',t:'G-code appearance',d:'Format and comments in the generated program.',k:['comments','explain','optStop','nums','step']},
  {id:'backup',t:'Backup',d:'The program remembers settings and operations in this browser. Make a backup to a file to move them to another computer or protect them against clearing the browser.',k:[],extra:'<div class="row"><button class="btn" id="bkSave">Save backup to file</button><label class="btn" for="bkFile">Load backup from file</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div><p class="note" id="tuState" style="margin-top:8px"></p>'},
  {id:'sub',t:'Sub-spindle (B axis)',show:()=>machOf().sub,d:'Sub-spindle codes and dimensions. Default values for DMG MORI NL/NLX SY (MAPPS, Mitsubishi M730BM) were taken from available descriptions and Mitsubishi manuals – confirm them on the machine before the first transfer.',warn:true,k:['sp2CW','sp2CCW','sp2Stop','c2On','ch2Close','ch2Open','syncOn','syncOff','bHome','bAtZ0','bFeed','subFz','subChuckD','subEnd']},
@@ -11600,7 +11614,7 @@ function simBuild(text,info){
    Odczyt programu (Fanuc / Haas / ISO, częściowo Siemens): bloki narzędzi T, cykle G70–G76, G90, G92, G94, G74/G83,
    kod rozpisany G00/G01/G02/G03/G32 → kontur (także zdjęcie kompensacji promienia naroża z toru ostrza).
    Czego nie da się bezpiecznie odczytać (oś C, narzędzia napędzane, nieznane cykle) – wstawiane bez zmian jako „Własny blok G-kodu”. */
-const IMP_EXPL=/^(NARZEDZIE \/ KOREKTOR|UKLAD PRZEDMIOTU|LIMIT OBROTOW|STALA VC M\/MIN|STALE OBROTY|DOJAZD( \+ CHLODZENIE)?|BAZA [XYZ]|POWROT NA BAZE|POZYCJA WYMIANY NARZEDZIA|STOP WARUNKOWY|KONIEC PROGRAMU|OS C WLACZ|OS C WYLACZ|BAZOWANIE OSI C|POSUW MM\/(MIN|OBR)|NARZEDZIE NAPEDZANE|GWINTOWANIE SZTYWNE|HAMULEC C|STOP NARZ\. NAPEDZANEGO|VC WYKANCZAJACA|ODWOLANIE KOMPENSACJI|TOOL \/ OFFSET|WORK OFFSET|SPEED LIMIT|CONSTANT VC M\/MIN|CONSTANT RPM|APPROACH( \+ COOLANT)?|HOME [XYZ]|RETURN HOME|TOOL CHANGE POSITION|OPTIONAL STOP|END OF PROGRAM|C AXIS ON|C AXIS OFF|C AXIS HOMING|FEED MM\/(MIN|REV)|LIVE TOOL|RIGID TAPPING|C BRAKE|LIVE TOOL STOP|FINISHING VC|CANCEL COMPENSATION)$/;
+const IMP_EXPL=/^(NARZEDZIE \/ KOREKTOR|UKLAD PRZEDMIOTU|LIMIT OBROTOW|STALA VC M\/MIN|STALE OBROTY|DOJAZD( [XZ])?( \+ CHLODZENIE)?|BAZA [XYZ]|POWROT NA BAZE|POZYCJA WYMIANY NARZEDZIA|STOP WARUNKOWY|KONIEC PROGRAMU|OS C WLACZ|OS C WYLACZ|BAZOWANIE OSI C|POSUW MM\/(MIN|OBR)|NARZEDZIE NAPEDZANE|GWINTOWANIE SZTYWNE|HAMULEC C|STOP NARZ\. NAPEDZANEGO|VC WYKANCZAJACA|ODWOLANIE KOMPENSACJI|TOOL \/ OFFSET|WORK OFFSET|SPEED LIMIT|CONSTANT VC M\/MIN|CONSTANT RPM|APPROACH( [XZ])?( \+ COOLANT)?|HOME [XYZ]|RETURN HOME|TOOL CHANGE POSITION|OPTIONAL STOP|END OF PROGRAM|C AXIS ON|C AXIS OFF|C AXIS HOMING|FEED MM\/(MIN|REV)|LIVE TOOL|RIGID TAPPING|C BRAKE|LIVE TOOL STOP|FINISHING VC|CANCEL COMPENSATION)$/;
 /* blok wstawiony bez zmian z wczytanego programu pamięta sterowanie i producenta (op.src); po zmianie maszyny jego kody M / zapis mogą nie pasować */
 function rawSrcCheck(c,op){ const o=op&&op.src; if(!o||!op.p||String(op.p.code)!==String(o.code)) return; const cs=c.mach.cs, b=c.S.bld||'', kb=x=>x&&x!=='gen'&&BLD[x];
   const difCs=o.cs&&CSEL[o.cs]&&o.cs!==cs, difB=kb(o.bld)&&kb(b)&&o.bld!==b; if(!difCs&&!difB) return;
