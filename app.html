@@ -5824,11 +5824,24 @@ function dimEditOpen(g){ const w=$('#drawWrap'); let e=null; try{ e=JSON.parse(g
 function dimEditClose(){ const d=$('#dwEdit'); if(d) d.parentNode.removeChild(d); document.querySelectorAll('#drawWrap .dwd.on').forEach(x=>x.classList.toggle('on',false)); }
 $('#drawWrap').addEventListener('click',ev=>{ if(ev.target.closest('#dwEdit')) return; const g=ev.target.closest('.dwd'); if(g) dimEditOpen(g); else dimEditClose(); });
 const c3keyW=p=>{ const k=keyDim(p); return machOf().y?k.W:(num(p.Dt)||k.W); };
+/* położenia ostrza (ruchy robocze operacji i do chwili T): z, r, y, kąt C */
+function opTips(i,T){ const out=[]; for(const sg of SIMV.segs){ if(sg.t0>T) break; if(LASTR.cops[sg.line]!==i||sg.k==='r') continue;
+    const f=sg.t1>T?Math.max(0,Math.min(1,(T-sg.t0)/Math.max(1e-9,sg.t1-sg.t0))):1, pts=f<1?segRange(sg,0,f):sg.P, c=sg.c||0, cr=c*Math.PI/180, cc=Math.cos(cr), sc=Math.sin(cr);
+    pts.forEach((q,k)=>{ const fy=pts.length>1?f*k/(pts.length-1):f, y=(sg.y0||0)+((sg.y1||0)-(sg.y0||0))*fy; out.push({z:q.z,r:q.r,y,c,cc,sc}); }); }
+  return out; }
+/* krótki podpis liczbowy obiektu (zamiast JSON.stringify co klatkę) */
+function sig3(o){ let h=0, n=0; const w=v=>{ if(v==null) return; if(typeof v==='number'){ h=(h*31+Math.round(v*1000))%2147483647; n++; } else if(typeof v==='string'){ for(let i=0;i<v.length;i++) h=(h*31+v.charCodeAt(i))%2147483647; n++; } else if(Array.isArray(v)) { h=(h*31+v.length)%2147483647; v.forEach(w); } else if(typeof v==='object'){ for(const k in v){ w(k); w(v[k]); } } else if(typeof v==='boolean'){ h=(h*31+(v?7:3))%2147483647; } };
+  w(o); return h+':'+n; }
 function feat3D(T,which){ const F3={flats:[],decals:[]}; if(SIMV.source!=='gen'||!LASTR||!LASTR.cops) return F3;
   const start={}; SIMV.segs.forEach(sg=>{ const o=LASTR.cops[sg.line]; if(o>=0&&start[o]==null&&sg.k!=='r') start[o]=sg.t0; }); /* od pierwszego ruchu roboczego – nie od wymiany narzędzia */
   OPS.forEach((op,i)=>{ if(start[i]==null||start[i]>=T-1e-6) return; if(which==='sub'?!opSp2(op):(!SIMV.subOnly&&opSp2(op))) return; const p=resolveParams(op,S), t=op.type;
-    if(t==='g83'||t==='g84'){ const r=(t==='g83'?p.dd:p.Dt)/2; holesFace(p).forEach(h=>F3.decals.push({k:'fhole',x:h.px,y:h.py,r,ze:num(p.ze)})); }
-    if(t==='g87'||t==='g88'){ const r=(t==='g87'?p.dd:p.Dt)/2, yo=num(p.yo||0); zList(p).forEach(z=>radAngles(p).forEach(a=>F3.decals.push({k:'rhole',z,a,yo,r,dp:num(p.dp)}))); }
+    const tips=isFinite(T)&&/^g8[3478]$/.test(t)?opTips(i,T):null; /* otwór pojawia się i rośnie dopiero, gdy ostrze wejdzie w materiał */
+    if(t==='g83'||t==='g84'){ const r=(t==='g83'?p.dd:p.Dt)/2; holesFace(p).forEach(h=>{ let ze=num(p.ze);
+        if(tips){ let zm=Infinity; for(const q of tips){ const X=q.r*q.cc-q.y*q.sc, Y=q.r*q.sc+q.y*q.cc; if(Math.hypot(X-h.px,Y-h.py)<r*0.5&&q.z<zm) zm=q.z; } if(!isFinite(zm)) return; ze=Math.max(ze,zm); }
+        F3.decals.push({k:'fhole',x:h.px,y:h.py,r,ze}); }); }
+    if(t==='g87'||t==='g88'){ const r=(t==='g87'?p.dd:p.Dt)/2, yo=num(p.yo||0), Rs=Math.sqrt(Math.max(0,(num(p.D)/2)**2-yo*yo)); zList(p).forEach(z=>radAngles(p).forEach(a=>{ let dp=num(p.dp);
+        if(tips){ let rm=Infinity; for(const q of tips){ const da=(((q.c-a)%360)+540)%360-180; if(Math.abs(da)<0.5&&Math.abs(q.z-z)<r*0.5&&Math.abs(q.y-yo)<r*0.5&&q.r<rm) rm=q.r; } if(!(rm<Rs-0.01)) return; dp=Math.min(dp,Rs-rm); }
+        F3.decals.push({k:'rhole',z,a,yo,r,dp}); })); }
     if(t==='flat'){ const N=+p.nf; for(let j=0;j<N;j++){ const cj=num(p.ca)+j*360/N; let h=p.S/2;
         /* płaszczyzna rośnie warstwami: pokazuj ją od chwili, gdy frez zaczął ją robić, na głębokości dotychczasowych warstw */
         if(isFinite(T)){ let hm=Infinity; for(const sg of SIMV.segs){ if(sg.t0>T) break; if(LASTR.cops[sg.line]!==i||sg.k==='r'||sg.c==null) continue; const d=(((sg.c-cj)%360)+540)%360-180; if(Math.abs(d)>0.5) continue;
@@ -5907,12 +5920,14 @@ function partMesh3D(M,FE,TH,PH,span,emit,EC){ TH=TH||[]; FE=FE||{flats:[],decals
       if(!g.id){ const pf=rr+Math.abs(d)*SQ3; if(pf<r) r=Math.max(0,pf); } else { const pf=rr-Math.abs(d)*SQ3; if(pf>r) r=pf; } } return r; };
   const thrStep=(za,zb)=>{ let s=Infinity; for(const g of TH) if(zb>=g.za-1e-6&&za<=g.zb+1e-6) s=Math.min(s,Math.max(0.03,g.P/8,(g.zb-g.za)/900)); return s; };
   const base=[182,190,202];
-  let ecSig=null; if(EC&&emit.buf&&!PH){ ecSig=(EC.pre||'')+'|'+span.toFixed(2)+'|'+JSON.stringify(TH)+'|'+JSON.stringify(FE.flats); if(EC.sig!==ecSig){ EC.sig=ecSig; EC.old=new Map(); } else EC.old=EC.cur||new Map(); EC.cur=new Map(); }
+  let ecSig=null; if(EC&&emit.buf&&!PH){ ecSig=(EC.pre||'')+'|'+span.toFixed(2)+'|'+TH.length+'|'+sig3(FE.flats); if(EC.sig!==ecSig){ EC.sig=ecSig; EC.old=new Map(); } else EC.old=EC.cur||new Map(); EC.cur=new Map(); }
+  /* gwint zmienia tylko krawędzie w swoim zakresie Z – pozostałe zostają z pamięci podręcznej */
+  const THS=ecSig?TH.map(g=>({za:g.za-g.P-0.01,zb:g.zb+g.P+0.01,s:sig3([g.P,g.id,g.ph,g.passes])})):[];
   const sub=loops.map(P=>{ const o=[]; for(let e=0;e<P.length;e++){ const A=P[e], B=P[(e+1)%P.length], L2=Math.hypot(B[0]-A[0],B[1]-A[1]), m=Math.max(1,Math.ceil(L2/Math.min(Math.max(1.5,span/40),TH.length?thrStep(Math.min(A[0],B[0]),Math.max(A[0],B[0])):Infinity)));
       const ts=[]; for(let i=0;i<m;i++) ts.push(i/m); if(ZBR.length&&Math.abs(B[0]-A[0])>1e-6) ZBR.forEach(z=>{ const t=(z-A[0])/(B[0]-A[0]); if(t>1e-6&&t<1-1e-6) ts.push(t); });
       ts.sort((a,b)=>a-b).forEach((t,i)=>{ if(i&&t-ts[i-1]<1e-7) return; o.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]); }); } return o; });
   sub.forEach(P=>{ for(let e=0;e<P.length;e++){ const A=P[e], B=P[(e+1)%P.length]; const dz=B[0]-A[0], dr=B[1]-A[1]; if(Math.abs(dz)<1e-9&&Math.abs(dr)<1e-9) continue;
-      let ck=null, n0b=0; if(ecSig){ ck=A[0].toFixed(5)+','+A[1].toFixed(5)+','+B[0].toFixed(5)+','+B[1].toFixed(5); const ch=EC.old.get(ck)||EC.cur.get(ck); if(ch){ emit.buf.add(ch); EC.cur.set(ck,ch); continue; } n0b=emit.buf.n; }
+      let ck=null, n0b=0; if(ecSig){ ck=A[0].toFixed(5)+','+A[1].toFixed(5)+','+B[0].toFixed(5)+','+B[1].toFixed(5); for(const q of THS) if(Math.max(A[0],B[0])>=q.za&&Math.min(A[0],B[0])<=q.zb) ck+='|'+q.s; const ch=EC.old.get(ck)||EC.cur.get(ck); if(ch){ emit.buf.add(ch); EC.cur.set(ck,ch); continue; } n0b=emit.buf.n; }
       const nz=-dr, nr=dz, nl=Math.hypot(nz,nr)||1;
       for(let j=0;j<N;j++){ const t0=j*2*Math.PI/N, t1=(j+1)*2*Math.PI/N, tm=(t0+t1)/2;
         let thr=false; const wv=[[A,t0],[B,t0],[B,t1],[A,t1]].map(([q,t])=>{ let r=flatR(q[1],t,q[0]); if(TH.length){ const r2=thrR(r,t,q[0]); if(r2!==r){ thr=true; r=r2; } } return [r*Math.cos(t+PH),r*Math.sin(t+PH),q[0]]; });
@@ -6008,7 +6023,7 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
       { const ww=jw*0.94, r0=R+jh*0.55; box([u[0]*r0-w[0]*ww/2,u[1]*r0-w[1]*ww/2,zj-jl-0.6],u.map(x=>x*(jh*0.45+2)),w.map(x=>x*ww),[0,0,jl*0.45+0.6],[112,120,132],true); } } }; // stopień szczęki – bez wspólnych płaszczyzn (bez migotania)
   /* detal i uchwyt (obracają się): w WebGL siatka budowana tylko, gdy zmienił się materiał / położenie wrz. 2 – obrót kątem w shaderze */
   const mh=m=>{ if(!m) return ''; let a=0, b2=0; for(let i=0;i<m.n;i++){ a+=m.ro[i]*(1+i*1e-3); b2+=m.ri[i]*(1+(i%13)); } return a.toFixed(4)+','+b2.toFixed(4)+','+m.n+','+m.z0; };
-  const RK=G?[mh(M),SP?mh(SP.M)+JSON.stringify(SP.FE)+SP.u0:'',sOnly,hasB,foc,Fz.toFixed(4),span.toFixed(3),st.D,st.L,st.bore,JSON.stringify(FE),JSON.stringify(TH)].join('|'):null;
+  const RK=G?[mh(M),SP?mh(SP.M)+JSON.stringify(SP.FE)+SP.u0:'',sOnly,hasB,foc,Fz.toFixed(4),span.toFixed(3),st.D,st.L,st.bore,sig3(FE),sig3(TH)].join('|'):null;
   const RB=G?(V3.rot||(V3.rot={buf:new FBuf(),dirty:true})):null, rebuild=!G||RB.key!==RK||RB.g!==G;
   emit.buf=G?RB.buf:null; if(G&&rebuild){ RB.buf.n=0; RB.key=RK; RB.dirty=true; }
   if(rebuild){
@@ -6036,10 +6051,22 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
       else if(1){ const ax=pt.ax, TM=toolRevMesh(pt), N=TM.N, ph=pt.live?(V3.tph||0):0, cp=Math.cos(ph), sp=Math.sin(ph);
         const mp=(A,i)=>{ const a=A[i*3], c1=A[i*3+1]*cp-A[i*3+2]*sp, s1=A[i*3+1]*sp+A[i*3+2]*cp; return ax==='z'?W3(a,c1,s1):W3(c1,a,s1); };
         const mn=(A,i)=>{ const a=A[i*3], c1=A[i*3+1]*cp-A[i*3+2]*sp, s1=A[i*3+1]*sp+A[i*3+2]*cp, dz=ax==='z'?a:c1, dr=ax==='z'?c1:a; return [-s1,dr,sz*dz]; };
-        const R=TM.rings; for(let q=1;q<R.length;q++){ const A=R[q-1], B=R[q]; if(!A||!B) continue; const PA=[], PB=[], NA=[], NB=[];
+        if(G&&!XF){ const R=TM.rings, B=emit.buf, T0=TIP[0], T1=TIP[1], T2=TIP[2], gr=GOLD[0]/255, gg=GOLD[1]/255, gb=GOLD[2]/255;
+          const tr=(V3.trS&&V3.trS.length>=N*12)?V3.trS:(V3.trS=new Float32Array(N*12)); /* [poz A, norm A, poz B, norm B] */
+          const xf=(S3,o,src,isN)=>{ for(let i=0;i<N;i++){ const a=src[i*3], c1=src[i*3+1]*cp-src[i*3+2]*sp, s1=src[i*3+1]*sp+src[i*3+2]*cp, dz=ax==='z'?a:c1, dr=ax==='z'?c1:a, k=o+i*3;
+              if(isN){ S3[k]=-s1; S3[k+1]=dr; S3[k+2]=sz*dz; } else { S3[k]=T0-s1; S3[k+1]=T1+dr; S3[k+2]=T2+sz*dz; } } };
+          let have=false;
+          for(let q=1;q<R.length;q++){ const A=R[q-1], Bq=R[q]; if(!A||!Bq){ have=false; continue; }
+            if(!have){ xf(tr,0,A.p,false); xf(tr,N*3,A.n,true); } xf(tr,N*6,Bq.p,false); xf(tr,N*9,Bq.n,true);
+            B.need(N*60); const Ar=B.a; let k=B.n;
+            const put=(base,i,sh)=>{ const p0=base+i*3, n0=base+N*3+i*3; Ar[k]=tr[p0]; Ar[k+1]=tr[p0+1]; Ar[k+2]=tr[p0+2]; Ar[k+3]=tr[n0]; Ar[k+4]=tr[n0+1]; Ar[k+5]=tr[n0+2]; Ar[k+6]=gr*sh; Ar[k+7]=gg*sh; Ar[k+8]=gb*sh; Ar[k+9]=0.7; k+=10; };
+            for(let i=0;i<N;i++){ const j=(i+1)%N, kv=(A.k[i]+A.k[j]+Bq.k[i]+Bq.k[j])/4, sh=0.74+0.26*Math.min(1,Math.max(0,(kv-0.6)/0.4));
+              put(0,i,sh); put(0,j,sh); put(N*6,j,sh); put(0,i,sh); put(N*6,j,sh); put(N*6,i,sh); }
+            B.n=k; tr.copyWithin(0,N*6,N*12); have=true; } }
+        else { const R=TM.rings; for(let q=1;q<R.length;q++){ const A=R[q-1], B=R[q]; if(!A||!B) continue; const PA=[], PB=[], NA=[], NB=[];
           for(let i=0;i<N;i++){ PA.push(mp(A.p,i)); PB.push(mp(B.p,i)); NA.push(mn(A.n,i)); NB.push(mn(B.n,i)); }
           for(let i=0;i<N;i++){ const j=(i+1)%N, kv=(A.k[i]+A.k[j]+B.k[i]+B.k[j])/4, sh=0.74+0.26*Math.min(1,Math.max(0,(kv-0.6)/0.4)), vn=[NA[i],NA[j],NB[j],NB[i]];
-            const nf=[0,1,2].map(m=>vn.reduce((s2,x)=>s2+x[m],0)/4); emit([PA[i],PA[j],PB[j],PB[i]],nf,GOLD.map(x=>x*sh),{vn,s:0.7}); } } }
+            const nf=[0,1,2].map(m=>vn.reduce((s2,x)=>s2+x[m],0)/4); emit([PA[i],PA[j],PB[j],PB[i]],nf,GOLD.map(x=>x*sh),{vn,s:0.7}); } } } }
       else { const N=20, col=pt.hss?HSS:GOLD, ax=pt.ax; face.s=0.8;
         const ring=(z,r)=>Array.from({length:N},(_,i)=>{ const a=i*2*Math.PI/N, c1=Math.cos(a)*r, s1=Math.sin(a)*r; return ax==='z'?W3(z,c1,s1):W3(c1,z,s1); });
         const axP=z=>ax==='z'?W3(z,0,0):W3(0,z,0);
@@ -6055,7 +6082,7 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
   // oś detalu i opis
   const a1=pr(0,0,hasB?zLo:M.z0-3), a2=pr(0,0,hasB?Math.min(zHi,Fz-2):Math.max(st.face,0)+6); c.strokeStyle=tok('--mute'); c.setLineDash([8*dpr,4*dpr,2*dpr,4*dpr]); c.beginPath(); c.moveTo(a1[0],a1[1]); c.lineTo(a2[0],a2[1]); c.stroke(); c.setLineDash([]);
   c.fillStyle=tok('--mute'); c.font=`${11*dpr}px IBM Plex Mono, monospace`; if(!hasB) c.fillText(`Z+  (czoło)`,a2[0]+4*dpr,a2[1]);
-  if(hasB){ const l1=pr(0,MCH.R+40,mainJawZ(st)-MCH.jl-MCH.t/2), l2=pr(0,subChR()+40,Fz+MCH.jl+42); c.fillText(sOnly?'WRZ 1 (puste)':'WRZ 1 · '+(S.wcs||'G54'),l1[0]-30*dpr,l1[1]); c.fillText(`WRZ 2 · B${F(bNow)} · ${S.subWcs}`,l2[0]-40*dpr,l2[1]); } c.fillText(`${fmtT(SIMV.T)} / ${fmtT(SIMV.total)}`,8*dpr,16*dpr);
+  if(hasB){ const l1=pr(0,MCH.R+40,mainJawZ(st)-MCH.jl-MCH.t/2), l2=pr(0,subChR()+40,Fz+MCH.jl+42); c.fillText(sOnly?'WRZ 1 (puste)':'WRZ 1 · '+(S.wcs||'G54'),l1[0]-30*dpr,l1[1]); c.fillText(`WRZ 2 · B${F(bNow)} · ${S.subWcs}`,l2[0]-40*dpr,l2[1]); } { const nw=performance.now(), dtf=V3.fpsT?nw-V3.fpsT:0; V3.fpsT=nw; if(dtf>0&&dtf<500) V3.fd=V3.fd?V3.fd*0.9+dtf*0.1:dtf; const fps=SIMV.playing&&V3.fd?` · ${Math.round(1000/V3.fd)} kl/s`:''; c.fillText(`${fmtT(SIMV.T)} / ${fmtT(SIMV.total)}${fps}`,8*dpr,16*dpr); }
   if(TIP){ /* linia pomocnicza: od kulki prostopadle do osi detalu + znacznik Z na osi; obrys kulki widoczny także gdy schowana za detalem */
     tipGuides(c,dpr,pr(...TIP),pr(0,0,TIP[2]),pr(0,0,TIP.z0),TIP.xv,TIP.zv,true); }
   if(!loops.length){ c.fillText('Brak materiału do pokazania',W/2-90*dpr,H/2); } V3.cost=performance.now()-now; }
