@@ -244,7 +244,7 @@ pre.gcode .gl:hover:not(.cur){background:var(--code-hv,rgba(255,255,255,.035))}
 pre.gcode .gl.at{background:color-mix(in srgb,#ffd60a 18%,transparent);border-left-color:#ffd60a;outline:1px solid color-mix(in srgb,#ffd60a 55%,transparent);outline-offset:-1px}
 pre.gcode:focus{outline:none}
 pre.gcode{position:relative;margin:0;background:var(--code-bg);color:var(--code-fg);font:13px/1.55 var(--f-mono);padding:12px 14px;overflow:auto;max-height:72vh;border-radius:0 0 8px 8px;white-space:pre;font-variant-numeric:tabular-nums}
-.gcode .g{color:var(--c-g);font-weight:600} .gcode .m{color:var(--c-m);font-weight:500} .gcode .t{color:var(--c-t);font-weight:600} .gcode .ad{color:var(--c-ad,inherit)} .gcode .c{color:var(--c-cmt)} .gcode .n{color:var(--c-n)} .gcode .o{color:var(--c-t)}
+.gcode .g{color:var(--c-g);font-weight:600} .gcode .m{color:var(--c-m)} .gcode .t{color:var(--c-t);font-weight:700} .gcode .ad{color:var(--c-ad,inherit)} .gcode .nv{color:var(--c-val,inherit)} .gcode .c{color:var(--c-cmt)} .gcode .n{color:var(--c-n)} .gcode .o{color:var(--c-t)}
 @media (max-width:1180px){.out-col{position:relative}}
 .wwrap{position:relative;height:0;z-index:6}
 .warns{display:none;flex-direction:column;gap:6px;padding:10px;position:absolute;left:8px;right:8px;top:4px;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
@@ -455,7 +455,7 @@ tr.rsel td{background:var(--accent-soft)}
   --r:18px; --r-sm:10px;
   --bg:#f3f1ee; --panel:rgba(255,255,255,.80); --panel-solid:#ffffff; --panel2:rgba(28,32,48,.045); --line:rgba(20,30,50,.11); --fg:#1b1d22; --mute:#646a78;
   --accent:#5b5bd6; --accent-ink:#fff; --accent-soft:rgba(91,91,214,.12); --blue:#3159d1; --ok:#1f8a3d; --warn:#a35a00; --bad:#d70015; --warn-bg:#fff4e0; --bad-bg:#ffeceb;
-  --code-bg:transparent; --code-fg:#1b1d22; --c-g:#4f46e5; --c-m:#c026d3; --c-t:#0f766e; --c-cmt:#8b90a0; --c-n:#b0b4c0; --c-ad:#7c8396; --c-num:#1f7a35; --code-hl:rgba(91,91,214,.12); --code-hv:rgba(0,0,0,.03);
+  --code-bg:transparent; --code-fg:#1b1d22; --c-g:#6366f1; --c-m:#e11d48; --c-t:#d97706; --c-cmt:#a1a1aa; --c-n:#b0b4c0; --c-ad:#6b7280; --c-val:#0f766e; --c-num:#1f7a35; --code-hl:rgba(91,91,214,.12); --code-hv:rgba(0,0,0,.03);
   --stock:#d3d6de; --sim-bg:#f6f7f9; --sim-grid:#e5e7ed; --sim-chuck:#8e94a3; --tool:#f2b705; --glow:#ff6a00; --glow-soft:rgba(255,106,0,.18);
   --tc1:#3a7bfd; --tc2:#ff6a00; --tc3:#0f9d8a; --tc4:#c4245b; --tc5:#8a4bd6; --tc6:#4a7a00;
   --m1:#9aa3b2; --m2:#ffffff; --m3:#c4cad6; --m4:#6f7888; --m-face:#e8ebf1;
@@ -465,7 +465,7 @@ tr.rsel td{background:var(--accent-soft)}
 }
 @media (prefers-color-scheme: dark){:root:root:not([data-theme="light"]){ --bg:#0b0c11; --panel:rgba(26,28,38,.78); --panel-solid:#1a1c25; --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.09); --fg:#eef0f6; --mute:#9aa1b2;
   --accent:#7d7cf7; --accent-ink:#fff; --accent-soft:rgba(125,124,247,.18); --blue:#8fb0ff; --ok:#30d158; --warn:#ffb340; --bad:#ff6961; --warn-bg:rgba(255,179,64,.12); --bad-bg:rgba(255,105,97,.13);
-  --code-bg:transparent; --code-fg:#dfe4ee; --c-g:#a5b4fc; --c-m:#f0abfc; --c-t:#5eead4; --c-cmt:#7f8899; --c-n:#555c6c; --c-ad:#8d94a8; --c-num:#c5f0c8; --code-hl:rgba(125,124,247,.2); --code-hv:rgba(255,255,255,.04);
+  --code-bg:transparent; --code-fg:#dfe4ee; --c-g:#818cf8; --c-m:#fb7185; --c-t:#fbbf24; --c-cmt:#71717a; --c-n:#555c6c; --c-ad:#9ca3af; --c-val:#5eead4; --c-num:#c5f0c8; --code-hl:rgba(125,124,247,.2); --code-hv:rgba(255,255,255,.04);
   --stock:#3a3f4c; --sim-bg:#0b0e13; --sim-grid:#1a1f29; --sim-chuck:#5b6273; --glow:#7cffb2; --glow-soft:rgba(124,255,178,.22);
   --tc1:#5ac8fa; --tc2:#ff9f0a; --tc3:#4fd6c0; --tc4:#ff6b9a; --tc5:#b9a3ff; --tc6:#a5d65a;
   --m1:#3a3f4c; --m2:#cfd6e4; --m3:#596173; --m4:#1d2029; --m-face:#8e96a8;
@@ -473,7 +473,7 @@ tr.rsel td{background:var(--accent-soft)}
   --app-bg:radial-gradient(900px 640px at 12% -4%,#2a1d3e 0,transparent 60%),radial-gradient(1000px 760px at 96% 104%,#0f2a44 0,transparent 60%),#0b0c11; color-scheme:dark; }}
 :root:root[data-theme="dark"]{ --bg:#0b0c11; --panel:rgba(26,28,38,.78); --panel-solid:#1a1c25; --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.09); --fg:#eef0f6; --mute:#9aa1b2;
   --accent:#7d7cf7; --accent-ink:#fff; --accent-soft:rgba(125,124,247,.18); --blue:#8fb0ff; --ok:#30d158; --warn:#ffb340; --bad:#ff6961; --warn-bg:rgba(255,179,64,.12); --bad-bg:rgba(255,105,97,.13);
-  --code-bg:transparent; --code-fg:#dfe4ee; --c-g:#a5b4fc; --c-m:#f0abfc; --c-t:#5eead4; --c-cmt:#7f8899; --c-n:#555c6c; --c-ad:#8d94a8; --c-num:#c5f0c8; --code-hl:rgba(125,124,247,.2); --code-hv:rgba(255,255,255,.04);
+  --code-bg:transparent; --code-fg:#dfe4ee; --c-g:#818cf8; --c-m:#fb7185; --c-t:#fbbf24; --c-cmt:#71717a; --c-n:#555c6c; --c-ad:#9ca3af; --c-val:#5eead4; --c-num:#c5f0c8; --code-hl:rgba(125,124,247,.2); --code-hv:rgba(255,255,255,.04);
   --stock:#3a3f4c; --sim-bg:#0b0e13; --sim-grid:#1a1f29; --sim-chuck:#5b6273; --glow:#7cffb2; --glow-soft:rgba(124,255,178,.22);
   --tc1:#5ac8fa; --tc2:#ff9f0a; --tc3:#4fd6c0; --tc4:#ff6b9a; --tc5:#b9a3ff; --tc6:#a5d65a;
   --m1:#3a3f4c; --m2:#cfd6e4; --m3:#596173; --m4:#1d2029; --m-face:#8e96a8;
@@ -3397,7 +3397,7 @@ function hl(line){
   if(/^\s*;/.test(line)) return `<span class="c">${esc(line)}</span>`;
   let m=line.match(/^(N\d+ )?(.*?)( \(.*\)| ;.*)?$/); if(!m) return esc(line);
   const [,nn,body,cmt]=m; if(/^\(.*\)$/.test(body)) return `<span class="c">${esc(line)}</span>`;
-  const b=esc(body).replace(/\b(G\d+(?:\.\d)?)/g,'<span class="g">$1</span>').replace(/\b(M\d+)/g,'<span class="m">$1</span>').replace(/^(T\d{3,4}|T\d+ D\d+)/,'<span class="t">$1</span>').replace(/^(O\d+)/,'<span class="o">$1</span>').replace(/(^|[\s>])([XZUWYCFSRIKPQHEABDL])(?=[-+.\d])/g,'$1<span class="ad">$2</span>');
+  const b=esc(body).replace(/\b(G\d+(?:\.\d)?)/g,'<span class="g">$1</span>').replace(/\b(M\d+)/g,'<span class="m">$1</span>').replace(/^(T\d{3,4}|T\d+ D\d+)/,'<span class="t">$1</span>').replace(/^(O\d+)/,'<span class="o">$1</span>').replace(/(^|[\s>])([XZUVWYCFSRIJKPQHEABDL])([-+]?[\d.]+)/g,'$1<span class="ad">$2</span><span class="nv">$3</span>');
   return (nn?`<span class="n">${nn}</span>`:'')+b+(cmt?`<span class="c">${esc(cmt)}</span>`:'');
 }
 let LAST='', LASTW=[];
