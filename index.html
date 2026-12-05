@@ -691,8 +691,7 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 /* pasek operacji pod suwakiem: kolor = rodzaj operacji, paski = zgrubnie, gładki = na gotowo */
 .opbar{position:relative;height:26px;margin-top:8px;border-radius:8px;background:var(--panel2)}
 .opbar .op{position:absolute;top:0;bottom:0;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;font:700 11.5px var(--f-body);padding:0;border:0;min-width:3px}
-.opbar .op span{padding:0 4px;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.opbar .op.dk span{color:#1b1d22;text-shadow:none}
+.opbar .op span{padding:0 4px;white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.5)}
 .opbar .op.cur{box-shadow:0 0 0 2px var(--panel-solid),0 0 0 4px var(--fg);z-index:2}
 .opbar .op:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .opbar .now{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--fg);z-index:3;pointer-events:none}
@@ -6182,7 +6181,7 @@ function opCatOf(t){ if(['g71','g73','cont','trn','g90','backch'].includes(t)) r
   if(['grv','g75'].includes(t)) return 'part'; if(['cut','part','xfer'].includes(t)) return 'cut'; if(['key','faceslot','flat','pocket'].includes(t)) return 'mill'; return 'aux'; }
 /* zgrubnie = jaśniejszy odcień tego samego koloru + paski, na gotowo = ciemniejszy, gładki */
 function ocMix(a,b,t){ const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)), A=h(a), B=h(b); return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
-function ocShade(k,r){ const o=OCAT[k]||OCAT.aux, g=o.g||o.c; return r?{c:ocMix(o.c,'#ffffff',0.42),g:ocMix(g,'#ffffff',0.42)}:{c:o.c,g}; }
+function ocShade(k,r){ const o=OCAT[k]||OCAT.aux, g=o.g||o.c; return r?{c:ocMix(o.c,'#ffffff',0.3),g:ocMix(g,'#ffffff',0.3)}:{c:o.c,g}; }
 function ocFill(k,r){ const q=ocShade(k,r), base=`linear-gradient(90deg,${q.c},${q.g})`; return (r?'repeating-linear-gradient(135deg,rgba(0,0,0,0) 0 6px,rgba(0,0,0,.11) 6px 10px),':'')+base; }
 function ocDark(k,r){ const q=ocShade(k,r), h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255), l=c=>{ const [R,G,B]=h(c).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4); return 0.2126*R+0.7152*G+0.0722*B; }; return (l(q.c)+l(q.g))/2>0.42; }
 /* rodzaj i etap operacji (zgrubnie 'r', na gotowo 'f', oba 'rf') */
