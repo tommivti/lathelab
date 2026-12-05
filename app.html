@@ -4935,10 +4935,10 @@ function toolLook(op,p,f){ const t=op.type, id=p.side==='ID';
   if(t==='g76'||t==='g92') return {t:'thread',P:p.P,id};
   if(t==='g74') return {t:'drill',d:p.dd||8};
   if(t==='spot') return {t:'spot',d:p.ds||10,ang:num(p.ang)||90};
-  if(t==='ream') return {t:'ream',d:p.dr||10}; if(t==='tapz') return {t:'ztap',d:p.Dt||8};
+  if(t==='ream') return {t:'ream',d:p.dr||10}; if(t==='tapz') return {t:'ztap',d:p.Dt||8,P:num(p.P)};
   if(t==='center'){ const row=CENT.find(r=>Math.abs(r[0]-num(p.d1))<1e-6)||CENT[3]; return {t:'center',d1:row[0],d2:row[1],l:p.lp>0?p.lp:1.2*row[0]}; }
-  if(t==='g83') return {t:'adrill',d:p.dd||6}; if(t==='g84') return {t:'atap',d:p.Dt||6};
-  if(t==='g87') return {t:'rdrill',d:p.dd||6}; if(t==='g88') return {t:'rtap',d:p.Dt||6};
+  if(t==='g83') return {t:'adrill',d:p.dd||6}; if(t==='g84') return {t:'atap',d:p.Dt||6,P:num(p.P)};
+  if(t==='g87') return {t:'rdrill',d:p.dd||6}; if(t==='g88') return {t:'rtap',d:p.Dt||6,P:num(p.P)};
   if(t==='faceslot'||t==='pocket') return {t:'amill',d:p.Dt||4,rc:num(p.rcm)}; if(t==='key'||t==='flat') return {t:'rmill',d:p.Dt||8,rc:num(p.rcm)};
   return null; }
 /* kształt ostrza narzędzia (bez oprawki) we współrzędnych (dz, dr) od punktu programowanego – ten sam co w widoku 2D.
@@ -4966,51 +4966,54 @@ function toolParts(k){ const tv=k.tv||(k.k==='drill'?{t:'drill',d:2*(k.dr||3)}:k
     P.push([zr,sg*12],[zl,sg*12]); out.push({t:'plate',pts:P,th:Math.max(2.5,w*0.9),mid:true}); return out; }
   if(tv.t==='thread'){ const h=Math.max(2,tv.P*2.2), b=h*Math.tan(Math.PI/6); out.push({t:'plate',pts:[[0,0],[b*1.6,sg*h*1.8],[-b*1.6,sg*h*1.8]],th:3.5}); return out; }
   if(tv.t==='spot'||tv.t==='center'){ const tg=Math.tan((tv.t==='spot'?tv.ang:60)*Math.PI/360), Rr=(tv.t==='spot'?tv.d:tv.d2)/2, r1=tv.t==='center'?tv.d1/2:0, l=tv.t==='center'?tv.l:0, zc=l+(Rr-r1)/tg, Lb=Math.max(30,Rr*5);
-    out.push({t:'rev',ax:'z',pts:r1>0?[[0,0.001],[0,r1],[l,r1],[zc,Rr],[Lb,Rr],[Lb,0.001]]:[[0,0.001],[zc,Rr],[Lb,Rr],[Lb,0.001]],hss:false}); return out; }
+    const fl=tv.t==='spot'?{n:2,w:0.4,dep:0.3,lead:Math.PI*2*Rr/Math.tan(20*Math.PI/180),len:zc+Rr*3}:null;
+    out.push({t:'rev',ax:'z',pts:r1>0?[[0,0.001],[0,r1],[l,r1],[zc,Rr],[Lb,Rr],[Lb,0.001]]:[[0,0.001],[zc,Rr],[Lb,Rr],[Lb,0.001]],fl}); return out; }
   const axial=['drill','adrill','atap','amill','ream','ztap'].includes(tv.t), d=tv.d||6, Rr=d/2, cone=['drill','adrill','rdrill'].includes(tv.t)?Rr/Math.tan(59*Math.PI/180):(String(tv.t).endsWith('tap')?Rr*0.4:tv.t==='ream'?Rr*0.15:0), Lb=Math.max(40,d*6);
   const rc=cone===0?Math.min(Math.max(0,tv.rc||0),Rr*0.95):0, prof=[[0,0.001]];
   if(rc>0){ for(let j=0;j<=6;j++){ const a=Math.PI-j*Math.PI/12; prof.push([rc+rc*Math.cos(a),Rr-rc+rc*Math.sin(a)]); } } else prof.push([cone,Rr]);
   prof.push([Lb,Rr],[Lb,0.001]);
-  out.push({t:'rev',ax:axial?'z':'r',pts:prof,hss:false}); return out; }
-function drawTool(c,v,pos,k){ const tv=k.tv||(k.k==='drill'?{t:'drill',d:2*(k.dr||3)}:k.k==='ID'?{t:'ins',sh:'C',L:9,id:true}:{t:'ins',sh:'C',L:12});
-  const z0=pos.z, r0=pos.r, sg=tv.id?-1:1, u=v.dpr;
-  const P=pts=>{ c.beginPath(); pts.forEach(([z,r],i)=>{ const x=v.px(z0+z), y=v.py(r0+r); i?c.lineTo(x,y):c.moveTo(x,y); }); c.closePath(); };
-  const fillP=(pts,col,al)=>{ P(pts); c.globalAlpha=al||1; c.fillStyle=col; c.fill(); c.globalAlpha=1; c.stroke(); };
-  const steel=tok('--sim-chuck'), ins=tok('--tool'), hss='#b9c3cf';
+  const tt=String(tv.t), rad=Math.PI/180; let fl=null; // rowki wiórowe części roboczej (śrubowe: wiertła, frezy; proste: gwintowniki, rozwiertaki)
+  if(/drill$/.test(tt)) fl={n:2,w:0.42,dep:0.36,lead:Math.PI*d/Math.tan(30*rad),len:Math.max(cone+d*2,Lb-Math.max(12,d*1.5))};
+  else if(/mill$/.test(tt)) fl={n:d<5?2:d<=16?3:4,w:0.32,dep:0.22,lead:Math.PI*d/Math.tan(40*rad),len:Math.min(Lb-10,Math.max(d*2.5,8))};
+  else if(/tap$/.test(tt)) fl={n:3,w:0.24,dep:0.3,lead:0,len:Math.min(Lb-10,Math.max(d*2.2,8)),thr:{P:tv.P>0?tv.P:Math.max(0.35,d*0.15)}};
+  else if(tt==='ream') fl={n:6,w:0.2,dep:0.12,lead:0,len:Math.min(Lb-10,Math.max(d*3,8))};
+  out.push({t:'rev',ax:axial?'z':'r',pts:prof,fl,live:/^(a|r)(drill|tap|mill)$/.test(tt)}); return out; }
+/* siatka narzędzia obrotowego (lokalnie: a – wzdłuż osi od ostrza, (c, s) – przekrój): gładkie normalne, rowki śrubowe, zwoje gwintownika */
+const TRM=new Map();
+function toolRevMesh(pt){ const key=JSON.stringify(pt); let M=TRM.get(key); if(M) return M; if(TRM.size>40) TRM.clear();
+  const P=pt.pts, fl=pt.fl, Rm=Math.max(...P.map(q=>q[1])), N=fl?48:28; let aC=0; for(const q of P){ if(q[1]>=Rm-1e-6){ aC=q[0]; break; } }
+  const rho=(a,r,th)=>{ let g=0; if(fl&&a<=fl.len){ const tw=fl.lead?2*Math.PI*a/fl.lead:0; let f=((th-tw)*fl.n/(2*Math.PI))%1; if(f<0) f+=1; if(f<fl.w) g=fl.dep*Math.sin(Math.PI*f/fl.w); g*=Math.max(0,Math.min(1,(fl.len-a)/(Rm*0.9))); }
+    let v=r*(1-g); if(fl&&fl.thr&&a>aC+0.1&&a<fl.len-Rm*0.4){ const f=(a/fl.thr.P)%1; v-=0.33*fl.thr.P*(1-Math.abs(2*f-1)); } return Math.max(0.0005,v); };
+  const pos=(a,r,th)=>{ const v=rho(a,r,th); return [a,v*Math.cos(th),v*Math.sin(th)]; };
+  const rings=[], e=Math.max(1e-4,Rm*1e-3), de=1e-3;
+  for(let k=1;k<P.length;k++){ const [a0,r0]=P[k-1],[a1,r1]=P[k], L=Math.hypot(a1-a0,r1-r0); if(L<1e-9) continue; const ta=(a1-a0)/L, tr=(r1-r0)/L;
+    const inF=fl&&Math.min(a0,a1)<fl.len, hs=inF?Math.max(0.08,Math.min(Rm*0.22,fl.thr?fl.thr.P/5:1e9)):Rm*3, m=Math.max(1,Math.min(400,Math.ceil(L/hs)));
+    for(let j=0;j<=m;j++){ const t=j/m, a=a0+(a1-a0)*t, r=r0+(r1-r0)*t, p=new Float32Array(N*3), n=new Float32Array(N*3), kk=new Float32Array(N);
+      const tw0=fl&&fl.lead?2*Math.PI*a/fl.lead:0; // kolumny siatki wzdłuż linii śrubowej (bez skośnych ścianek)
+      for(let i=0;i<N;i++){ const th=i*2*Math.PI/N+tw0, q=pos(a,r,th), u1=pos(a+ta*e,r+tr*e,th), u0=pos(a-ta*e,r-tr*e,th), t1=pos(a,r,th+de), t0=pos(a,r,th-de);
+        const dU=[u1[0]-u0[0],u1[1]-u0[1],u1[2]-u0[2]], dT=[t1[0]-t0[0],t1[1]-t0[1],t1[2]-t0[2]]; let nn=[dU[1]*dT[2]-dU[2]*dT[1],dU[2]*dT[0]-dU[0]*dT[2],dU[0]*dT[1]-dU[1]*dT[0]];
+        const n0=[-tr,ta*Math.cos(th),ta*Math.sin(th)], nl=Math.hypot(...nn); if(nl<1e-12) nn=n0; else { nn=nn.map(x=>x/nl); if(nn[0]*n0[0]+nn[1]*n0[1]+nn[2]*n0[2]<0) nn=nn.map(x=>-x); }
+        p.set(q,i*3); n.set(nn,i*3); kk[i]=r>1e-3?Math.hypot(q[1],q[2])/r:1; }
+      rings.push({p,n,k:kk}); }
+    rings.push(null); } // przerwa między odcinkami profilu = ostra krawędź
+  M={rings,N}; TRM.set(key,M); return M; }
+function drawTool(c,v,pos,k){ let parts=[]; try{ parts=toolParts(k); }catch(e){} // ten sam kształt co w 3D: sama płytka / ostrze, bez oprawki
+  const z0=pos.z, r0=pos.r, u=v.dpr, ins=tok('--tool');
   c.save(); c.strokeStyle=tok('--fg'); c.lineWidth=u; c.lineJoin='round';
-  if(tv.t==='ins'){ // płytka wymienna w oprawce
-    const L=tv.real?tv.L:tv.L*(tv.sh==='R'?0.9:0.75);
-    if(tv.sh==='R'){ const R=L/2, cy=sg*R;
-      if(tv.id) fillP([[0,cy],[L*3,cy-R*0.7],[L*3+60,cy-R*0.7],[L*3+60,cy+R*0.7],[0,cy+R*0.7]],steel,0.9); else fillP([[-R*0.8,cy],[R*0.8,cy],[R*0.9,cy+40],[-R*0.9,cy+40]],steel,0.9);
-      c.beginPath(); c.arc(v.px(z0),v.py(r0+cy),R*v.sc,0,Math.PI*2); c.fillStyle=ins; c.fill(); c.stroke(); c.restore(); return; }
-    const ip=insPoly(tv,sg), cz=ip.pts.reduce((s2,q)=>s2+q[0],0)/ip.pts.length, cr=ip.pts.reduce((s2,q)=>s2+q[1],0)/ip.pts.length;
-    if(tv.id){ const bh=Math.max(4,Math.min(16,L*0.9)); fillP([[cz-L*0.3,cr-bh/2],[cz+90,cr-bh/2],[cz+90,cr+bh/2],[cz-L*0.3,cr+bh/2]],steel,0.9); }
-    else fillP([[cz-L*0.55,cr],[cz+L*0.55,cr],[cz+L*0.55,cr+45],[cz-L*0.55,cr+45]],steel,0.9);
-    fillP(ip.pts,ins); c.restore(); return; }
-  if(tv.t==='mini'){ const d=tv.d; fillP([[0,0],[1.2,sg*d*0.5],[d*8,sg*d*0.5],[d*8,-sg*d*0.5],[1,-sg*d*0.3]],ins); c.restore(); return; }
-  if(tv.t==='blade'){ const w=tv.w, zl=tv.ref==='L'?0:-w, zr=zl+w; // ostrze noża do rowków / przecinaka
-    fillP([[zl-1,sg*24],[zr+1,sg*24],[zr+5,sg*52],[zl-1,sg*52]],steel,0.9); // oprawka
-    fillP([[zl,sg*4],[zr,sg*4],[zr,sg*26],[zl,sg*26]],'#9aa6b3'); // listwa / ostrze
-    { const rc=Math.min(tv.rc||0,w/2), P=[]; if(rc>0){ for(let j=0;j<=8;j++){ const a=Math.PI+j*Math.PI/16; P.push([zl+rc+rc*Math.cos(a),sg*(rc+rc*Math.sin(a))]); } for(let j=0;j<=8;j++){ const a=1.5*Math.PI+j*Math.PI/16; P.push([zr-rc+rc*Math.cos(a),sg*(rc+rc*Math.sin(a))]); } } else { P.push([zl,0],[zr,0]); }
-      P.push([zr,sg*4.5],[zl,sg*4.5]); fillP(P,ins); } c.restore(); return; } // płytka (naroża z promieniem)
-  if(tv.t==='thread'){ const h=Math.max(2,tv.P*2.2), b=h*Math.tan(Math.PI/6);
-    if(tv.id) fillP([[b,-h*0.6],[80,-h*0.6],[80,h*0.6-0],[b,h*0.2]],steel,0.9); else fillP([[-b*1.3,h],[b*1.3,h],[b*1.3,h+40],[-b*1.3,h+40]],steel,0.9);
-    fillP([[0,0],[-b,sg*h],[b,sg*h]],ins); c.restore(); return; }
-  if(tv.t==='spot'||tv.t==='center'){ const tg=Math.tan((tv.t==='spot'?tv.ang:60)*Math.PI/360), R=(tv.t==='spot'?tv.d:tv.d2)/2, r1=tv.t==='center'?tv.d1/2:0, l=tv.t==='center'?tv.l:0, zc=l+(R-r1)/tg, Lb=Math.max(30,R*5);
-    const pts=r1>0?[[0,r1],[l,r1],[zc,R],[Lb,R],[Lb,-R],[zc,-R],[l,-r1],[0,-r1]]:[[0,0],[zc,R],[Lb,R],[Lb,-R],[zc,-R]];
-    fillP(pts,tok('--tool')); fillP([[Lb,R*1.3],[Lb+35,R*1.3],[Lb+35,-R*1.3],[Lb,-R*1.3]],tok('--sim-chuck'),0.9); c.restore(); return; }
-  const axial=['drill','adrill','atap','amill','ream','ztap'].includes(tv.t), d=tv.d, R=d/2, cone=['drill','adrill','rdrill'].includes(tv.t)?R/Math.tan(59*Math.PI/180):(tv.t.endsWith('tap')?R*0.4:tv.t==='ream'?R*0.15:0);
-  const col=ins, Lb=Math.max(40,d*6);
-  const rcm=cone===0?Math.min(Math.max(0,tv.rc||0),R*0.95):0;
-  if(rcm>0){ const half=[]; for(let j=0;j<=6;j++){ const a=Math.PI-j*Math.PI/12; half.push([rcm+rcm*Math.cos(a),R-rcm+rcm*Math.sin(a)]); } half.push([Lb,R]);
-    const full=[...half,...half.slice().reverse().map(([z,r])=>[z,-r])]; fillP(axial?full:full.map(([z,r])=>[r,z]),col);
-    if(axial) fillP([[Lb,R*1.25],[Lb+40,R*1.25],[Lb+40,-R*1.25],[Lb,-R*1.25]],steel,0.9); else fillP([[R*1.25,Lb],[R*1.25,Lb+40],[-R*1.25,Lb+40],[-R*1.25,Lb]],steel,0.9); }
-  else if(axial){ fillP([[0,0],[cone,R],[Lb,R],[Lb,-R],[cone,-R]],col); fillP([[Lb,R*1.25],[Lb+40,R*1.25],[Lb+40,-R*1.25],[Lb,-R*1.25]],steel,0.9); }
-  else { fillP([[0,0],[R,cone],[R,Lb],[-R,Lb],[-R,cone]],col); fillP([[R*1.25,Lb],[R*1.25,Lb+40],[-R*1.25,Lb+40],[-R*1.25,Lb]],steel,0.9); }
-  // rowki wiórowe / zwoje
-  c.globalAlpha=0.45; c.beginPath(); const st=Math.max(R*0.9,0.8);
-  for(let q=cone+st;q<Lb-1;q+=st){ if(axial){ c.moveTo(v.px(z0+q),v.py(r0+R)); c.lineTo(v.px(z0+q+st*0.7),v.py(r0-R)); } else { c.moveTo(v.px(z0+R),v.py(r0+q)); c.lineTo(v.px(z0-R),v.py(r0+q+st*0.7)); } }
-  c.stroke(); c.restore(); }
+  const path=pts=>{ c.beginPath(); pts.forEach(([z,r],i)=>{ const x=v.px(z0+z), y=v.py(r0+r); i?c.lineTo(x,y):c.moveTo(x,y); }); c.closePath(); };
+  parts.forEach(pt=>{ if(pt.t==='plate'){ path(pt.pts); c.fillStyle=ins; c.fill(); c.stroke(); return; }
+    const ax=pt.ax, M2=(a,r)=>ax==='z'?[a,r]:[r,a], out=[...pt.pts.map(([a,r])=>M2(a,r)),...pt.pts.slice().reverse().map(([a,r])=>M2(a,-r))];
+    path(out); c.fillStyle=ins; c.fill();
+    if(pt.fl){ const fl=pt.fl, Rm=Math.max(...pt.pts.map(q=>q[1])); let aC=0; for(const q of pt.pts){ if(q[1]>=Rm-1e-6){ aC=q[0]; break; } }
+      c.save(); path(out); c.clip(); c.globalAlpha=0.4; c.beginPath();
+      const line=(a1,r1,a2,r2)=>{ const p1=M2(a1,r1), p2=M2(a2,r2); c.moveTo(v.px(z0+p1[0]),v.py(r0+p1[1])); c.lineTo(v.px(z0+p2[0]),v.py(r0+p2[1])); };
+      path([M2(0,-Rm-1),M2(fl.len,-Rm-1),M2(fl.len,Rm+1),M2(0,Rm+1)]); c.clip(); c.beginPath();
+      if(fl.lead){ const st=fl.lead/fl.n, h=fl.lead/2; for(let a0=-h;a0<fl.len;a0+=st){ for(let q=0;q<=16;q++){ const a=a0+h*q/16, p=M2(a,Rm*Math.cos(Math.PI*q/16)); const x=v.px(z0+p[0]), y=v.py(r0+p[1]); q?c.lineTo(x,y):c.moveTo(x,y); } } } // krawędzie rowków śrubowych: rzut linii śrubowej
+      else { for(let q=0;q<2;q++){ const rr=(q?-1:1)*Rm*0.35; line(aC,rr,fl.len,rr); } }
+      if(fl.thr){ for(let a=aC;a<fl.len-Rm*0.4;a+=fl.thr.P) line(a,Rm,a+fl.thr.P*0.5,-Rm); }
+      c.stroke(); c.restore(); }
+    path(out); c.stroke(); });
+  c.restore(); }
 
 function simDefaults(){ // materiał do symulacji: z ustawień i operacji
   const g94=OPS.find(o=>o.type==='g94'), id=OPS.find(o=>['g71','g90','trn','grv','cont','g75'].includes(o.type)&&o.p.side==='ID');
@@ -5392,7 +5395,7 @@ let _hvA=0; function heroAnim(to){ const fr={...HV}; let da=((to.az??fr.az)-fr.a
 (()=>{ let cd=null; // przeciąganie kostki – obrót; kliknięcie ściany – widok
   document.addEventListener('pointerdown',e=>{ const c=e.target.closest&&e.target.closest('#heroStage .hcube'); if(!c) return; e.preventDefault(); try{ c.setPointerCapture(e.pointerId); }catch(_){} cd={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,face:e.target.closest('.cf')?.dataset.face}; });
   document.addEventListener('pointermove',e=>{ if(!cd||e.pointerId!==cd.id) return; const dx=e.clientX-cd.x, dy=e.clientY-cd.y; cd.x=e.clientX; cd.y=e.clientY; cd.m+=Math.abs(dx)+Math.abs(dy); if(cd.m<3) return;
-    HV.az=((HV.az-dx*0.6+540)%360)-180; HV.el=Math.max(-89,Math.min(89,HV.el+dy*0.5)); try{ heroView(true); }catch(err){ console.error(err); } });
+    HV.az=((HV.az+dx*0.6+540)%360)-180; HV.el=Math.max(-89,Math.min(89,HV.el+dy*0.5)); try{ heroView(true); }catch(err){ console.error(err); } });
   const end=e=>{ if(!cd||e.pointerId!==cd.id) return; const f=cd.m<3&&cd.face!=null?CUBEF[+cd.face]:null; cd=null; if(f) heroAnim(f.v); };
   document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end); })();
 /* obsługa widoku: przeciąganie – obrót, kółko / dwa palce – przybliżenie, prawy przycisk / Shift / dwa palce – przesunięcie */
@@ -5411,7 +5414,7 @@ let _hvA=0; function heroAnim(to){ const fr={...HV}; let da=((to.az??fr.az)-fr.a
       HV.ox+=mx-pinch.mx; HV.oy+=my-pinch.my; const r=$('#heroStage .hview').getBoundingClientRect(); if(pinch.d>4) zoomAt(d/pinch.d,mx-r.left,my-r.top); pinch={d,mx,my}; redraw(); return; }
     if(!last) return; const dx=e.clientX-last.x, dy=e.clientY-last.y; last={x:e.clientX,y:e.clientY}; if(Math.abs(dx)+Math.abs(dy)>0) moved=true;
     if(mode==='pan'){ HV.ox+=dx; HV.oy+=dy; }
-    else { HV.az=((HV.az-dx*0.45+540)%360)-180; if(p.t!=='touch') HV.el=Math.max(-85,Math.min(85,HV.el+dy*0.35)); }
+    else { HV.az=((HV.az+dx*0.45+540)%360)-180; if(p.t!=='touch') HV.el=Math.max(-85,Math.min(85,HV.el+dy*0.35)); }
     redraw(); });
   const up=e=>{ if(!PT.has(e.pointerId)) return; PT.delete(e.pointerId); if(PT.size<2) pinch=null; if(PT.size===1){ const q=[...PT.values()][0]; last={x:q.x,y:q.y}; mode='rot'; } if(!PT.size){ mode=null; last=null; const vw=$('#heroStage .hview'); if(vw) vw.classList.remove('drag'); } };
   document.addEventListener('pointerup',up); document.addEventListener('pointercancel',up);
@@ -5975,7 +5978,10 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
   const rotN=(x,y,z)=>{ const X1=z*ca+x*sa, Z1=-z*sa+x*ca; return [X1,y*ce-Z1*se,y*se+Z1*ce]; };
   const N=72, polys=[], Lv=[-0.35,0.55,0.75], ln=Math.hypot(...Lv), L=Lv.map(v=>v/ln);
   // wrzeciono: detal i szczęki obracają się podczas symulacji (gdy wrzeciono pracuje)
-  const cs0=SIMV.segs[Math.min(SIMV.idx,SIMV.segs.length-1)]; if(SIMV.playing&&cs0&&cs0.S>0&&!cs0.cm) V3.ph=((V3.ph||0)+Math.min(0.15,(now-(V3.pt||now))/1000)*2*Math.PI*0.8)%(2*Math.PI); V3.pt=now;
+  const cs0=SIMV.segs[Math.min(SIMV.idx,SIMV.segs.length-1)], dtv=Math.min(0.15,(now-(V3.pt||now))/1000);
+  let liveNow=false; try{ liveNow=!!cs0&&/^(a|r)(drill|tap|mill)$/.test(String((toolKind(cs0.tool).tv||{}).t||'')); }catch(e){}
+  if(SIMV.playing&&cs0&&cs0.S>0&&!cs0.cm&&!liveNow) V3.ph=((V3.ph||0)+dtv*2*Math.PI*0.8)%(2*Math.PI); // wrzeciono obraca detal
+  if(SIMV.playing&&cs0&&cs0.S>0&&liveNow) V3.tph=((V3.tph||0)+dtv*2*Math.PI*1.6)%(2*Math.PI); V3.pt=now; // narzędzie napędzane: obraca się narzędzie, detal stoi
   if(cs0&&cs0.cm) V3.ph=((cs0.c||0)*Math.PI/180)%(2*Math.PI); /* oś C: detal obrócony do kąta C – frez zawsze u góry */
   const PHr=V3.ph||0, PH=G?0:PHr, cph=Math.cos(PH), sph=Math.sin(PH), R2=q=>[q[0]*cph-q[1]*sph,q[0]*sph+q[1]*cph,q[2]]; // WebGL: obrót wrzeciona w shaderze
   const shadeC=(n3,b)=>{ const d=Math.max(0,n3[0]*L[0]+n3[1]*L[1]+n3[2]*L[2]), k=0.38+0.62*d; return `rgb(${b.map(x=>Math.round(x*k)).join(',')})`; };
@@ -6027,6 +6033,13 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
         const n=pt.pts.length, ctr=[0,1,2].map(m=>(A.reduce((s2,q)=>s2+q[m],0)+B.reduce((s2,q)=>s2+q[m],0))/(2*n)); face.s=0.85;
         face(A,GOLD,ctr); face(B.slice().reverse(),GOLD.map(x=>x*0.8),ctr);
         for(let i=0;i<n;i++){ const j=(i+1)%n; face([A[i],A[j],B[j],B[i]],GOLD.map(x=>x*0.92),ctr); } }
+      else if(1){ const ax=pt.ax, TM=toolRevMesh(pt), N=TM.N, ph=pt.live?(V3.tph||0):0, cp=Math.cos(ph), sp=Math.sin(ph);
+        const mp=(A,i)=>{ const a=A[i*3], c1=A[i*3+1]*cp-A[i*3+2]*sp, s1=A[i*3+1]*sp+A[i*3+2]*cp; return ax==='z'?W3(a,c1,s1):W3(c1,a,s1); };
+        const mn=(A,i)=>{ const a=A[i*3], c1=A[i*3+1]*cp-A[i*3+2]*sp, s1=A[i*3+1]*sp+A[i*3+2]*cp, dz=ax==='z'?a:c1, dr=ax==='z'?c1:a; return [-s1,dr,sz*dz]; };
+        const R=TM.rings; for(let q=1;q<R.length;q++){ const A=R[q-1], B=R[q]; if(!A||!B) continue; const PA=[], PB=[], NA=[], NB=[];
+          for(let i=0;i<N;i++){ PA.push(mp(A.p,i)); PB.push(mp(B.p,i)); NA.push(mn(A.n,i)); NB.push(mn(B.n,i)); }
+          for(let i=0;i<N;i++){ const j=(i+1)%N, kv=(A.k[i]+A.k[j]+B.k[i]+B.k[j])/4, sh=0.74+0.26*Math.min(1,Math.max(0,(kv-0.6)/0.4)), vn=[NA[i],NA[j],NB[j],NB[i]];
+            const nf=[0,1,2].map(m=>vn.reduce((s2,x)=>s2+x[m],0)/4); emit([PA[i],PA[j],PB[j],PB[i]],nf,GOLD.map(x=>x*sh),{vn,s:0.7}); } } }
       else { const N=20, col=pt.hss?HSS:GOLD, ax=pt.ax; face.s=0.8;
         const ring=(z,r)=>Array.from({length:N},(_,i)=>{ const a=i*2*Math.PI/N, c1=Math.cos(a)*r, s1=Math.sin(a)*r; return ax==='z'?W3(z,c1,s1):W3(c1,z,s1); });
         const axP=z=>ax==='z'?W3(z,0,0):W3(0,z,0);
