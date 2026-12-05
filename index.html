@@ -3341,8 +3341,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.6.3', APP_DATE='2026-12-05';
+const APP_VER='1.6.4', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.6.4',d:'2026-12-05',it:['Symulator 2D: animacja biegnie dalej w trakcie przesuwania i przybliżania (wcześniej zatrzymywała się na czas gestu)']},
  {v:'1.6.3',d:'2026-12-05',it:['Symulator 2D: przesuwanie i przybliżanie w trakcie odtwarzania jest płynne (wcześniej każde poruszenie przeliczało całą symulację od początku)']},
  {v:'1.6.2',d:'2026-12-05',it:['Ruch szybki (G00) nigdy po skosie: dojazd do detalu najpierw w Z, potem w X (także powroty na punkt startu i kod rozpisany). Najkrótszą drogę X+Z razem można włączyć w Ustawieniach (Program) – program wtedy ostrzega o możliwej kolizji z konikiem lub przeciwwrzecionem']},
  {v:'1.6.1',d:'2026-12-05',it:['Komunikaty na dole ekranu (np. „Usunięto… Cofnij”) są czytelne w trybie ciemnym i jasnym']},
@@ -7159,7 +7160,9 @@ function simWarnList(){
     :`<div class="w ok">Brak kolizji i błędów do tej chwili symulacji. Czas cyklu ok. ${fmtT(SIMV.total)} (bez przyspieszeń osi).</div>`;
 }
 function simTick(ts){ SIMV.raf=0; if(!SIMV.playing) return; const dt=Math.min(0.1,(ts-SIMV.last)/1000); SIMV.last=ts;
-  if(SIMV.ia) SIMV.T=Math.min(SIMV.total,SIMV.T+dt*SIMV.speed); /* w trakcie gestu czas biegnie, rysowanie po geście (simSettle) */
+  if(SIMV.ia&&SIMV.rv){ /* w trakcie gestu: klatka liczona w układzie ostatniego pełnego widoku, potem przesunięta / przeskalowana do bieżącego (animacja biegnie dalej) */
+    const cz=SIMV.cz, cr=SIMV.cr; SIMV.cz=SIMV.rv.cz; SIMV.cr=SIMV.rv.cr; try{ simProgress(SIMV.T+dt*SIMV.speed); simDraw(); } finally { SIMV.cz=cz; SIMV.cr=cr; }
+    const cv=$('#simCv'), sn=SIMV.ia.sn; sn.getContext('2d').clearRect(0,0,sn.width,sn.height); sn.getContext('2d').drawImage(cv,0,0); simPreview(); }
   else { simProgress(SIMV.T+dt*SIMV.speed); simDraw(); }
   if(SIMV.T>=SIMV.total){ SIMV.playing=false; $('#simPlay').textContent='▶ Start'; return; } SIMV.raf=requestAnimationFrame(simTick); }
 function simPlay(on){ SIMV.playing=on??!SIMV.playing; $('#simPlay').textContent=SIMV.playing?'❚❚ Pauza':'▶ Start';
@@ -9942,8 +9945,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.6.3', APP_DATE='2026-12-05';
+const APP_VER='1.6.4', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.6.4',d:'2026-12-05',it:['2D simulator: the animation keeps running while you pan and zoom (previously it paused during the gesture)']},
  {v:'1.6.3',d:'2026-12-05',it:['2D simulator: panning and zooming during playback is smooth (before, every move recalculated the whole simulation from the start)']},
  {v:'1.6.2',d:'2026-12-05',it:['Rapid moves (G00) never go diagonally: the approach to the part goes first in Z, then in X (also returns to the start point and expanded code). The shortest X+Z path can be turned on in Settings (Program) – the program then warns about a possible collision with the tailstock or sub-spindle']},
  {v:'1.6.1',d:'2026-12-05',it:['Messages at the bottom of the screen (e.g. “Deleted… Undo”) are readable in dark and light mode']},
@@ -13760,7 +13764,9 @@ function simWarnList(){
     :`<div class="w ok">No collisions or errors up to this point of the simulation. Cycle time approx. ${fmtT(SIMV.total)} (without axis accelerations).</div>`;
 }
 function simTick(ts){ SIMV.raf=0; if(!SIMV.playing) return; const dt=Math.min(0.1,(ts-SIMV.last)/1000); SIMV.last=ts;
-  if(SIMV.ia) SIMV.T=Math.min(SIMV.total,SIMV.T+dt*SIMV.speed); /* w trakcie gestu czas biegnie, rysowanie po geście (simSettle) */
+  if(SIMV.ia&&SIMV.rv){ /* w trakcie gestu: klatka liczona w układzie ostatniego pełnego widoku, potem przesunięta / przeskalowana do bieżącego (animacja biegnie dalej) */
+    const cz=SIMV.cz, cr=SIMV.cr; SIMV.cz=SIMV.rv.cz; SIMV.cr=SIMV.rv.cr; try{ simProgress(SIMV.T+dt*SIMV.speed); simDraw(); } finally { SIMV.cz=cz; SIMV.cr=cr; }
+    const cv=$('#simCv'), sn=SIMV.ia.sn; sn.getContext('2d').clearRect(0,0,sn.width,sn.height); sn.getContext('2d').drawImage(cv,0,0); simPreview(); }
   else { simProgress(SIMV.T+dt*SIMV.speed); simDraw(); }
   if(SIMV.T>=SIMV.total){ SIMV.playing=false; $('#simPlay').textContent='▶ Start'; return; } SIMV.raf=requestAnimationFrame(simTick); }
 function simPlay(on){ SIMV.playing=on??!SIMV.playing; $('#simPlay').textContent=SIMV.playing?'❚❚ Pause':'▶ Start';
