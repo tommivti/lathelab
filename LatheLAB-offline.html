@@ -686,6 +686,9 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 #simPlay:hover{filter:brightness(1.06)}
 .simlist .cur{background:var(--glow-soft)!important;box-shadow:inset 3px 0 0 var(--glow);color:var(--fg)!important}
 .cvwrap{border-radius:16px;overflow:hidden}
+/* symulacja: bez rozmycia tła (backdrop-filter przeliczany przy każdej klatce animacji = przycięcia) */
+#v-sim .card{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--panel-solid)}
+.cvwrap #simRO{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(14,17,26,.74)!important}
 </style>
 
 <noscript><style>body>*:not(noscript){display:none!important}</style><div style="max-width:560px;margin:40px auto;padding:20px;font:16px/1.5 system-ui,sans-serif;color:#e8edf2;background:#1b2129;border:1px solid #3a4450;border-radius:10px">
@@ -729,7 +732,7 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
       <div class="card" id="editor"></div>
       <div class="card out-col">
         <div class="hd ghd"><h2>G-kod</h2><span class="stat" id="lineCount"></span>
-          <div class="seg" id="styleSeg" role="group" aria-label="Rodzaj kodu"><button type="button" data-style="fanuc" title="Kod z cyklami (G71, G76…) – krótki">Cykle</button><button type="button" data-style="iso" title="Kod rozpisany (G00/G01/G02/G03) – każdy ruch osobno">Rozpisany</button></div>
+          <div class="seg" id="styleSeg" role="group" aria-label="Rodzaj kodu"><button type="button" data-style="iso" title="Kod rozpisany (G00/G01/G02/G03) – każdy ruch osobno">Rozpisany</button><button type="button" data-style="fanuc" title="Kod z cyklami (G71, G76…) – krótki">Cykle</button></div>
           <div class="gact"><button class="btn sm wbtn" id="wBtn" aria-expanded="false" title="Ostrzeżenia – kliknij, żeby rozwinąć"></button><button class="btn pri sm" id="copyBtn" title="Kopiuj G-kod do schowka">Kopiuj</button><button class="btn sm ico" id="dlBtn" hidden title="Pobierz plik .NC" aria-label="Pobierz plik">⇩</button></div></div>
         <div class="wwrap"><div class="warns" id="warns" role="region" aria-label="Ostrzeżenia"></div></div>
         <div class="bd"><pre class="gcode" id="out"></pre></div>
@@ -1138,6 +1141,43 @@ const INSH={ // kształt płytki: [kąt płytki ε, kąt przystawienia κ ('N' =
   V93:[35,93,'V 35° w oprawce 93° (SVJBR / SVJCR)'], T91:[60,91,'T 60° w oprawce 91° (PTGNR)'], S45:[90,45,'S 90° w oprawce 45° (PSSNR)'],
   D62:[55,'N','D 55° w oprawce neutralnej 62,5° (SDNCN) – tnie w obie strony'], V72:[35,'N','V 35° w oprawce neutralnej 72,5° (SVVCN) – tnie w obie strony'], R00:[0,'N','R okrągła (RCMT) – w obie strony']};
 const INSH_OF={C:'C95',W:'W95',D:'D93',V:'V93',T:'T91',S:'S45',R:'R00'};
+/* płytki wymienne wg ISO 1832 – bez producentów (operator dobiera markę i gatunek do materiału).
+   typ: [kod, opis, grupa]; rozmiary: [wielkość+grubość, promienie naroża rε] wg 2 pierwszych liter (kształt + kąt przyłożenia) */
+const INSTY=[['CNMG','80° negatywna z łamaczem – uniwersalna, zgrubna i średnia','C – 80°'],['CNMA','80° negatywna bez łamacza – żeliwo','C – 80°'],['CNGA','80° do stali hartowanej (CBN / ceramika)','C – 80°'],
+  ['CCMT','80° pozytywna 7° – małe siły, wykańczanie, wytaczanie','C – 80°'],['CCGT','80° pozytywna szlifowana, ostra – aluminium','C – 80°'],
+  ['DNMG','55° negatywna z łamaczem – kopiowanie, profile','D – 55°'],['DNMA','55° negatywna bez łamacza – żeliwo','D – 55°'],['DNGA','55° do stali hartowanej (CBN / ceramika)','D – 55°'],
+  ['DCMT','55° pozytywna 7° – kopiowanie, wytaczanie','D – 55°'],['DCGT','55° pozytywna szlifowana – aluminium','D – 55°'],
+  ['VNMG','35° negatywna – profile, podcięcia','V – 35°'],['VNGA','35° do stali hartowanej (CBN / ceramika)','V – 35°'],['VBMT','35° pozytywna 5° – profile, wytaczanie','V – 35°'],
+  ['VCMT','35° pozytywna 7° – profile, wytaczanie','V – 35°'],['VCGT','35° pozytywna szlifowana – aluminium, profile','V – 35°'],
+  ['WNMG','80° trygonalna negatywna – 6 ostrzy, ekonomiczna','W – 80° trygonalna'],['WNMA','80° trygonalna bez łamacza – żeliwo','W – 80° trygonalna'],
+  ['TNMG','60° negatywna – toczenie i planowanie','T – 60°'],['TCMT','60° pozytywna 7°','T – 60°'],['TCGT','60° pozytywna szlifowana – aluminium','T – 60°'],
+  ['SNMG','90° negatywna – zgrubna, fazowanie (oprawka 45° / 75°)','S – 90°'],['SNMA','90° bez łamacza – żeliwo','S – 90°'],['SCMT','90° pozytywna 7°','S – 90°'],
+  ['RCMT','okrągła pozytywna – promienie, profile, mocna zgrubna','R – okrągła'],['RCMX','okrągła pozytywna, wzmocniona – zgrubna','R – okrągła']];
+const INSZ={CN:[['0904',[0.2,0.4,0.8]],['1204',[0.4,0.8,1.2,1.6]],['1606',[0.8,1.2,1.6]],['1906',[0.8,1.2,1.6,2.4]]],
+  CC:[['0602',[0.2,0.4]],['09T3',[0.2,0.4,0.8]],['1204',[0.4,0.8,1.2]]],
+  DN:[['1104',[0.2,0.4,0.8]],['1504',[0.4,0.8,1.2]],['1506',[0.4,0.8,1.2]]], DC:[['0702',[0.2,0.4]],['11T3',[0.2,0.4,0.8]]],
+  VN:[['1604',[0.2,0.4,0.8,1.2]]], VB:[['1103',[0.1,0.2,0.4]],['1604',[0.2,0.4,0.8]]], VC:[['1103',[0.1,0.2,0.4]],['1604',[0.2,0.4,0.8]]],
+  WN:[['0604',[0.2,0.4,0.8]],['0804',[0.4,0.8,1.2]]], TN:[['1604',[0.4,0.8,1.2]],['2204',[0.8,1.2,1.6]]], TC:[['0902',[0.2,0.4]],['1102',[0.2,0.4]],['16T3',[0.4,0.8]]],
+  SN:[['1204',[0.4,0.8,1.2]],['1506',[0.8,1.2,1.6]]], SC:[['09T3',[0.4,0.8]],['1204',[0.4,0.8]]],
+  RC:[['0803',[0]],['1003',[0]],['1204',[0]],['1606',[0]],['2006',[0]]]};
+const INSDEF={CN:'120408',CC:'09T304',DN:'150408',DC:'11T304',VN:'160404',VB:'160404',VC:'160404',WN:'080408',TN:'160408',TC:'16T304',SN:'120408',SC:'09T308',RC:'1003M0'};
+/* długość krawędzi skrawającej [mm] wg kształtu i wielkości (2 pierwsze cyfry); R: średnica */
+const INSL={C:{'06':6.4,'09':9.7,'12':12.9,'16':16.1,'19':19.3},D:{'07':7.75,'11':11.6,'15':15.5},V:{'11':11.1,'16':16.6},W:{'06':6.5,'08':8.7},T:{'09':9.6,'11':11,'16':16.5,'22':22},S:{'09':9.525,'12':12.7,'15':15.875},R:{'08':8,'10':10,'12':12,'16':16,'20':20}};
+const INSTH={'02':2.38,'03':3.18,'T3':3.97,'04':4.76,'06':6.35};
+const insCode=(sz,r)=>r>0?sz+String(Math.round(r*10)).padStart(2,'0'):sz+'M0';
+function insSizes(ty){ const L=INSZ[String(ty||'').slice(0,2)]||[], out=[]; L.forEach(([sz,rs])=>rs.forEach(r=>out.push(insCode(sz,r)))); return out; }
+/* wybrana płytka operacji: {ty, sh, sz, code, L (krawędź), th (grubość), rn} albo null (automatycznie) */
+function insOf(p){ if(!p||!p.ins||p.ins==='auto') return null; const ty=String(p.ins), key=ty.slice(0,2), all=insSizes(ty); if(!all.length) return null;
+  const sz=all.includes(p.insz)?p.insz:(all.includes(INSDEF[key])?INSDEF[key]:all[0]), sh=ty[0], c2=sz.slice(0,2), th=INSTH[sz.slice(2,4)]||4.76;
+  const L=(INSL[sh]||{})[c2]||+c2||12, rn=sh==='R'?L/2:(+sz.slice(4,6))/10;
+  return {ty,sh,sz,code:`${ty} ${sz}`,L,th,rn}; }
+const INSF={k:'ins',l:'Płytka (typ ISO)',t:'s',o:[['auto','Automatycznie – dobierana do konturu','Automatycznie'],...INSTY.map(([c,d,g])=>[c,`${c} – ${d}`,g])],d:'auto',
+  h:'Typ płytki wg ISO – kształt, wielkość i promień naroża są brane do toru, ostrzeżeń i symulacji. Producenta i gatunek do materiału dobierasz sam.'};
+const INSZF={k:'insz',l:'Rozmiar i promień naroża',t:'s',o:[],oF:p=>insSizes(p.ins).map(c=>{ const r=c.endsWith('M0')?`Ø${+c.slice(0,2)}`:`rε ${String(+c.slice(4,6)/10).replace('.',',')}`; return [c,`${p.ins} ${c} · ${r}`]; }),d:'',show:p=>!!insOf(p),
+  h:'Np. 120408: 12 = długość krawędzi (mm), 04 = grubość 4,76 mm, 08 = promień naroża 0,8 mm. Promień wpisz też w korekcji (R), gdy używasz G41/G42.'};
+function insSync(op){ const io=insOf(op.p); if(!io) return; op.p.insz=io.sz;
+  if(op.type==='trn'){ if(String(op.p.ish||'C95')[0]!==io.sh) op.p.ish=INSH_OF[io.sh]||'C95'; op.p.rn=io.rn; } }
+function insName(op){ const io=op&&op.p?insOf(op.p):null; return io?io.code:''; }
 function insBack(ish){ const d=INSH[ish]||INSH.C95; if(d[1]==='N') return d[0]?90-d[0]/2:90; return 180-d[1]-d[0]; } // kąt krawędzi od strony +Z (tnie przy ruchu wstecz)
 function insFront(ish){ const d=INSH[ish]||INSH.C95; if(d[1]==='N') return d[0]?90-d[0]/2:90; return d[1]-90; } // luz krawędzi od strony −Z (ściana po lewej)
 /* kształt narzędzia: wielokąt wypukły w układzie (u = z − z_bazy, v = s − s_bazy) */
@@ -1219,6 +1259,7 @@ function profPts(prof,od){ const P=polyOf(prof).map(q=>[q.z,od?q.r:-q.r]); const
 function opTool(op,p){ const f=op.cat&&TF[op.cat.fam];
   if(['grv','cut'].includes(op.type)) return {k:'blade',w:num(p.tw)||3,rc:num(p.rc),ref:p.ref==='L'?'L':'R'};
   let ish=p.ish||'C95'; if(f&&f.sh&&INSH_OF[f.sh[0]]&&!p.ishMan) ish=p.ish||INSH_OF[f.sh[0]];
+  const io=insOf(op.p); if(io){ if(String(ish)[0]!==io.sh) ish=INSH_OF[io.sh]||'C95'; return {k:'ins',ish,rn:Math.max(0.001,io.rn)}; }
   return {k:'ins',ish,rn:num(p.rn)||0.4}; }
 /* najgorsze miejsce, do którego narzędzie nie dojdzie (zostanie materiał): próbki co 0,05 mm wzdłuż konturu;
    tolerancja na promień naroża płytki tylko przy ostrych narożach (gdzie promień płytki zawsze zostawia zaokrąglenie) */
@@ -1235,7 +1276,8 @@ function leftover(Opts,G,TL,lim){ let worst=0, at=null;
 
 /* ---------- Toczenie po konturze dowolnym nożem (silnik konturowy) ---------- */
 const ISHF={k:'ish',l:'Płytka i oprawka',t:'s',o:Object.entries(INSH).map(([k,v])=>[k,v[2]]),d:'C95',h:'Kształt płytki i kąt oprawki – z nich program liczy, gdzie nóż się zmieści (toczenie wsteczne: oprawka neutralna).'};
-const RNF={k:'rn',l:'Promień naroża płytki rε',u:'mm',d:0.8,h:'Tor jest liczony z promieniem naroża – nie włączaj G41/G42 i nie wpisuj R w korekcji dla tej operacji.'};
+ISHF.l='Kształt płytki i oprawka'; ISHF.of=(o,p)=>{ const io=insOf(p); return !io||o[0][0]===io.sh; };
+const RNF={k:'rn',show:p=>!insOf(p),l:'Promień naroża płytki rε',u:'mm',d:0.8,h:'Tor jest liczony z promieniem naroża – nie włączaj G41/G42 i nie wpisuj R w korekcji dla tej operacji.'};
 cyc('trn',{name:'Toczenie po konturze – zewnętrzne lub wewnętrzne',code:'kontur',grp:'Toczenie',kind:'turn',profile:true,free:true,stageKey:'strat',
  desc:'Rysujesz gotowy kontur, wybierasz nóż – program liczy tor z prawdziwego kształtu płytki (kąt, promień naroża, oprawka) i toczy w tę stronę, w którą rysowałeś: od czoła do uchwytu albo wstecz (od uchwytu do czoła). Zgrubnie warstwami (także w zagłębieniach), potem przejście po konturze z naddatkiem i na gotowo. Kod „Z cyklami” + rysowanie od czoła = G71/G70; wstecz albo „Rozpisany” = G01/G02/G03.',
  fmt:'Rozpisany: warstwy G00/G01 → przejście po konturze z naddatkiem → przejście na gotowo (tor z promieniem naroża, bez G41/G42).\nZ cyklami (rysunek od czoła): G71 + G70.',
@@ -1585,6 +1627,7 @@ cyc('g75',{name:'Toczenie rowka',code:'G75',grp:'Wiercenie / rowki',kind:'turn',
   {k:'zr',l:'Z prawej krawędzi rowka',u:'mm',d:-20},
   {k:'w',l:'Szerokość rowka',u:'mm',d:4},
   {k:'tw',l:'Szerokość płytki',u:'mm',d:3},
+  {k:'rc',l:'Promień naroży płytki',u:'mm',d:0.2,h:'Z pudełka płytki (np. 0,2 dla 3 mm). Pokazywany w symulacji – zostaje jako zaokrąglenie w narożach rowka.'},
   {k:'pk',l:'P(Δi) krok wcięcia',u:'mm',d:1,h:'0 = jedno wcięcie bez łamania wióra.'},
   {k:'e',l:'R(e) cofnięcie',u:'mm',d:0.3},
   {k:'vc',l:'Vc',u:'m/min',d:130},{k:'f',l:'Posuw F',u:'mm/obr',d:0.07}],
@@ -1614,6 +1657,7 @@ cyc('part',{name:'Przecinanie / odcinanie',code:'G01',grp:'Wiercenie / rowki',ki
   {k:'D',l:'Ø detalu w miejscu cięcia',u:'mm',d:S=>S.stockD},
   {k:'Lp',l:'Długość detalu',u:'mm',d:40,h:'Od Z0 do tylnego czoła detalu.'},
   {k:'tw',l:'Szerokość płytki',u:'mm',d:3},
+  {k:'rc',l:'Promień naroży płytki',u:'mm',d:0.2,h:'Z pudełka płytki (np. 0,2 dla 3 mm). Pokazywany w symulacji – zostaje jako zaokrąglenie w narożach rowka.'},
   {k:'ch',l:'Fazka tylna 45° (przecinakiem)',u:'mm',d:0,h:'0 = bez fazki. Wykonywana prawym narożem płytki.'},
   {k:'pre',l:'Ø wstępnego rowka',u:'mm',d:0,h:'Np. wybieg gwintu przed nacinaniem. 0 = bez rowka.'},
   {k:'po',l:'Odetnij detal',t:'c',d:true,h:'Wyłącz, gdy ta operacja ma zrobić tylko rowek / fazkę (odcięcie w osobnej operacji, np. po gwincie).'},
@@ -1869,7 +1913,7 @@ cyc('g88',{name:'Gwintowanie promieniowe (boczne)',code:'G88',grp:'Narzędzia na
  }});
 
 /* ---------- Rowek wpustowy ---------- */
-const MILLF=[{k:'Dt',l:'Ø frezu',u:'mm',d:8},{k:'zt',l:'Liczba ostrzy',u:'szt.',d:3},{k:'vc',l:'Vc',u:'m/min',d:150},{k:'fz',l:'Posuw na ząb fz',u:'mm/ząb',d:0.04}];
+const MILLF=[{k:'Dt',l:'Ø frezu',u:'mm',d:8},{k:'rcm',l:'Promień naroża freza',u:'mm',d:0,h:'0 = frez z ostrym narożem. Pokazywany w symulacji; na dnie zostaje zaokrąglenie o tym promieniu.'},{k:'zt',l:'Liczba ostrzy',u:'szt.',d:3},{k:'vc',l:'Vc',u:'m/min',d:150},{k:'fz',l:'Posuw na ząb fz',u:'mm/ząb',d:0.04}];
 /* DIN 6885-1 (wpust pryzmatyczny): Ø wałka ponad..do → b × h, głębokość rowka w wałku t1 */
 const DIN6885=[[6,8,2,2,1.2],[8,10,3,3,1.8],[10,12,4,4,2.5],[12,17,5,5,3],[17,22,6,6,3.5],[22,30,8,7,4],[30,38,10,8,5],[38,44,12,8,5],[44,50,14,9,5.5],[50,58,16,10,6],[58,65,18,11,7],[65,75,20,12,7.5],[75,85,22,14,9],[85,95,25,14,9],[95,110,28,16,10],[110,130,32,18,11],[130,150,36,20,12],[150,170,40,22,13],[170,200,45,25,15]];
 const din6885=D=>{ const r=DIN6885.find(r=>D>r[0]-1e-9&&D<=r[1]+1e-9); return r?{b:r[2],h:r[3],t1:r[4],lo:r[0],hi:r[1]}:null; };
@@ -2725,7 +2769,7 @@ function roughLevels(prof,p,mode){
 /* ================== KONTUR ================== */
 /* ===== analiza konturu: podcięcia, kąt wsteczny, najmniejszy promień → cykl i płytka ===== */
 // maks. kąt opadania konturu (podcięcie), który da się toczyć danym kształtem płytki w typowej oprawce (z 3° luzu)
-const BACKLIM={CNGA:2,DNGA:29,VNGA:49,CNMG:2,WNMG:2,CCMT:2,CCGT:2,CCGX:2,SNMG:0,SCMT:0,TNMG:26,TCMT:26,TCGT:26,DNMG:29,DCMT:29,DCGT:29,DCGX:29,VNMG:49,VCMT:49,VCGT:49,VCGX:49,RCMT:60,MINI:40};
+const BACKLIM={CNMA:2,DNMA:29,WNMA:2,SNMA:0,VBMT:49,RCMX:60,CNGA:2,DNGA:29,VNGA:49,CNMG:2,WNMG:2,CCMT:2,CCGT:2,CCGX:2,SNMG:0,SCMT:0,TNMG:26,TCMT:26,TCGT:26,DNMG:29,DCMT:29,DCGT:29,DCGX:29,VNMG:49,VCMT:49,VCGT:49,VCGX:49,RCMT:60,MINI:40};
 const BACKHOLD={CNMG:'95°',WNMG:'95°',CCMT:'95°',CCGT:'95°',CCGX:'95°',TNMG:'91°',TCMT:'91°',TCGT:'91°',DNMG:'93°',DCMT:'93°',DCGT:'93°',DCGX:'93°',VNMG:'93°',VCMT:'93°',VCGT:'93°',VCGX:'93°'};
 function analyzeContour(op){
   const side=(op.p||{}).side==='ID'?'ID':'OD', res={ok:true,undercut:false,back:0,zRev:false,minR:Infinity,notes:[]};
@@ -2760,6 +2804,10 @@ function contourAdvice(op,an){ const m=[]; if(!an) return m;
   const c=op.cat&&TF[op.cat.fam]; if(c&&(c.kind==='turn')){ const rr=c.sizes[op.cat.si];
     if(!shapeCanDo(c.sh,an)) m.push({lvl:'bad',t:`Wybrana płytka ${c.sh} (kąt wsteczny ok. ${BACKLIM[c.sh]??0}°) nie wykona podcięcia ${an.back.toFixed(0)}° – użyj „Dobierz nóż do konturu”.`,fix:1});
     if(isFinite(an.minR)&&rr>an.minR+1e-6) m.push({lvl:'bad',t:`Promień naroża R${rr} jest większy od najmniejszego promienia konturu R${F(an.minR).replace(/\.$/,'')}.`,fix:1}); }
+  const io=insOf(op.p); if(io){ const lim=BACKLIM[io.ty]??0, ok=an.undercut||an.rev?shapeCanDo(io.ty,an):true;
+    if(!ok) m.push({lvl:'bad',t:`Płytka ${io.code} (kąt wsteczny ok. ${lim}°) nie wejdzie w ${an.undercut?`podcięcie ${an.back.toFixed(0)}°`:'toczenie wsteczne'} – wybierz ${an.undercut&&an.back>29||an.rev&&an.revNeed>29?'płytkę V (35°)':'płytkę D (55°) lub V (35°)'} albo „Automatycznie”.`});
+    if(isFinite(an.minR)&&io.rn>an.minR+1e-6&&io.sh!=='R') m.push({lvl:'bad',t:`Promień naroża płytki ${io.code} (R${String(io.rn).replace('.',',')}) jest większy od najmniejszego promienia konturu R${F(an.minR).replace(/\.$/,'')} – wybierz mniejszy promień.`});
+    if(io.sh==='R'&&isFinite(an.minR)&&io.rn>an.minR+1e-6) m.push({lvl:'bad',t:`Płytka okrągła ${io.code} (R${io.rn}) nie wykona promienia konturu R${F(an.minR).replace(/\.$/,'')} – wybierz mniejszą.`}); }
   return m; }
 // obwiednia: kontur z „zasypanymi” podcięciami (dla zgrubnego toczenia warstwami)
 function envelopeProf(prof,od){ const pts=polyOf(prof); let m=od?-1:1e9; const out=[];
@@ -2903,13 +2951,13 @@ function generate(S,ops){
       else if(S.home==='both'){out.push({t:`G28 U0.${y?' V0.':''} W0.`+ex('POWROT NA BAZE'),home:'XZ'});}
       else {out.push({t:'G28 U0.'+ex('BAZA X'),home:'X'}); if(y) out.push({t:'G28 V0.'+ex('BAZA Y'),home:'Y'}); out.push({t:'G28 W0.'+ex('BAZA Z'),home:'Z'});}
     },
-    head(op){ const t=+op.tool||1; if(t<1||t>24) c.warn('Nr narzędzia poza zakresem głowicy.','bad'); c.C(`OP ${curOp+1}: ${CY[op.type].code} ${CY[op.type].name}`); c.C(`T${p2(t)} ${op.tdesc||''}`); },
+    head(op){ const t=+op.tool||1; if(t<1||t>24) c.warn('Nr narzędzia poza zakresem głowicy.','bad'); c.C(`OP ${curOp+1}: ${CY[op.type].code} ${CY[op.type].name}`); c.C(`T${p2(t)} ${op.tdesc||insName(op)}`); },
     sp2(op){ return opSp2(op,S,mach); },
     start(op,o){
       const t=+op.tool||1, of=+op.off||t, s2=c.sp2(op);
       if(t<1||t>24) c.warn('Nr narzędzia poza zakresem głowicy.','bad');
       if(!op._sub){ c.C(`OP ${curOp+1}: ${c.iso?'':CY[op.type].code+' '}${CY[op.type].name}${c.iso&&CY[op.type].kind!=='raw'?' - ROZPISANE':''}${s2?' - WRZECIONO 2':''}`); }
-      c.C(`T${p2(t)} ${op.tdesc||''}`);
+      c.C(`T${p2(t)} ${op.tdesc||insName(op)}`);
       out.push({t:`T${p2(t)}${p2(of)}`+ex('NARZEDZIE / KOREKTOR')});
       if(s2) out.push({t:S.subWcs+ex('UKLAD WRZECIONA 2')}); else if(S.wcs) out.push({t:S.wcs+ex('UKLAD PRZEDMIOTU')});
       const dir=s2?((op.dir||S.dir)==='M04'?S.sp2CCW:S.sp2CW):(op.dir||S.dir);
@@ -2921,7 +2969,7 @@ function generate(S,ops){
     liveStart(op,o){
       if(!mach.live) c.warn('Ta operacja wymaga narzędzi napędzanych i osi C (Ustawienia maszyny).','bad');
       const t=+op.tool||1, of=+op.off||t;
-      c.C(`OP ${curOp+1}: ${CY[op.type].code} ${CY[op.type].name}`); c.C(`T${p2(t)} ${op.tdesc||''}`);
+      c.C(`OP ${curOp+1}: ${CY[op.type].code} ${CY[op.type].name}`); c.C(`T${p2(t)} ${op.tdesc||insName(op)}`);
       const s2=c.sp2(op); if(s2) c.C('WRZECIONO 2');
       out.push({t:(s2?S.c2On:S.cOn)+ex(s2?'OS C WRZECIONA 2 WLACZ':'OS C WLACZ')});
       if(S.cHome) out.push({t:'G28 H0.'+ex('BAZOWANIE OSI C')});
@@ -3115,6 +3163,7 @@ function applyRec(op){ const r=recFor(op); Object.assign(op.p,r); }
 
 /* lista „Dodaj operację”: nazwy bez kodów; stare cykle ukryte (otwierają się w zapisanych programach) */
 ['g71','g72','g73','cont','g90','g92','g75','part','backch'].forEach(k=>{ if(CY[k]) CY[k].hidden=true; });
+['g71','g72','g73','g90','g94','cont','trn'].forEach(k=>{ const fs=CY[k].fields, i=fs.findIndex(f=>f.k==='side'); fs.splice(i+1,0,INSF,INSZF); });
 CY.g94.name='Toczenie czoła (planowanie)'; CY.g76.name='Gwintowanie nożem – zewnętrzne lub wewnętrzne';
 ['g74','spot','center','ream','tapz'].forEach(k=>{ if(CY[k]) CY[k].grp='Wiercenie'; });
 { const i=ORDER.indexOf('g94'); ORDER.splice(i,1); ORDER.splice(ORDER.indexOf('trn'),0,'g94'); const g=ORDER.indexOf('g76'); ['grv','cut'].forEach(k=>{ ORDER.splice(ORDER.indexOf(k),1); }); ORDER.splice(ORDER.indexOf('g74'),0,'grv','cut'); }
@@ -3130,14 +3179,16 @@ function renderOps(){ setTimeout(()=>{ try{ if(LAST) renderOutBadges(); }catch(e
   $('#opCount').textContent=OPS.length?`${OPS.length} op.`:'';
   $('#opList').innerHTML=OPS.length?OPS.map((o,i)=>{const c=CY[o.type];const sk=stageOf(o), sb=sk==='r'?'<em class="stg r" title="Obróbka zgrubna">zgrubnie</em>':sk==='f'?'<em class="stg f" title="Obróbka na gotowo (wykańczająca)">na gotowo</em>':''; return `<li class="${i===SEL?'sel':''}" data-i="${i}" style="--oc:${opColor(i)}" title="${esc(`${i+1}. ${c.name}${stageTag(o)} · ${c.code}${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}`)}"><span class="num">${i+1}</span><span class="nm"><b>${esc(c.name)}</b><span>${sb}${esc(c.code)}${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}${opSp2(o)&&o.type!=='xfer'?' · WRZ 2':''}</span></span><span class="ctl"><button class="icon-btn" data-a="up" data-i="${i}" aria-label="W górę">↑</button><button class="icon-btn" data-a="dn" data-i="${i}" aria-label="W dół">↓</button><button class="icon-btn" data-a="cp" data-i="${i}" aria-label="Duplikuj">⧉</button><button class="icon-btn" data-a="rm" data-i="${i}" aria-label="Usuń">✕</button></span></li>`}).join(''):`<li style="cursor:default"><span></span><span class="note">Brak operacji. Dodaj pierwszą poniżej albo wczytaj przykład.</span><span></span></li>`;
 }
-function fieldHTML(f,val,rec,id){
+function fieldHTML(f,val,rec,id,P){
   const r=rec[f.k]; let chip='';
   if(r!==undefined&&f.t!=='s'&&f.t!=='c'){ chip=(+r===+val)?`<span class="chip same">✓ zalecane</span>`:`<button class="chip" data-rec="${f.k}" data-v="${r}">zalecane: ${r}</button>`; }
   if(f.t==='c') return `<div class="fld chk"><div class="in"><input type="checkbox" id="${id}" data-k="${f.k}" ${val?'checked':''}><label for="${id}">${esc(f.l)}</label></div>${f.h?`<span class="h">${esc(f.h)}</span>`:''}</div>`;
   let inp;
   if(f.t==='s'){ const opt=([v,l])=>`<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(l)}</option>`;
-    const grp=f.o.some(o=>o[2]); let body='';
-    if(grp){ let g=null; f.o.forEach(o=>{ if(o[2]!==g){ if(g!==null) body+='</optgroup>'; g=o[2]; body+=`<optgroup label="${esc(g)}">`; } body+=opt(o); }); body+='</optgroup>'; } else body=f.o.map(opt).join('');
+    const fo=typeof f.oF==='function'?f.oF(P||{}):f.of&&P?f.o.filter(o=>f.of(o,P)):f.o;
+    if(f.k==='insz'&&P){ const io=insOf(P); if(io) val=io.sz; } if(f.k==='ish'&&P){ const io=insOf(P); if(io&&String(val)[0]!==io.sh) val=INSH_OF[io.sh]; }
+    const grp=fo.some(o=>o[2]); let body='';
+    if(grp){ let g=null; fo.forEach(o=>{ if(o[2]!==g){ if(g!==null) body+='</optgroup>'; g=o[2]; body+=`<optgroup label="${esc(g)}">`; } body+=opt(o); }); body+='</optgroup>'; } else body=fo.map(opt).join('');
     inp=`<select id="${id}" data-k="${f.k}">${body}</select>`; }
   else if(f.t==='a') inp=`<textarea id="${id}" data-k="${f.k}">${esc(val)}</textarea>`;
   else if(f.t==='t') inp=`<input type="text" id="${id}" data-k="${f.k}" value="${esc(val)}">`;
@@ -3153,7 +3204,7 @@ function renderEditor(){
   if(!op){ ed.innerHTML=`<div class="hd"><h2>Parametry</h2></div><div class="bd"><p class="note">Wybierz operację z listy po lewej.</p></div>`; return; }
   const cy=CY[op.type], p=resolveParams(op,S), rec=recFor(op);
   let h=`<div class="hd"><h2>${esc(cy.code)}</h2><span style="font-weight:600">${esc(cy.name)}</span>${cy.kind!=='raw'?`<button class="btn sm" id="recAll" style="margin-left:auto">Zastosuj wszystkie zalecane</button>`:''}</div><div class="bd"><div class="opwarn" id="opWarn" aria-live="polite"></div>`;
-  h+=`<details class="desc" id="descBox" ${DESC_OPEN?'open':''}><summary>Opis cyklu i format bloków</summary><p>${esc(cy.desc)}</p>${cy.fmt?`<pre>${esc(cy.fmt)}</pre>`:''}${ctrlNote(op.type)}</details>`;
+  if(S.style!=='iso'&&!CTRL[ctrlOf()].isoOnly) h+=`<details class="desc" id="descBox" ${DESC_OPEN?'open':''}><summary>Opis cyklu i format bloków</summary><p>${esc(cy.desc)}</p>${cy.fmt?`<pre>${esc(cy.fmt)}</pre>`:''}${ctrlNote(op.type)}</details>`;
   if(cy.kind!=='raw'){
     const cui=NO_CAT?'':catUI(op), own=true;
     h+=`<div class="sect">Narzędzie</div>`+cui+`<div class="fields tfields">`+
@@ -3164,7 +3215,7 @@ function renderEditor(){
       (machOf().sub&&op.type!=='xfer'&&S.spindle!=='2'?fieldHTML({k:'sp',l:'Wrzeciono (obrabiany detal)',t:'s',o:[['1','1 – główne'],['2','2 – przeciwwrzeciono (po przechwycie)']],h:'Wrzeciono 2: druga strona detalu po operacji „Przechwyt”. Program użyje układu '+S.subWcs+', kodów wrzeciona 2 i zapisze Z+ w materiał (detal odwrócony).'},String(+op.sp===2?2:1),{},'f_sp'):'')+
       (own?fieldHTML({k:'tdesc',l:'Opis narzędzia (opcjonalnie – komentarz w programie)',t:'t'},op.tdesc,{},'f_tdesc'):'')+`</div>`;
   }
-  h+=`<div class="sect">Parametry cyklu</div><div class="fields" id="pf">`+cy.fields.filter(f=>!f.show||f.show(p)).map(f=>fieldHTML(f,op.p[f.k]??(typeof f.d==='function'?f.d(S):f.d),rec,'p_'+f.k)).join('')+`</div>`;
+  h+=`<div class="sect">Parametry cyklu</div><div class="fields" id="pf">`+cy.fields.filter(f=>!f.show||f.show(p)).map(f=>fieldHTML(f,op.p[f.k]??(typeof f.d==='function'?f.d(S):f.d),rec,'p_'+f.k,p)).join('')+`</div>`;
   if(cy.profile){ const an=analyzeContour(op), adv=contourAdvice(op,an).filter(m=>m.lvl!=='ok'), fix=adv.some(m=>m.fix)||(op.type==='g71'&&an.zRev);
     if(adv.length||fix) h+=`<div class="sect">Analiza konturu</div>${adv.map(m=>`<div class="w ${m.lvl==='bad'?'bad':''}" style="margin-bottom:8px">${esc(m.t)}</div>`).join('')}`;
 
@@ -3356,7 +3407,7 @@ const SET_DEF={
  wcs:{l:'Układ współrzędnych',lFn:()=>machOf().sub?'Układ wrzeciona 1 (główne)':'Układ współrzędnych',t:'s',o:[['G54','G54'],['G55','G55'],['G56','G56'],['G57','G57'],['G58','G58'],['G59','G59'],['','Brak – tylko korekcje narzędzi']]},
  home:{l:'Dojazd na bazę (start, wymiana, koniec)',t:'s',show:()=>ctrlOf()!=='siemens',o:[['sep','G28 U0. potem G28 W0. (najpierw X)'],['both','G28 U0. W0. (razem)'],['g30','G30 U0. W0. (2. punkt ref.)']],h:'Najpierw X chroni przed zahaczeniem o detal przy odjeździe.'},
  dir:{l:'Domyślny kierunek wrzeciona',t:'s',o:[['M03','M03 – prawe'],['M04','M04 – lewe']]},
- style:{l:'Format programu',t:'s',show:()=>!CTRL[ctrlOf()].isoOnly,oFn:()=>{ const c=CTRL[ctrlOf()].short; return [['fanuc',`Z cyklami ${c} (G71, G76…) – krótki`],['iso','Rozpisany (G00/G01/G02/G03/G32) – bez cykli']]; },h:'Z cyklami: krótki program, przejścia liczy sterowanie. Rozpisany: każde przejście osobno – dłuższy, ale widać każdy ruch.'},
+ style:{l:'Format programu',t:'s',show:()=>!CTRL[ctrlOf()].isoOnly,oFn:()=>{ const c=CTRL[ctrlOf()].short; return [['iso','Rozpisany (G00/G01/G02/G03/G32) – bez cykli'],['fanuc',`Z cyklami ${c} (G71, G76…) – krótki`]]; },h:'Z cyklami: krótki program, przejścia liczy sterowanie. Rozpisany: każde przejście osobno – dłuższy, ale widać każdy ruch.'},
  comments:{l:'Komentarze z opisem operacji',t:'c'},explain:{l:'Objaśnienia na końcu linii',t:'c',h:'Np. „G71 U2. R0.5 (GLEBOKOSC / ODSKOK)”.'},
  optStop:{l:'M01 między operacjami',t:'c',h:'Zatrzymanie warunkowe – działa, gdy na pulpicie włączony jest Optional Stop.'},nums:{l:'Numeruj wszystkie bloki (N)',t:'c'},step:{l:'Krok numeracji',u:'N'},
  cOn:{l:'Oś C – włącz',t:'t',show:()=>machOf().live},cOff:{l:'Oś C – wyłącz',t:'t',show:()=>machOf().live},cHome:{l:'Bazowanie C (G28 H0.) po włączeniu',t:'c',show:()=>machOf().live},
@@ -3968,6 +4019,7 @@ function onEd(e,commit){ if(NEWOP){ onNew(e,commit); return; } const op=OPS[SEL]
   if(['tool','off'].includes(k)) op[k]=num(t.value); else if(k==='tdesc'||k==='dir') op[k]=t.value; else if(k==='sp') op.sp=+t.value===2?2:1;
   else { const f=CY[op.type].fields.find(x=>x.k===k); op.p[k]=f.t==='c'?t.checked:(f.t==='s'||f.t==='t'||f.t==='a')?t.value:t.value; }
   if(k==='side'&&CY[op.type].profile){ op.profile=defaultProfile(op.type,t.value); }
+  if(k==='ins'||k==='insz') insSync(op);
   if(commit&&((k==='zg'&&op.type==='grv')||(k==='Lp'&&op.type==='cut'))){ const cur=k==='zg'?grvZ(op):-cutZ(op), nv=num(op.p[k]); shiftProfZ(op,k==='zg'?nv-cur:-(nv-cur)); }
   if(commit){ const pos=t.id; renderOps(); renderEditor(); const el=document.getElementById(pos); if(el&&t.tagName!=='SELECT'&&t.type!=='checkbox'){} }
   renderOut(); save(); }
@@ -4841,15 +4893,15 @@ function toolInfoFromOps(){ const m={};
     const set=(tt,v)=>{ if(!m[tt]) m[tt]=v; };
     // kąt wsteczny płytki: z katalogu (kształt) albo dopasowany do podcięcia konturu
     const fam=op.cat&&TF[op.cat.fam], an=op.profile?analyzeContour(op):null;
-    const bk=fam&&BACKLIM[fam.sh]!=null?Math.max(2,BACKLIM[fam.sh]):an&&an.undercut?Math.min(70,an.back+3):op.type==='g73'?49:3;
+    const io=insOf(op.p), bk=io?Math.max(2,BACKLIM[io.ty]??2):fam&&BACKLIM[fam.sh]!=null?Math.max(2,BACKLIM[fam.sh]):an&&an.undercut?Math.min(70,an.back+3):op.type==='g73'?49:3;
     if(['g71','g90','cont'].includes(op.type)) set(t,{k:id,wL:0,wR:6,bk}); // ostrze kończy się na punkcie noża od strony −Z (bez „zbierania” za nożem)
     if(['g72','g73','g94'].includes(op.type)) set(t,{k:'OD',wL:0,wR:6,bk});
     if((['g71','g72','g73'].includes(op.type)||(op.type==='cont'&&p.strat==='rf'))&&p.fin==='other') set(+p.tF,{k:['g71','cont'].includes(op.type)?id:'OD',wL:0,wR:6,bk:an&&an.undercut?Math.min(70,an.back+3):op.type==='g73'?49:3});
     if(op.type==='trn'){ const T=opTool(op,p), neu=INSH[T.ish]&&INSH[T.ish][1]==='N'; set(t,{k:id,wL:neu?T.rn+0.5:0,wR:neu?T.rn+0.5:6,bk:Math.max(2,insBack(T.ish)),rn:T.rn,nz:neu?0:T.rn}); }
     if(op.type==='grv') set(t,{k:id,wL:p.ref==='R'?p.tw:0,wR:p.ref==='R'?0:p.tw,rc:Math.min(num(p.rc),num(p.tw)/2)});
     if(op.type==='cut') set(t,{k:'OD',wL:p.ref==='R'?p.tw:0,wR:p.ref==='R'?0:p.tw,rc:Math.min(num(p.rc),num(p.tw)/2)});
-    if(op.type==='g75') set(t,{k:id,wL:p.ref==='R'?p.tw:0,wR:p.ref==='R'?0:p.tw});
-    if(op.type==='part') set(t,{k:'OD',wL:p.ref==='R'?p.tw:0,wR:p.ref==='R'?0:p.tw});
+    if(op.type==='g75') set(t,{k:id,wL:p.ref==='R'?p.tw:0,wR:p.ref==='R'?0:p.tw,rc:Math.min(num(p.rc),num(p.tw)/2)});
+    if(op.type==='part') set(t,{k:'OD',wL:p.ref==='R'?p.tw:0,wR:p.ref==='R'?0:p.tw,rc:Math.min(num(p.rc),num(p.tw)/2)});
     if(op.type==='xfer') set(t,{k:'OD',wL:p.tw,wR:0});
     if(['g76','g92'].includes(op.type)) set(t,{k:id,wL:p.P*0.3,wR:p.P*0.3});
     if(op.type==='g74') set(t,{k:'drill',dr:p.dd/2});
@@ -4862,14 +4914,16 @@ function toolInfoFromOps(){ const m={};
   }); return m; }
 const INS={C:[80,95],W:[80,95],S:[90,45],T:[60,91],D:[55,93],V:[35,93],R:[0,0]}; // kąt płytki, kąt przystawienia oprawki
 function toolLook(op,p,f){ const t=op.type, id=p.side==='ID';
+  const io=insOf(op.p);
+  if(io&&['g71','g72','g73','g90','g94','cont','trn'].includes(t)) return {t:'ins',sh:io.sh,L:io.L,th:io.th,rn:io.rn,real:true,id,face:t==='g72'||t==='g94'};
   if(['g71','g72','g73','g90','g94','cont'].includes(t)){ let sh='C', L=12;
     if(f&&f.sh){ sh=f.sh==='MINI'?'MINI':f.sh[0]; const n=parseInt(String(f.code).split(' ')[1]||'',10); if(n>0) L=n; }
     else { const an=op.profile?analyzeContour(op):null; if(an&&an.undercut) sh=an.back>29?'V':'D'; if(t==='g73') sh='D'; if(t==='cont'&&an&&an.rev) sh=an.revNeed>29?'V':'D'; if(sh==='V') L=16; if(sh==='D') L=15; }
     if(sh==='MINI') return {t:'mini',id:true,d:Math.max(2,(p.Db||6)*0.6)};
     return {t:'ins',sh,L:Math.max(6,Math.min(L,19)),id,face:t==='g72'||t==='g94'}; }
-  if(t==='trn'){ const ish=opTool(op,p).ish, sh=ish[0]==='R'?'R':ish[0]; return {t:'ins',sh,L:sh==='V'?16:sh==='D'?15:12,id}; }
+  if(t==='trn'){ const T=opTool(op,p), ish=T.ish, sh=ish[0]==='R'?'R':ish[0]; return {t:'ins',sh,L:sh==='V'?16:sh==='D'?15:12,id,rn:T.rn}; }
   if(t==='grv'||t==='cut') return {t:'blade',w:p.tw||3,ref:p.ref,id:t==='grv'&&id,rc:Math.min(num(p.rc),num(p.tw||3)/2)};
-  if(t==='g75'||t==='part') return {t:'blade',w:p.tw||3,ref:p.ref,id:t==='g75'&&id};
+  if(t==='g75'||t==='part') return {t:'blade',w:p.tw||3,ref:p.ref,id:t==='g75'&&id,rc:Math.min(num(p.rc),num(p.tw||3)/2)};
   if(t==='xfer') return {t:'blade',w:p.tw||3,ref:'R',id:false};
   if(t==='g76'||t==='g92') return {t:'thread',P:p.P,id};
   if(t==='g74') return {t:'drill',d:p.dd||8};
@@ -4878,25 +4932,39 @@ function toolLook(op,p,f){ const t=op.type, id=p.side==='ID';
   if(t==='center'){ const row=CENT.find(r=>Math.abs(r[0]-num(p.d1))<1e-6)||CENT[3]; return {t:'center',d1:row[0],d2:row[1],l:p.lp>0?p.lp:1.2*row[0]}; }
   if(t==='g83') return {t:'adrill',d:p.dd||6}; if(t==='g84') return {t:'atap',d:p.Dt||6};
   if(t==='g87') return {t:'rdrill',d:p.dd||6}; if(t==='g88') return {t:'rtap',d:p.Dt||6};
-  if(t==='faceslot'||t==='pocket') return {t:'amill',d:p.Dt||4}; if(t==='key'||t==='flat') return {t:'rmill',d:p.Dt||8};
+  if(t==='faceslot'||t==='pocket') return {t:'amill',d:p.Dt||4,rc:num(p.rcm)}; if(t==='key'||t==='flat') return {t:'rmill',d:p.Dt||8,rc:num(p.rcm)};
   return null; }
 /* kształt ostrza narzędzia (bez oprawki) we współrzędnych (dz, dr) od punktu programowanego – ten sam co w widoku 2D.
    plate – płytka (wielokąt w płaszczyźnie Z–X, grubość w bok), rev – bryła obrotowa (wiertło, gwintownik…) wokół osi Z lub X */
+/* obrys płytki (bez oprawki) w (dz, dr) od wierzchołka teoretycznego: romb C/D/V/S, trójkąt T, trygon W; naroża zaokrąglone promieniem rε */
+function insPoly(tv,sg){ const [eps,kap]=INS[tv.sh]||INS.C, L=tv.real?tv.L:tv.L*0.75, rad=Math.PI/180;
+  let a=(180-kap)*rad; if(tv.face) a=(kap-90)*rad+Math.PI/2;
+  const turns=tv.sh==='T'?[120,120]:tv.sh==='W'?[20,100,20,100,20]:[eps,180-eps,eps], V=[[0,0]]; let x=0, y=0;
+  turns.forEach(tn=>{ x+=L*Math.cos(a); y+=L*Math.sin(a); V.push([x,y]); a-=tn*rad; });
+  const r=Math.max(0,tv.rn||0); let pts=V;
+  if(r>0){ pts=[]; const n=V.length; V.forEach((p,i)=>{ const q0=V[(i+n-1)%n], q1=V[(i+1)%n], l0=Math.hypot(q0[0]-p[0],q0[1]-p[1]), l1=Math.hypot(q1[0]-p[0],q1[1]-p[1]);
+      const u0=[(q0[0]-p[0])/l0,(q0[1]-p[1])/l0], u1=[(q1[0]-p[0])/l1,(q1[1]-p[1])/l1], h=Math.acos(Math.max(-1,Math.min(1,u0[0]*u1[0]+u0[1]*u1[1])))/2;
+      if(h>Math.PI/2-1e-3){ pts.push(p); return; } const rr=Math.min(r,0.45*Math.min(l0,l1)*Math.tan(h)), t=rr/Math.tan(h), bl=Math.hypot(u0[0]+u1[0],u0[1]+u1[1]), bi=[(u0[0]+u1[0])/bl,(u0[1]+u1[1])/bl], dc=rr/Math.sin(h);
+      const C=[p[0]+bi[0]*dc,p[1]+bi[1]*dc], T0=[p[0]+u0[0]*t,p[1]+u0[1]*t], T1=[p[0]+u1[0]*t,p[1]+u1[1]*t];
+      const b0=Math.atan2(T0[1]-C[1],T0[0]-C[0]); let d=Math.atan2(T1[1]-C[1],T1[0]-C[0])-b0; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI;
+      for(let j=0;j<=6;j++){ const b=b0+d*j/6; pts.push([C[0]+rr*Math.cos(b),C[1]+rr*Math.sin(b)]); } }); }
+  return {pts:pts.map(([z,v])=>[z,sg*v]),L,th:tv.th||Math.max(3,L*0.35)}; }
 function toolParts(k){ const tv=k.tv||(k.k==='drill'?{t:'drill',d:2*(k.dr||3)}:k.k==='ID'?{t:'ins',sh:'C',L:9,id:true}:{t:'ins',sh:'C',L:12}), sg=tv.id?-1:1, out=[];
-  if(tv.t==='ins'){ const [eps,kap]=INS[tv.sh]||INS.C, L=tv.L*(tv.sh==='R'?0.9:0.75);
-    if(tv.sh==='R'){ const Rr=L/2, cy=sg*Rr, pts=[]; for(let j=0;j<28;j++){ const a=j*2*Math.PI/28; pts.push([Rr*Math.cos(a),cy+Rr*Math.sin(a)]); } out.push({t:'plate',pts,th:Math.max(3,L*0.35)}); return out; }
-    let a1=(180-kap)*Math.PI/180, a2=a1-eps*Math.PI/180; if(tv.face){ a1=(kap-90)*Math.PI/180+Math.PI/2; a2=a1-eps*Math.PI/180; }
-    const e1=[Math.cos(a1),sg*Math.sin(a1)], e2=[Math.cos(a2),sg*Math.sin(a2)], B=[L*e1[0],L*e1[1]], D=[L*e2[0],L*e2[1]];
-    out.push({t:'plate',pts:[[0,0],B,[B[0]+D[0],B[1]+D[1]],D],th:Math.max(3,L*0.35),hole:L*0.18}); return out; }
+  if(tv.t==='ins'){
+    if(tv.sh==='R'){ const L=tv.real?tv.L:tv.L*0.9, Rr=L/2, cy=sg*Rr, pts=[]; for(let j=0;j<28;j++){ const a=j*2*Math.PI/28; pts.push([Rr*Math.cos(a),cy+Rr*Math.sin(a)]); } out.push({t:'plate',pts,th:tv.th||Math.max(3,L*0.35)}); return out; }
+    const ip=insPoly(tv,sg); out.push({t:'plate',pts:ip.pts,th:ip.th}); return out; }
   if(tv.t==='mini'){ const d=tv.d; out.push({t:'plate',pts:[[0,0],[1.2,sg*d*0.5],[d*8,sg*d*0.5],[d*8,-sg*d*0.5],[1,-sg*d*0.3]],th:d}); return out; }
   if(tv.t==='blade'){ const w=tv.w, zl=tv.ref==='L'?0:-w, zr=zl+w, rc=Math.min(tv.rc||0,w/2), P=[];
     if(rc>0){ for(let j=0;j<=8;j++){ const a=Math.PI+j*Math.PI/16; P.push([zl+rc+rc*Math.cos(a),sg*(rc+rc*Math.sin(a))]); } for(let j=0;j<=8;j++){ const a=1.5*Math.PI+j*Math.PI/16; P.push([zr-rc+rc*Math.cos(a),sg*(rc+rc*Math.sin(a))]); } } else P.push([zl,0],[zr,0]);
     P.push([zr,sg*12],[zl,sg*12]); out.push({t:'plate',pts:P,th:Math.max(2.5,w*0.9),mid:true}); return out; }
   if(tv.t==='thread'){ const h=Math.max(2,tv.P*2.2), b=h*Math.tan(Math.PI/6); out.push({t:'plate',pts:[[0,0],[b*1.6,sg*h*1.8],[-b*1.6,sg*h*1.8]],th:3.5}); return out; }
   if(tv.t==='spot'||tv.t==='center'){ const tg=Math.tan((tv.t==='spot'?tv.ang:60)*Math.PI/360), Rr=(tv.t==='spot'?tv.d:tv.d2)/2, r1=tv.t==='center'?tv.d1/2:0, l=tv.t==='center'?tv.l:0, zc=l+(Rr-r1)/tg, Lb=Math.max(30,Rr*5);
-    out.push({t:'rev',ax:'z',pts:r1>0?[[0,0],[0,r1],[l,r1],[zc,Rr],[Lb,Rr],[Lb,0]]:[[0,0],[zc,Rr],[Lb,Rr],[Lb,0]],hss:tv.t==='center'}); return out; }
+    out.push({t:'rev',ax:'z',pts:r1>0?[[0,0.001],[0,r1],[l,r1],[zc,Rr],[Lb,Rr],[Lb,0.001]]:[[0,0.001],[zc,Rr],[Lb,Rr],[Lb,0.001]],hss:false}); return out; }
   const axial=['drill','adrill','atap','amill','ream','ztap'].includes(tv.t), d=tv.d||6, Rr=d/2, cone=['drill','adrill','rdrill'].includes(tv.t)?Rr/Math.tan(59*Math.PI/180):(String(tv.t).endsWith('tap')?Rr*0.4:tv.t==='ream'?Rr*0.15:0), Lb=Math.max(40,d*6);
-  out.push({t:'rev',ax:axial?'z':'r',pts:[[0,0.001],[cone,Rr],[Lb,Rr],[Lb,0.001]],hss:['drill','ream','ztap'].includes(tv.t)}); return out; }
+  const rc=cone===0?Math.min(Math.max(0,tv.rc||0),Rr*0.95):0, prof=[[0,0.001]];
+  if(rc>0){ for(let j=0;j<=6;j++){ const a=Math.PI-j*Math.PI/12; prof.push([rc+rc*Math.cos(a),Rr-rc+rc*Math.sin(a)]); } } else prof.push([cone,Rr]);
+  prof.push([Lb,Rr],[Lb,0.001]);
+  out.push({t:'rev',ax:axial?'z':'r',pts:prof,hss:false}); return out; }
 function drawTool(c,v,pos,k){ const tv=k.tv||(k.k==='drill'?{t:'drill',d:2*(k.dr||3)}:k.k==='ID'?{t:'ins',sh:'C',L:9,id:true}:{t:'ins',sh:'C',L:12});
   const z0=pos.z, r0=pos.r, sg=tv.id?-1:1, u=v.dpr;
   const P=pts=>{ c.beginPath(); pts.forEach(([z,r],i)=>{ const x=v.px(z0+z), y=v.py(r0+r); i?c.lineTo(x,y):c.moveTo(x,y); }); c.closePath(); };
@@ -4904,16 +4972,14 @@ function drawTool(c,v,pos,k){ const tv=k.tv||(k.k==='drill'?{t:'drill',d:2*(k.dr
   const steel=tok('--sim-chuck'), ins=tok('--tool'), hss='#b9c3cf';
   c.save(); c.strokeStyle=tok('--fg'); c.lineWidth=u; c.lineJoin='round';
   if(tv.t==='ins'){ // płytka wymienna w oprawce
-    const [eps,kap]=INS[tv.sh]||INS.C, L=tv.L*(tv.sh==='R'?0.9:0.75);
+    const L=tv.real?tv.L:tv.L*(tv.sh==='R'?0.9:0.75);
     if(tv.sh==='R'){ const R=L/2, cy=sg*R;
       if(tv.id) fillP([[0,cy],[L*3,cy-R*0.7],[L*3+60,cy-R*0.7],[L*3+60,cy+R*0.7],[0,cy+R*0.7]],steel,0.9); else fillP([[-R*0.8,cy],[R*0.8,cy],[R*0.9,cy+40],[-R*0.9,cy+40]],steel,0.9);
       c.beginPath(); c.arc(v.px(z0),v.py(r0+cy),R*v.sc,0,Math.PI*2); c.fillStyle=ins; c.fill(); c.stroke(); c.restore(); return; }
-    let a1=(180-kap)*Math.PI/180, a2=a1-eps*Math.PI/180; if(tv.face){ a1=(kap-90)*Math.PI/180+Math.PI/2; a2=a1-eps*Math.PI/180; }
-    const e1=[Math.cos(a1),sg*Math.sin(a1)], e2=[Math.cos(a2),sg*Math.sin(a2)];
-    const A=[0,0], B=[L*e1[0],L*e1[1]], D=[L*e2[0],L*e2[1]], C=[B[0]+D[0],B[1]+D[1]], cz=C[0]/2, cr=C[1]/2;
+    const ip=insPoly(tv,sg), cz=ip.pts.reduce((s2,q)=>s2+q[0],0)/ip.pts.length, cr=ip.pts.reduce((s2,q)=>s2+q[1],0)/ip.pts.length;
     if(tv.id){ const bh=Math.max(4,Math.min(16,L*0.9)); fillP([[cz-L*0.3,cr-bh/2],[cz+90,cr-bh/2],[cz+90,cr+bh/2],[cz-L*0.3,cr+bh/2]],steel,0.9); }
     else fillP([[cz-L*0.55,cr],[cz+L*0.55,cr],[cz+L*0.55,cr+45],[cz-L*0.55,cr+45]],steel,0.9);
-    fillP([A,B,C,D],ins); c.restore(); return; }
+    fillP(ip.pts,ins); c.restore(); return; }
   if(tv.t==='mini'){ const d=tv.d; fillP([[0,0],[1.2,sg*d*0.5],[d*8,sg*d*0.5],[d*8,-sg*d*0.5],[1,-sg*d*0.3]],ins); c.restore(); return; }
   if(tv.t==='blade'){ const w=tv.w, zl=tv.ref==='L'?0:-w, zr=zl+w; // ostrze noża do rowków / przecinaka
     fillP([[zl-1,sg*24],[zr+1,sg*24],[zr+5,sg*52],[zl-1,sg*52]],steel,0.9); // oprawka
@@ -4925,10 +4991,14 @@ function drawTool(c,v,pos,k){ const tv=k.tv||(k.k==='drill'?{t:'drill',d:2*(k.dr
     fillP([[0,0],[-b,sg*h],[b,sg*h]],ins); c.restore(); return; }
   if(tv.t==='spot'||tv.t==='center'){ const tg=Math.tan((tv.t==='spot'?tv.ang:60)*Math.PI/360), R=(tv.t==='spot'?tv.d:tv.d2)/2, r1=tv.t==='center'?tv.d1/2:0, l=tv.t==='center'?tv.l:0, zc=l+(R-r1)/tg, Lb=Math.max(30,R*5);
     const pts=r1>0?[[0,r1],[l,r1],[zc,R],[Lb,R],[Lb,-R],[zc,-R],[l,-r1],[0,-r1]]:[[0,0],[zc,R],[Lb,R],[Lb,-R],[zc,-R]];
-    fillP(pts,tv.t==='center'?'#b9c3cf':tok('--tool')); fillP([[Lb,R*1.3],[Lb+35,R*1.3],[Lb+35,-R*1.3],[Lb,-R*1.3]],tok('--sim-chuck'),0.9); c.restore(); return; }
+    fillP(pts,tok('--tool')); fillP([[Lb,R*1.3],[Lb+35,R*1.3],[Lb+35,-R*1.3],[Lb,-R*1.3]],tok('--sim-chuck'),0.9); c.restore(); return; }
   const axial=['drill','adrill','atap','amill','ream','ztap'].includes(tv.t), d=tv.d, R=d/2, cone=['drill','adrill','rdrill'].includes(tv.t)?R/Math.tan(59*Math.PI/180):(tv.t.endsWith('tap')?R*0.4:tv.t==='ream'?R*0.15:0);
-  const col=['drill','ream','ztap'].includes(tv.t)?hss:ins, Lb=Math.max(40,d*6);
-  if(axial){ fillP([[0,0],[cone,R],[Lb,R],[Lb,-R],[cone,-R]],col); fillP([[Lb,R*1.25],[Lb+40,R*1.25],[Lb+40,-R*1.25],[Lb,-R*1.25]],steel,0.9); }
+  const col=ins, Lb=Math.max(40,d*6);
+  const rcm=cone===0?Math.min(Math.max(0,tv.rc||0),R*0.95):0;
+  if(rcm>0){ const half=[]; for(let j=0;j<=6;j++){ const a=Math.PI-j*Math.PI/12; half.push([rcm+rcm*Math.cos(a),R-rcm+rcm*Math.sin(a)]); } half.push([Lb,R]);
+    const full=[...half,...half.slice().reverse().map(([z,r])=>[z,-r])]; fillP(axial?full:full.map(([z,r])=>[r,z]),col);
+    if(axial) fillP([[Lb,R*1.25],[Lb+40,R*1.25],[Lb+40,-R*1.25],[Lb,-R*1.25]],steel,0.9); else fillP([[R*1.25,Lb],[R*1.25,Lb+40],[-R*1.25,Lb+40],[-R*1.25,Lb]],steel,0.9); }
+  else if(axial){ fillP([[0,0],[cone,R],[Lb,R],[Lb,-R],[cone,-R]],col); fillP([[Lb,R*1.25],[Lb+40,R*1.25],[Lb+40,-R*1.25],[Lb,-R*1.25]],steel,0.9); }
   else { fillP([[0,0],[R,cone],[R,Lb],[-R,Lb],[-R,cone]],col); fillP([[R*1.25,Lb],[R*1.25,Lb+40],[-R*1.25,Lb+40],[-R*1.25,Lb]],steel,0.9); }
   // rowki wiórowe / zwoje
   c.globalAlpha=0.45; c.beginPath(); const st=Math.max(R*0.9,0.8);
@@ -4945,7 +5015,7 @@ function simDefaults(){ // materiał do symulacji: z ustawień i operacji
 
 /* ===== WIDOK 3D: bryła obrotowa z materiału po symulacji + otwory, płaszczyzny, gniazda z operacji ===== */
 const V3={az:-35,el:22,zoom:1,last:-1,model:null,feat:null,mT:-1};
-function model1D(T,DZ,init,filt){ const st=SIMV.stock; let z0,dz,n,ro,ri;
+function model1D(T,DZ,init,filt,useC){ const st=SIMV.stock; let z0,dz,n,ro,ri;
   if(init){ ({z0,dz,n}=init); ro=Float32Array.from(init.ro); ri=Float32Array.from(init.ri); } // np. detal przechwycony do wrzeciona 2 (współrzędne wrz. 2)
   else { z0=-st.L-2; const z1=Math.max(st.face,0); dz=DZ||0.1; n=Math.max(2,Math.round((z1-z0)/dz)+1);
   ro=new Float32Array(n).fill(st.D/2); ri=new Float32Array(n).fill(st.bore>0?st.bore/2:0);
@@ -4958,7 +5028,11 @@ function model1D(T,DZ,init,filt){ const st=SIMV.stock; let z0,dz,n,ro,ri;
       for(let i=ix(z-(k.wL??0.4));i<=ix(z+(k.wR??0.4));i++) if(ri[i]<r) ri[i]=r; return; }
     if(k.k==='OD'){ const wL=k.wL||0, wR=k.wR||0;
       for(let i=ix(z-wL);i<=ix(z+wR);i++){ const h=toolRise(k,z0+i*dz-z); if(!isFinite(h)) continue; const lim=r+h; if(ro[i]>lim) ro[i]=Math.max(0,lim); } } };
-  for(const seg of SIMV.segs){ if(seg.t0>T) break; if(seg.k==='r'||seg.k==='t'||!seg.cut||!pass(seg)) continue;
+  const SG=SIMV.segs, MC=useC&&!init&&!filt&&!DZ?SIMV._mc:null; let i0=0;
+  if(MC&&MC.segs===SG&&MC.st===st&&MC.n===n&&MC.tEnd<=T+1e-12){ ro.set(MC.ro); ri.set(MC.ri); i0=MC.i; }
+  for(let si=i0;si<SG.length;si++){ const seg=SG[si]; if(seg.t0>T) break;
+    if(useC&&!init&&!filt&&!DZ&&seg.t1>T&&!(SIMV._mc&&SIMV._mc.segs===SG&&SIMV._mc.i===si&&SIMV._mc.st===st)) SIMV._mc={segs:SG,st,n,i:si,tEnd:si?SG[si-1].t1:0,ro:Float32Array.from(ro),ri:Float32Array.from(ri)}; // stan po wszystkich zakończonych ruchach
+    if(seg.k==='r'||seg.k==='t'||!seg.cut||!pass(seg)) continue;
     const f=seg.t1>T?Math.max(0,(T-seg.t0)/Math.max(1e-9,seg.t1-seg.t0)):1, pts=segRange(seg,0,f), k=toolKind(seg.tool);
     for(let i=1;i<pts.length;i++){ const a=pts[i-1], b=pts[i], m=Math.max(1,Math.ceil(Math.hypot(b.z-a.z,b.r-a.r)/0.1)); for(let j=0;j<=m;j++) cut(k,a.z+(b.z-a.z)*j/m,a.r+(b.r-a.r)*j/m);
       if(DZ&&(k.k==='OD'||k.k==='ID')){ // dokładny ślad wierzchołka ostrza między próbkami (bez „schodków” na stożkach)
@@ -5773,13 +5847,16 @@ function thr3D(T){ const G=[]; for(const seg of SIMV.segs){ if(seg.t0>T) break; 
   G.forEach(g=>{ g.root=z=>{ let v=null; for(const p of g.passes){ if(z<p.za-1e-6||z>p.zb+1e-6) continue; const t=Math.abs(p.z2-p.z1)>1e-9?(z-p.z1)/(p.z2-p.z1):0, r=p.r1+(p.r2-p.r1)*t; if(v==null||(g.id?r>v:r<v)) v=r; } return v; }; });
   return G; }
 /* WebGL dla widoku 3D: bufor głębokości (bez przenikania brył), gładkie cieniowanie, odblaski, wygładzanie krawędzi */
+function FBuf(){ this.a=new Float32Array(1<<16); this.n=0; }
+FBuf.prototype.need=function(k){ if(this.n+k>this.a.length){ let L=this.a.length*2; while(L<this.n+k) L*=2; const b=new Float32Array(L); b.set(this.a.subarray(0,this.n)); this.a=b; } };
+FBuf.prototype.add=function(ch){ this.need(ch.length); this.a.set(ch,this.n); this.n+=ch.length; };
 function gl3d(cv,K){ K=K||V3; if(K.glFail) return null; if(K.gl&&K.glCv===cv) return K.gl;
-  let gl=null; try{ gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true})||cv.getContext('experimental-webgl'); }catch(e){}
+  let gl=null; try{ gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:false})||cv.getContext('experimental-webgl'); }catch(e){}
   if(!gl){ K.glFail=true; return null; }
   const sh=(t,src)=>{ const s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
   try{ const p=gl.createProgram();
-    gl.attachShader(p,sh(gl.VERTEX_SHADER,`attribute vec3 aP,aN,aC; attribute float aS; uniform mat4 uM; uniform mat3 uR; varying vec3 vN,vC; varying float vS;
-      void main(){ gl_Position=uM*vec4(aP,1.0); vN=uR*aN; vC=aC; vS=aS; }`));
+    gl.attachShader(p,sh(gl.VERTEX_SHADER,`attribute vec3 aP,aN,aC; attribute float aS; uniform mat4 uM; uniform mat3 uR; uniform vec2 uPh; varying vec3 vN,vC; varying float vS;
+      void main(){ vec3 p=vec3(aP.x*uPh.x-aP.y*uPh.y,aP.x*uPh.y+aP.y*uPh.x,aP.z), q=vec3(aN.x*uPh.x-aN.y*uPh.y,aN.x*uPh.y+aN.y*uPh.x,aN.z); gl_Position=uM*vec4(p,1.0); vN=uR*q; vC=aC; vS=aS; }`));
     gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision mediump float; varying vec3 vN,vC; varying float vS;
       void main(){ vec3 n=normalize(vN); if(n.z<0.0) n=-n;
         vec3 L1=normalize(vec3(-0.35,0.6,0.72)), L2=normalize(vec3(0.7,-0.15,0.45)), V=vec3(0.0,0.0,1.0);
@@ -5789,7 +5866,7 @@ function gl3d(cv,K){ K=K||V3; if(K.glFail) return null; if(K.gl&&K.glCv===cv) re
         vec3 c=vC*(amb+0.78*d1+0.30*d2)+vS*(0.55*s1+0.18*s2)*vec3(1.0,0.98,0.95)+vS*0.12*pow(1.0-n.z,3.0)*vec3(0.6,0.7,0.85);
         gl_FragColor=vec4(pow(clamp(c,0.0,1.0),vec3(0.9)),1.0); }`));
     gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    K.gl={gl,p,buf:gl.createBuffer(),aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aS:gl.getAttribLocation(p,'aS'),uM:gl.getUniformLocation(p,'uM'),uR:gl.getUniformLocation(p,'uR')}; K.glCv=cv;
+    K.gl={gl,p,buf:gl.createBuffer(),aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aS:gl.getAttribLocation(p,'aS'),uM:gl.getUniformLocation(p,'uM'),uR:gl.getUniformLocation(p,'uR'),uPh:gl.getUniformLocation(p,'uPh')}; K.glCv=cv;
     cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); K.gl=null; },{once:true});
     return K.gl; }catch(e){ console.warn('WebGL 3D:',e); K.glFail=true; return null; } }
 function ov3d(cv){ let o=cv.parentElement.querySelector('#sim3dO'); if(!o){ o=document.createElement('canvas'); o.id='sim3dO'; o.setAttribute('aria-hidden','true'); o.style.cssText='position:absolute;left:0;top:0;width:100%;pointer-events:none'; cv.insertAdjacentElement('afterend',o); } o.hidden=cv.hidden; return o; }
@@ -5800,11 +5877,12 @@ function gl3dRender(G,VB,W,H,v){ const {gl,p}=G, kx=v.sc*2/W, ky=v.sc*2/H, {sa,c
   const M=[sa*kx,-se*ca*ky,-ce*ca/Dr,0, 0,ce*ky,-se/Dr,0, ca*kx,se*sa*ky,ce*sa/Dr,0, -ca*zmid*kx,-se*sa*zmid*ky,-ce*sa*zmid/Dr,1];
   if(v.ox||v.oy){ M[12]+=2*(v.ox||0)/W; M[13]-=2*(v.oy||0)/H; } // przesunięcie widoku (px)
   gl.uniformMatrix4fv(G.uM,false,new Float32Array(M)); gl.uniformMatrix3fv(G.uR,false,new Float32Array([sa,-se*ca,ce*ca, 0,ce,se, ca,se*sa,-ce*sa]));
-  const data=new Float32Array(VB); gl.bindBuffer(gl.ARRAY_BUFFER,G.buf); gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
-  const st=40; [[G.aP,3,0],[G.aN,3,12],[G.aC,3,24],[G.aS,1,36]].forEach(([a,n,o])=>{ gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,n,gl.FLOAT,false,st,o); });
-  gl.drawArrays(gl.TRIANGLES,0,data.length/10); }
+  const draw=(buf,data,count,ph)=>{ gl.uniform2f(G.uPh,Math.cos(ph),Math.sin(ph)); gl.bindBuffer(gl.ARRAY_BUFFER,buf); if(data) gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+    [[G.aP,3,0],[G.aN,3,12],[G.aC,3,24],[G.aS,1,36]].forEach(([a,n,o])=>{ gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,n,gl.FLOAT,false,40,o); }); if(count>0) gl.drawArrays(gl.TRIANGLES,0,count); };
+  if(v.rot){ const R=v.rot; if(!G.rbuf||R.g!==G){ G.rbuf=G.rbuf||gl.createBuffer(); R.dirty=true; R.g=G; } draw(G.rbuf,R.dirty?R.buf.a.subarray(0,R.buf.n):null,R.buf.n/10,R.ph); R.dirty=false; } // detal + uchwyt: siatka w pamięci karty, obrót w shaderze
+  const data=VB.a?VB.a.subarray(0,VB.n):new Float32Array(VB); draw(G.buf,data,data.length/10,0); }
 /* bryła detalu do widoku 3D (symulator i podgląd w „Programie”): ściany przez emit(P,n,kolor,opcje) */
-function partMesh3D(M,FE,TH,PH,span,emit){ TH=TH||[]; FE=FE||{flats:[],decals:[]};
+function partMesh3D(M,FE,TH,PH,span,emit,EC){ TH=TH||[]; FE=FE||{flats:[],decals:[]};
   const loops=profileLoops(M), N=72, cph=Math.cos(PH), sph=Math.sin(PH), R2=q=>[q[0]*cph-q[1]*sph,q[0]*sph+q[1]*cph,q[2]];
   const roZ=z=>{ const i=Math.round((z-M.z0)/M.dz); return i<0||i>=M.n?0:M.ro[i]; };
   /* ścianka na końcu płaszczyzny tylko tam, gdzie dalej jest materiał; przy ściance promień naroża freza */
@@ -5819,10 +5897,12 @@ function partMesh3D(M,FE,TH,PH,span,emit){ TH=TH||[]; FE=FE||{flats:[],decals:[]
       if(!g.id){ const pf=rr+Math.abs(d)*SQ3; if(pf<r) r=Math.max(0,pf); } else { const pf=rr-Math.abs(d)*SQ3; if(pf>r) r=pf; } } return r; };
   const thrStep=(za,zb)=>{ let s=Infinity; for(const g of TH) if(zb>=g.za-1e-6&&za<=g.zb+1e-6) s=Math.min(s,Math.max(0.03,g.P/8,(g.zb-g.za)/900)); return s; };
   const base=[182,190,202];
+  let ecSig=null; if(EC&&emit.buf&&!PH){ ecSig=(EC.pre||'')+'|'+span.toFixed(2)+'|'+JSON.stringify(TH)+'|'+JSON.stringify(FE.flats); if(EC.sig!==ecSig){ EC.sig=ecSig; EC.old=new Map(); } else EC.old=EC.cur||new Map(); EC.cur=new Map(); }
   const sub=loops.map(P=>{ const o=[]; for(let e=0;e<P.length;e++){ const A=P[e], B=P[(e+1)%P.length], L2=Math.hypot(B[0]-A[0],B[1]-A[1]), m=Math.max(1,Math.ceil(L2/Math.min(Math.max(1.5,span/40),TH.length?thrStep(Math.min(A[0],B[0]),Math.max(A[0],B[0])):Infinity)));
       const ts=[]; for(let i=0;i<m;i++) ts.push(i/m); if(ZBR.length&&Math.abs(B[0]-A[0])>1e-6) ZBR.forEach(z=>{ const t=(z-A[0])/(B[0]-A[0]); if(t>1e-6&&t<1-1e-6) ts.push(t); });
       ts.sort((a,b)=>a-b).forEach((t,i)=>{ if(i&&t-ts[i-1]<1e-7) return; o.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]); }); } return o; });
   sub.forEach(P=>{ for(let e=0;e<P.length;e++){ const A=P[e], B=P[(e+1)%P.length]; const dz=B[0]-A[0], dr=B[1]-A[1]; if(Math.abs(dz)<1e-9&&Math.abs(dr)<1e-9) continue;
+      let ck=null, n0b=0; if(ecSig){ ck=A[0].toFixed(5)+','+A[1].toFixed(5)+','+B[0].toFixed(5)+','+B[1].toFixed(5); const ch=EC.old.get(ck)||EC.cur.get(ck); if(ch){ emit.buf.add(ch); EC.cur.set(ck,ch); continue; } n0b=emit.buf.n; }
       const nz=-dr, nr=dz, nl=Math.hypot(nz,nr)||1;
       for(let j=0;j<N;j++){ const t0=j*2*Math.PI/N, t1=(j+1)*2*Math.PI/N, tm=(t0+t1)/2;
         let thr=false; const wv=[[A,t0],[B,t0],[B,t1],[A,t1]].map(([q,t])=>{ let r=flatR(q[1],t,q[0]); if(TH.length){ const r2=thrR(r,t,q[0]); if(r2!==r){ thr=true; r=r2; } } return [r*Math.cos(t+PH),r*Math.sin(t+PH),q[0]]; });
@@ -5833,7 +5913,9 @@ function partMesh3D(M,FE,TH,PH,span,emit){ TH=TH||[]; FE=FE||{flats:[],decals:[]
         // płaszczyzna po frezowaniu: normalna z rzeczywistych wierzchołków
         const r0=flatR(A[1],tm,A[0]); if(!thr&&r0<A[1]-1e-4&&Math.abs(dz)>1e-9){ const f=FE.flats.find(f=>Math.cos(tm-f.a)>0&&A[0]>=f.za-1e-6&&A[0]<=f.zb+1e-6&&A[1]*Math.cos(tm-f.a)>fH(f,A[0])); if(f){ const z1=Math.min(f.zb,A[0]+0.01), z0=Math.max(f.za,A[0]-0.01), sl=(fH(f,z1)-fH(f,z0))/Math.max(1e-6,z1-z0), nl2=Math.hypot(1,sl); nw=[Math.cos(f.a+PH)/nl2,Math.sin(f.a+PH)/nl2,-sl/nl2]; } }
         { const smooth=!thr&&nw===n0, vn=smooth?[t0,t0,t1,t1].map(t=>[nr/nl*Math.cos(t+PH),nr/nl*Math.sin(t+PH),nz/nl]):null; emit(wv,nw,base,{vn,s:0.75}); continue; }
-      } } });
+      }
+      if(ck) EC.cur.set(ck,emit.buf.a.slice(n0b,emit.buf.n)); } });
+  if(EC) EC.old=null;
   // naklejki: otwory, rowki, gniazda (ciemne), lekko przed powierzchnią
   const ro=z=>{ const i=Math.max(0,Math.min(M.n-1,Math.round((z-M.z0)/M.dz))); return M.ro[i]; };
   const faceZ=rad=>{ for(let i=M.n-1;i>=0;i--) if(M.ro[i]>rad&&M.ri[i]<rad) return M.z0+i*M.dz; return 0; };
@@ -5860,12 +5942,12 @@ function subModel3D(T){ if(!SIMV.hasB||SIMV.subOnly) return null; let xs=null, g
   let FE={flats:[],decals:[]}; try{ FE=feat3D(T,'sub'); }catch(e){}
   return {M,FE,u0,zc:xs.zc,t0:xs.t0}; }
 function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock) return; const now=performance.now();
-  if(!force&&SIMV.playing&&now-V3.last<Math.max(45,(V3.cost||60)*1.3)) return; V3.last=now;
+  if(!force&&SIMV.playing&&(V3.cost||0)>40&&now-V3.last<V3.cost*1.15) return; V3.last=now; // płynnie (każda klatka), chyba że komputer nie nadąża
   const wrap=cv.parentElement, dpr=Math.min(2,window.devicePixelRatio||1), Wc=wrap.clientWidth||600, Hc=window.innerWidth>=980?Math.max(300,Math.min(1000,Math.round(window.innerHeight-300))):Math.max(260,Math.min(560,Math.round(window.innerHeight*0.55)));
-  cv.style.height=Hc+'px'; cv.width=Math.round(Wc*dpr); cv.height=Math.round(Hc*dpr); const W=cv.width, H=cv.height;
-  const G=gl3d(cv), ov=G?ov3d(cv):null, c=G?ov.getContext('2d'):cv.getContext('2d'); if(G){ ov.width=W; ov.height=H; ov.style.height=Hc+'px'; c.clearRect(0,0,W,H); }
-  const VB=[]; // wierzchołki dla WebGL: x,y,z, nx,ny,nz, r,g,b, połysk
-  if(V3.mT!==SIMV.T||!V3.model||force){ V3.model=model1D(SIMV.T); V3.feat=feat3D(SIMV.T); V3.thr=thr3D(SIMV.T); V3.sub=subModel3D(SIMV.T); V3.mT=SIMV.T;
+  const cw=Math.round(Wc*dpr), ch_=Math.round(Hc*dpr); if(cv.style.height!==Hc+'px') cv.style.height=Hc+'px'; if(cv.width!==cw) cv.width=cw; if(cv.height!==ch_) cv.height=ch_; const W=cv.width, H=cv.height; // rozmiar płótna tylko przy zmianie (zmiana = nowy bufor)
+  const G=gl3d(cv), ov=G?ov3d(cv):null, c=G?ov.getContext('2d'):cv.getContext('2d'); if(G){ if(ov.width!==W) ov.width=W; if(ov.height!==H) ov.height=H; if(ov.style.height!==Hc+'px') ov.style.height=Hc+'px'; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,W,H); }
+  const VB=G?new FBuf():[]; // wierzchołki dla WebGL: x,y,z, nx,ny,nz, r,g,b, połysk
+  if(V3.mT!==SIMV.T||!V3.model||force){ V3.model=model1D(SIMV.T,undefined,undefined,undefined,true); V3.feat=feat3D(SIMV.T); V3.thr=thr3D(SIMV.T); V3.sub=subModel3D(SIMV.T); V3.mT=SIMV.T;
     if(V3.sub){ const m=V3.model, ro=Float32Array.from(m.ro), ri=Float32Array.from(m.ri); for(let i=0;i<m.n;i++) if(m.z0+i*m.dz>=V3.sub.zc-1e-6){ ro[i]=0; ri[i]=0; } V3.model={...m,ro,ri}; } } // przechwycona część odjechała z wrzecionem 2
   const hasB=!!SIMV.hasB, sOnly=hasB&&!!SIMV.subOnly, M=V3.model, FE=V3.feat, TH=V3.thr||[], loops=profileLoops(M), st=SIMV.stock;
   // wrzeciono 2: pozycja osi B w tej chwili (jak w 2D), detal we wrz. 2: z_świat = (czoło szczęk wrz. 2) − u0 − z_wrz2
@@ -5888,11 +5970,13 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
   // wrzeciono: detal i szczęki obracają się podczas symulacji (gdy wrzeciono pracuje)
   const cs0=SIMV.segs[Math.min(SIMV.idx,SIMV.segs.length-1)]; if(SIMV.playing&&cs0&&cs0.S>0&&!cs0.cm) V3.ph=((V3.ph||0)+Math.min(0.15,(now-(V3.pt||now))/1000)*2*Math.PI*0.8)%(2*Math.PI); V3.pt=now;
   if(cs0&&cs0.cm) V3.ph=((cs0.c||0)*Math.PI/180)%(2*Math.PI); /* oś C: detal obrócony do kąta C – frez zawsze u góry */
-  const PH=V3.ph||0, cph=Math.cos(PH), sph=Math.sin(PH), R2=q=>[q[0]*cph-q[1]*sph,q[0]*sph+q[1]*cph,q[2]];
+  const PHr=V3.ph||0, PH=G?0:PHr, cph=Math.cos(PH), sph=Math.sin(PH), R2=q=>[q[0]*cph-q[1]*sph,q[0]*sph+q[1]*cph,q[2]]; // WebGL: obrót wrzeciona w shaderze
   const shadeC=(n3,b)=>{ const d=Math.max(0,n3[0]*L[0]+n3[1]*L[1]+n3[2]*L[2]), k=0.38+0.62*d; return `rgb(${b.map(x=>Math.round(x*k)).join(',')})`; };
   // jedna ściana: P – wierzchołki (świat), n – normalna (świat), b – kolor, o: {vn – normalne w wierzchołkach, s – połysk, bias, dec – naklejka}
   let XF=null; // lustro z dla wrzeciona 2: z → Zp − z
-  const emit=(P,n,b,o)=>{ o=o||{}; if(XF){ const Zp=XF; P=P.map(q=>[q[0],q[1],Zp-q[2]]); n=[n[0],n[1],-n[2]]; if(o.vn) o={...o,vn:o.vn.map(v=>[v[0],v[1],-v[2]])}; } if(G){ const s=o.s??0.5, cr=b[0]/255, cg=b[1]/255, cb=b[2]/255; for(let i=1;i<P.length-1;i++) for(const k2 of [0,i,i+1]){ const q=P[k2], m=o.vn?o.vn[k2]:n; VB.push(q[0],q[1],q[2],m[0],m[1],m[2],cr,cg,cb,s); } return; }
+  const emit=(P,n,b,o)=>{ o=o||{}; if(XF){ const Zp=XF; P=P.map(q=>[q[0],q[1],Zp-q[2]]); n=[n[0],n[1],-n[2]]; if(o.vn) o={...o,vn:o.vn.map(v=>[v[0],v[1],-v[2]])}; }
+    if(G){ const s=o.s??0.5, cr=b[0]/255, cg=b[1]/255, cb=b[2]/255, B=emit.buf, nt=P.length-2; if(nt<1) return; B.need(nt*30); const A=B.a; let k=B.n;
+      for(let i=1;i<P.length-1;i++) for(let w=0;w<3;w++){ const k2=w===0?0:w===1?i:i+1, q=P[k2], m=o.vn?o.vn[k2]:n; A[k]=q[0]; A[k+1]=q[1]; A[k+2]=q[2]; A[k+3]=m[0]; A[k+4]=m[1]; A[k+5]=m[2]; A[k+6]=cr; A[k+7]=cg; A[k+8]=cb; A[k+9]=s; k+=10; } B.n=k; return; }
     const n3=rotN(...n); if(n3[2]<=(o.dec?0.02:0)) return; const v=P.map(q=>pr(...q)); polys.push({v,z:v.reduce((s2,q)=>s2+q[2],0)/v.length+(o.bias||0),col:o.dec?'rgb(28,33,40)':shadeC(n3,b)}); };
   const face=(P,b,ctr,bias)=>{ const a=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]], c2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]]; let n=[a[1]*c2[2]-a[2]*c2[1],a[2]*c2[0]-a[0]*c2[2],a[0]*c2[1]-a[1]*c2[0]]; const nl=Math.hypot(...n); if(nl<1e-12) return;
     n=n.map(x=>x/nl); const fc=[0,1,2].map(k=>P.reduce((s2,q)=>s2+q[k],0)/P.length); if((fc[0]-ctr[0])*n[0]+(fc[1]-ctr[1])*n[1]+(fc[2]-ctr[2])*n[2]<0) n=n.map(x=>-x);
@@ -5909,15 +5993,23 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
     for(let k=0;k<3;k++){ const a=k*2*Math.PI/3+Math.PI/6, u=[Math.cos(a),Math.sin(a),0], w=[-Math.sin(a),Math.cos(a),0];
       box([u[0]*R-w[0]*jw/2,u[1]*R-w[1]*jw/2,zj-jl],u.map(x=>x*jh),w.map(x=>x*jw),[0,0,jl],[128,136,148],true);
       { const ww=jw*0.94, r0=R+jh*0.55; box([u[0]*r0-w[0]*ww/2,u[1]*r0-w[1]*ww/2,zj-jl-0.6],u.map(x=>x*(jh*0.45+2)),w.map(x=>x*ww),[0,0,jl*0.45+0.6],[112,120,132],true); } } }; // stopień szczęki – bez wspólnych płaszczyzn (bez migotania)
+  /* detal i uchwyt (obracają się): w WebGL siatka budowana tylko, gdy zmienił się materiał / położenie wrz. 2 – obrót kątem w shaderze */
+  const mh=m=>{ if(!m) return ''; let a=0, b2=0; for(let i=0;i<m.n;i++){ a+=m.ro[i]*(1+i*1e-3); b2+=m.ri[i]*(1+(i%13)); } return a.toFixed(4)+','+b2.toFixed(4)+','+m.n+','+m.z0; };
+  const RK=G?[mh(M),SP?mh(SP.M)+JSON.stringify(SP.FE)+SP.u0:'',sOnly,hasB,foc,Fz.toFixed(4),span.toFixed(3),st.D,st.L,st.bore,JSON.stringify(FE),JSON.stringify(TH)].join('|'):null;
+  const RB=G?(V3.rot||(V3.rot={buf:new FBuf(),dirty:true})):null, rebuild=!G||RB.key!==RK||RB.g!==G;
+  emit.buf=G?RB.buf:null; if(G&&rebuild){ RB.buf.n=0; RB.key=RK; RB.dirty=true; }
+  if(rebuild){
   chuck(hasB?mainJawZ(st):-st.L,!sOnly,hasB?1:0,MCH.R,MCH.t);
-  if(hasB){ XF=Fz; chuck(0,!!SP,2,subChR(),85); XF=null; } // wrzeciono 2 (oś B): uchwyt odbity, szczęki w Fz
+  if(hasB){ XF=Fz; chuck(0,!!SP,2,subChR(),85); XF=null; } } // wrzeciono 2 (oś B): uchwyt odbity, szczęki w Fz
   // narzędzie w aktualnym położeniu – z góry, jak głowica (nie obraca się z detalem); X promieniowo = oś pionowa ekranu
   if(cs0&&cs0.sub&&cs0.fF!=null) XF=cs0.fF-cs0.u0; // narzędzie przy wrzecionie 2: w układzie wrz. 2, odbite
   let TIP=null; /* narzędzie = kropka w punkcie programowanym (jak w podglądzie) – bez bryły płytki i oprawki */
   if(cs0&&SIMV.source){ const pos=SIMV.idx>=SIMV.segs.length?cs0.P[cs0.P.length-1]:segAt(cs0,SIMV.frac); const fy=SIMV.idx>=SIMV.segs.length?1:SIMV.frac, yy=(cs0.y0||0)+((cs0.y1||0)-(cs0.y0||0))*fy; TIP=[yy,pos.r,XF!=null?XF-pos.z:pos.z]; TIP.xv=2*pos.r; TIP.zv=pos.z; TIP.z0=XF!=null?XF:0; }
   XF=null;
-  if(!sOnly) partMesh3D(M,FE,TH,PH,span,emit);
-  if(SP){ XF=Fz-SP.u0; partMesh3D(SP.M,SP.FE,SP.TH,PH,span,emit); XF=null; } // detal we wrzecionie 2
+  if(rebuild){ const EC1=G?(V3.ec1||(V3.ec1={})):null, EC2=G?(V3.ec2||(V3.ec2={})):null;
+  if(!sOnly){ if(EC1) EC1.pre='m'; partMesh3D(M,FE,TH,PH,span,emit,EC1); }
+  if(SP){ XF=Fz-SP.u0; if(EC2) EC2.pre='s'+XF.toFixed(4); partMesh3D(SP.M,SP.FE,SP.TH,PH,span,emit,EC2); XF=null; } } // detal we wrzecionie 2
+  if(G) emit.buf=VB; // dalej: narzędzie (nie obraca się z detalem)
   if(TIP&&cs0){ /* narzędzie = sama płytka / ostrze w 3D (bez oprawki), z głębią – chowa się za detalem */
     let parts=[]; try{ parts=toolParts(toolKind(cs0.tool)); }catch(e){}
     const sz=cs0.sub?-1:1, ur=[0,1], ul=[-1,0]; /* oś X maszyny = pion ekranu (detal obraca się do kąta C), Y = bok */
@@ -5931,10 +6023,12 @@ function sim3dDraw(force){ const cv=$('#sim3d'); if(!cv||cv.hidden||!SIMV.stock)
       else { const N=20, col=pt.hss?HSS:GOLD, ax=pt.ax; face.s=0.8;
         const ring=(z,r)=>Array.from({length:N},(_,i)=>{ const a=i*2*Math.PI/N, c1=Math.cos(a)*r, s1=Math.sin(a)*r; return ax==='z'?W3(z,c1,s1):W3(c1,z,s1); });
         const axP=z=>ax==='z'?W3(z,0,0):W3(0,z,0);
-        for(let k2=1;k2<pt.pts.length;k2++){ const [z0,r0]=pt.pts[k2-1],[z1,r1]=pt.pts[k2], R0=ring(z0,r0), R1=ring(z1,r1), cm=axP((z0+z1)/2);
-          for(let i=0;i<N;i++){ const j=(i+1)%N; face([R0[i],R0[j],R1[j],R1[i]],col,cm); } } } });
+        const Rm=Math.max(...pt.pts.map(q=>q[1])), hs=Math.max(0.25,Rm*0.28), DK=col.map(x=>x*0.62); // rowki wiórowe – śrubowe pasy
+        for(let k2=1;k2<pt.pts.length;k2++){ const [z0,r0]=pt.pts[k2-1],[z1,r1]=pt.pts[k2], m=Math.max(1,Math.min(60,Math.ceil(Math.abs(z1-z0)/hs)));
+          for(let q=0;q<m;q++){ const za=z0+(z1-z0)*q/m, zb=z0+(z1-z0)*(q+1)/m, ra=r0+(r1-r0)*q/m, rb=r0+(r1-r0)*(q+1)/m, R0=ring(za,ra), R1=ring(zb,rb), cm=axP((za+zb)/2), sI=Math.floor((za+zb)/2/hs), fl=Math.abs(z1-z0)>1e-6;
+            for(let i=0;i<N;i++){ const j=(i+1)%N; face([R0[i],R0[j],R1[j],R1[i]],fl&&(((i+sI)%10)+10)%10<3?DK:col,cm); } } } } });
     face.s=0.6; }
-  if(G) gl3dRender(G,VB,W,H,{sa,ca,se,ce,zmid,sc,Dr:span*2+400,ox:OX,oy:OY});
+  if(G){ RB.ph=PHr; gl3dRender(G,VB,W,H,{sa,ca,se,ce,zmid,sc,Dr:span*2+400,ox:OX,oy:OY,rot:RB}); }
   else { polys.sort((a,b)=>a.z-b.z);
   c.fillStyle=tok('--sim-bg'); c.fillRect(0,0,W,H);
   polys.forEach(q=>{ c.beginPath(); q.v.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.fillStyle=q.col; c.fill(); c.strokeStyle=q.col; c.lineWidth=0.6; c.stroke(); }); }
@@ -6177,8 +6271,10 @@ let _lastLine=-1;
 function simReadout(seg,pos){
   const f=SIMV.idx>=SIMV.segs.length?1:SIMV.frac, y=seg.y0+(seg.y1-seg.y0)*f;
   const bb=seg.b0+(seg.b1-seg.b0)*f;
-  $('#simRO').innerHTML=[['X',F(pos.r*2)],['Z',F(seg.sub?-pos.z:pos.z)+(seg.sub?' ('+S.subWcs+')':'')],['Y',F(y)],['C',F(seg.c)+'°'],...(SIMV.hasB?[['B',F(bb)]]:[]),['T',p2(seg.tool)],['S',seg.S+' obr/min'],['F',seg.k==='r'?'G00':(F(seg.F)+(seg.fpr?' mm/obr':' mm/min'))],['Czas',fmtT(SIMV.T)+' / '+fmtT(SIMV.total)]]
-    .map(([k,v])=>`<div data-k="${k}"><span>${k}</span><b title="${v}">${v}</b></div>`).join('');
+  { const rows=[['X',F(pos.r*2)],['Z',F(seg.sub?-pos.z:pos.z)+(seg.sub?' ('+S.subWcs+')':'')],['Y',F(y)],['C',F(seg.c)+'°'],...(SIMV.hasB?[['B',F(bb)]]:[]),['T',p2(seg.tool)],['S',seg.S+' obr/min'],['F',seg.k==='r'?'G00':(F(seg.F)+(seg.fpr?' mm/obr':' mm/min'))],['Czas',fmtT(SIMV.T)+' / '+fmtT(SIMV.total)]];
+    const el=$('#simRO'), key=rows.map(r=>r[0]).join(); const R=simReadout.c||(simReadout.c={});
+    if(R.key!==key||!R.b||!R.b[0]||!R.b[0].isConnected){ R.key=key; el.innerHTML=rows.map(([k,v])=>`<div data-k="${k}"><span>${k}</span><b title="${v}">${v}</b></div>`).join(''); R.b=[...el.querySelectorAll('b')]; }
+    else rows.forEach(([k,v],i)=>{ const b=R.b[i]; if(b.textContent!==v){ b.textContent=v; b.title=v; } }); } // tylko zmienione wartości (bez przebudowy paska w każdej klatce)
   $('#simSlider').value=SIMV.total>0?Math.round(SIMV.T/SIMV.total*1000):0;
   if(seg.line!==_lastLine){ _lastLine=seg.line; const L=$('#simList'); L.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur')); const el=L.querySelector(`[data-i="${seg.line}"]`);
     if(el){ el.classList.add('cur'); const top=el.offsetTop-L.offsetTop; if(top<L.scrollTop+20||top>L.scrollTop+L.clientHeight-40) L.scrollTop=top-L.clientHeight/3; } }
@@ -6189,11 +6285,12 @@ function simWarnList(){
   $('#simWarns').innerHTML=it.length?it.map(w=>`<div class="w ${w.lvl==='bad'?'bad':''}">${w.line>=0?`<button class="lnk" data-go="${w.line}">linia ${(SIMV.inv&&SIMV.inv[w.line]!=null?SIMV.inv[w.line]:w.line)+1}</button> `:''}${esc(w.m)}</div>`).join('')
     :`<div class="w ok">Brak kolizji i błędów do tej chwili symulacji. Czas cyklu ok. ${fmtT(SIMV.total)} (bez przyspieszeń osi).</div>`;
 }
-function simTick(ts){ if(!SIMV.playing) return; const dt=Math.min(0.1,(ts-SIMV.last)/1000); SIMV.last=ts;
+function simTick(ts){ SIMV.raf=0; if(!SIMV.playing) return; const dt=Math.min(0.1,(ts-SIMV.last)/1000); SIMV.last=ts;
   simProgress(SIMV.T+dt*SIMV.speed); simDraw();
-  if(SIMV.T>=SIMV.total){ SIMV.playing=false; $('#simPlay').textContent='▶ Start'; return; } requestAnimationFrame(simTick); }
+  if(SIMV.T>=SIMV.total){ SIMV.playing=false; $('#simPlay').textContent='▶ Start'; return; } SIMV.raf=requestAnimationFrame(simTick); }
 function simPlay(on){ SIMV.playing=on??!SIMV.playing; $('#simPlay').textContent=SIMV.playing?'❚❚ Pauza':'▶ Start';
-  if(SIMV.playing){ if(SIMV.T>=SIMV.total) simReplay(0); SIMV.last=performance.now(); requestAnimationFrame(simTick); } }
+  if(SIMV.playing){ if(SIMV.T>=SIMV.total) simReplay(0); SIMV.last=performance.now(); if(!SIMV.raf) SIMV.raf=requestAnimationFrame(simTick); } // jedna pętla animacji (pauza+start nie dubluje klatek)
+  else if(SIMV.raf){ cancelAnimationFrame(SIMV.raf); SIMV.raf=0; } }
 function simGoLine(i){ const s=SIMV.segs.find(x=>x.line>=i); simPlay(false); simReplay(s?s.t0+1e-6:SIMV.total); }
 
 /* UI symulatora */
