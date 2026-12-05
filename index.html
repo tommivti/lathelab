@@ -2976,7 +2976,8 @@ function generate(S,ops){
     if(has(S.liveCW)||has(S.liveCCW)) used.push(`${S.liveCW}/${S.liveCCW}/${S.liveStop} – narzędzia napędzane`);
     if(has(S.clampOn)) used.push(`${S.clampOn}/${S.clampOff} – hamulec osi C`);
     if(mach.sub&&ops.some(o=>o.type==='xfer'||opSp2(o,S,mach))) used.push(`${S.sp2CW}/${S.sp2CCW}/${S.sp2Stop} – wrzeciono 2, ${S.ch2Close}/${S.ch2Open} – uchwyt wrzeciona 2, ${S.syncOn} / ${S.syncOff} – synchronizacja, ${S.bHome} – wrzeciono 2 na bazę`);
-    if(used.length) warns.push({op:-1,m:`Program używa kodów M: ${used.join('; ')}. ${mach.cs==='mapps'?'Kody dla DMG MORI MAPPS przyjęto z dostępnych opisów (M45/M245/M46 – z instrukcji NL), reszta wymaga potwierdzenia na Twojej maszynie.':'To typowe kody (np. Doosan) – na Twojej maszynie mogą być inne.'} Sprawdź je w instrukcji maszyny (lista kodów M) i w razie potrzeby popraw w Ustawienia → Kody M.${has(S.catchOn)?' Jeśli maszyna nie ma chwytacza, wyłącz opcję chwytaka w operacji przecinania.':''}`,lvl:'warn'}); }
+    const mcKey=S.machine+'|'+used.join(';'); /* operator potwierdził te kody – ostrzeżenie wraca dopiero, gdy zmieni się maszyna albo kody */
+    if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`Program używa kodów M: ${used.join('; ')}. ${mach.cs==='mapps'?'Kody dla DMG MORI MAPPS przyjęto z dostępnych opisów (M45/M245/M46 – z instrukcji NL), reszta wymaga potwierdzenia na Twojej maszynie.':'To typowe kody (np. Doosan) – na Twojej maszynie mogą być inne.'} Sprawdź je w instrukcji maszyny (lista kodów M) i w razie potrzeby popraw w Ustawienia → Kody M.${has(S.catchOn)?' Jeśli maszyna nie ma chwytacza, wyłącz opcję chwytaka w operacji przecinania.':''}`,lvl:'warn'}); }
   threadChamferCheck(ops).forEach(w=>warns.push(w));
   if(mach.verify) warns.push({op:-1,m:mach.ctrl==='iso'?'Kod ISO bez cykli: same ruchy G00/G01/G02/G03/G32. Pierwszy program uruchom w trybie graficznym sterowania albo na sucho.':`${mach.verify}: program jest zapisany w formacie Fanuc (cykle G71, G76 itd.). To sterowanie zwykle go przyjmuje, ale nie zostało to sprawdzone na maszynie. Pierwszy program uruchom w trybie graficznym sterowania albo na sucho (Dry Run).`,lvl:'warn'});
   // WRZECIONO 2: detal odwrócony – lustro Z (Z+ w materiał), G02↔G03, G41↔G42
@@ -3312,7 +3313,7 @@ function renderOut(){
   const wo={}; r.warns.forEach(x=>{ if(x.op>=0) wo[x.op]=wo[x.op]==='bad'||x.lvl==='bad'?'bad':'warn'; });
   document.querySelectorAll('#opList li[data-i]').forEach(li=>{ const i=+li.dataset.i; let bd=li.querySelector('.wbadge'); if(!wo[i]){ if(bd) bd.remove(); return; }
     if(!bd){ bd=document.createElement('span'); li.querySelector('.num').append(bd); } bd.className='wbadge '+wo[i]; bd.title=wo[i]==='bad'?'Błąd w tej operacji – szczegóły po wybraniu operacji':'Ostrzeżenie w tej operacji – szczegóły po wybraniu operacji'; });
-  const w=r.warns.map((x,i)=>`<div class="w ${x.lvl==='bad'?'bad':''}">${x.op>=0?`<b>Op. ${x.op+1}:</b> `:''}${esc(x.m)}${x.fix?`<div class="wfix"><button class="btn sm" data-fix="${i}">🔧 Napraw</button></div>`:''}</div>`);
+  const w=r.warns.map((x,i)=>`<div class="w ${x.lvl==='bad'?'bad':''}">${x.op>=0?`<b>Op. ${x.op+1}:</b> `:''}${esc(x.m)}${x.fix?`<div class="wfix"><button class="btn sm" data-fix="${i}">🔧 Napraw</button></div>`:''}${x.ack?`<div class="wfix"><button class="btn sm" data-ack="${i}">✓ Sprawdziłem – kody się zgadzają, nie pokazuj więcej</button></div>`:''}</div>`);
   const nf=r.warns.filter(x=>x.fix).length;
   if(FIXLOG) w.unshift(`<div class="w ok fixlog"><b>${FIXLOG.done.length?'Naprawiono:':'Nic nie zostało zmienione.'}</b>${FIXLOG.done.length?`<ul>${FIXLOG.done.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:''}${r.warns.length?`<div class="note">Pozostałe ostrzeżenia (poniżej) wymagają Twojej decyzji albo sprawdzenia na maszynie.</div>`:''}<div class="wfix"><button class="btn sm" id="fixUndo">Cofnij naprawy</button><button class="btn sm" id="fixClose">Zamknij raport</button></div></div>`);
   if(nf>1) w.unshift(`<div class="wfixall"><button class="btn pri sm" id="fixAll">🔧 Napraw wszystko, co się da (${nf})</button><span class="note">Program pokaże, co zmienił. Można cofnąć.</span></div>`);
@@ -3886,6 +3887,7 @@ $('#wBtn').addEventListener('click',e=>{ e.stopPropagation(); wToggle(); });
 $('#warns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation();
   if(b.id==='fixAll'){ fixWarnings(LASTW); return; }
   if(b.dataset.fix!==undefined){ const wv=LASTW[+b.dataset.fix]; if(wv) fixWarnings([wv]); return; }
+  if(b.dataset.ack!==undefined){ const wv=LASTW[+b.dataset.ack]; if(wv&&wv.ack){ S.mcOk={...(S.mcOk||{}),[wv.ack]:1}; renderAll(); toast('Ostrzeżenie o kodach M ukryte. Pojawi się znowu, jeśli zmienisz maszynę albo kody M.'); } return; }
   if(b.id==='fixUndo'&&FIXLOG){ OPS=FIXLOG.old; FIXLOG=null; renderAll(); toast('Cofnięto naprawy'); return; }
   if(b.id==='fixClose'){ FIXLOG=null; renderOut(); return; } });
 document.addEventListener('click',e=>{ const oc=document.querySelector('.out-col'); if(oc&&oc.classList.contains('wopen')&&!e.target.closest('#warns')&&!e.target.closest('#wBtn')) wToggle(false); });
