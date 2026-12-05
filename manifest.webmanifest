@@ -1,12 +1,11 @@
 {
- "name": "LatheLAB – G-kod na tokarki CNC",
+ "name": "LatheLAB – CNC lathe G-code",
  "short_name": "LatheLAB",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "background_color": "#2a2c36",
  "theme_color": "#2a2c36",
- "lang": "pl",
  "icons": [
   {
    "src": "icon-192.png",
