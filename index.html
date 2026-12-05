@@ -6172,14 +6172,13 @@ function simRebuild(){
   if(SIMV.mode3d==null){ let o=false; try{ o=localStorage.getItem('lynxgc_3d')==='1'; }catch(e){} if(o) set3d(true); else SIMV.mode3d=false; } else if(SIMV.mode3d) sim3dDraw(true);
 }
 /* rodzaje operacji – stałe kolory (te same w jasnym i ciemnym motywie), ink = kolor napisu na pasku, ln = kolor linii toru w 2D na jasnym tle */
-const OCAT={turn:{n:'Toczenie zewnętrzne OD',c:'#6a55ff'},bore:{n:'Toczenie wewnętrzne ID',c:'#18f0dc',dk:1,ln:'#0d9e90'},face:{n:'Planowanie czoła',c:'#b9a6ff',dk:1,ln:'#8f74f5'},drill:{n:'Otwory (wiercenie, nawiercanie, rozwiercanie)',c:'#0a8fc0'},
-  thr:{n:'Gwinty (nóż, gwintownik)',c:'#fed25f',dk:1,ln:'#c99a00'},part:{n:'Rowki i przecinanie',c:'#d0136f'},mill:{n:'Frezowanie',c:'#00ba56'},aux:{n:'Inne',c:'#7d8594'}};
+const OCAT={turn:{n:'Toczenie zewnętrzne OD',c:'#818cf8',g:'#a78bfa',ln:'#6366f1'},bore:{n:'Toczenie wewnętrzne ID',c:'#4338ca',g:'#6d28d9',ls:1},face:{n:'Planowanie czoła',c:'#e879f9',g:'#a855f7'},
+  drill:{n:'Otwory (wiercenie, nawiercanie, rozwiercanie)',c:'#22d3ee',g:'#38bdf8',dk:1,ln:'#0891b2'},thr:{n:'Gwinty (nóż, gwintownik)',c:'#fde047',g:'#facc15',dk:1,ln:'#ca9a00'},part:{n:'Rowki i przecinanie',c:'#fb7185',g:'#ec4899'},mill:{n:'Frezowanie',c:'#34d399',g:'#14b8a6',ln:'#10b981'},aux:{n:'Inne',c:'#94a3b8',g:'#64748b'}};
 const OCAT_ORD=['turn','bore','face','drill','thr','part','mill','aux'];
 function opCatOf(t){ if(['g71','g73','cont','trn','g90','backch'].includes(t)) return 'turn'; if(['g72','g94'].includes(t)) return 'face';
   if(['g74','spot','center','ream','g83','g87'].includes(t)) return 'drill'; if(['g76','g92','tapz','g84','g88'].includes(t)) return 'thr';
   if(['grv','cut','g75','part','xfer'].includes(t)) return 'part'; if(['key','faceslot','flat','pocket'].includes(t)) return 'mill'; return 'aux'; }
-function ocHatch(k){ const o=OCAT[k], hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), a=hx(o.c), b=[0,0,0], t=o.dk?0.17:0.22;
-  const d='#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join(''); return `repeating-linear-gradient(135deg,${o.c} 0 6px,${d} 6px 10px)`; }
+function ocFill(k,r){ const o=OCAT[k], base=o.g?`linear-gradient(90deg,${o.c},${o.g})`:o.c; return (r?`repeating-linear-gradient(135deg,rgba(0,0,0,0) 0 6px,${o.ls?'rgba(255,255,255,.2)':`rgba(0,0,0,${o.dk?.13:.2})`} 6px 10px),`:'')+base; }
 function isDarkTheme(){ const t=document.documentElement.getAttribute('data-theme'); return t?t==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches); }
 /* rodzaj + etap każdego ruchu: z operacji generatora (posuw zgrubny/wykańczający, narzędzie na gotowo) albo – dla wczytanego programu – z narzędzia */
 function segOpClass(sg){ if(sg._oc&&sg._oc.src===SIMV.source) return sg._oc; const k=segOpClass0(sg); k.src=SIMV.source; sg._oc=k; return k; }
@@ -6207,14 +6206,14 @@ function simOpsBuild(){ const box=$('#simOps'), lg=$('#simCat'); if(!box) return
   const lbl=q=>{ const op=q.i>=0?OPS[q.i]:null, cy=op&&CY[op.type], p=op?resolveParams(op,S):null, side=p&&p.side?' '+p.side:'';
     return `<b>T${p2(q.tool)} · ${OCAT[q.c].n.replace(/ \(.*\)/,'')} ${q.r?'zgrubnie':'na gotowo'}</b><br><span>${cy?cy.name+' · ':''}${fmtT(q.a)} – ${fmtT(q.z)} · kliknij = skok do operacji</span>`; };
   box.innerHTML=P.map((q,j)=>{ const o=OCAT[q.c], w=T>0?(q.z-q.a)/T:0;
-    return `<button type="button" class="op${o.dk?' dk':''}" data-j="${j}" aria-label="T${p2(q.tool)} ${o.n} ${q.r?'zgrubnie':'na gotowo'}, ${fmtT(q.a)}" style="left:calc(${(T>0?q.a/T:0)*100}% + 1px);width:calc(${w*100}% - 2px);background:${q.r?ocHatch(q.c):o.c}"><span>T${p2(q.tool)}</span></button>`; }).join('')+'<div class="now" id="simOpNow"></div>'; simOpsFit();
+    return `<button type="button" class="op${o.dk?' dk':''}" data-j="${j}" aria-label="T${p2(q.tool)} ${o.n} ${q.r?'zgrubnie':'na gotowo'}, ${fmtT(q.a)}" style="left:calc(${(T>0?q.a/T:0)*100}% + 1px);width:calc(${w*100}% - 2px);background:${ocFill(q.c,q.r)}"><span>T${p2(q.tool)}</span></button>`; }).join('')+'<div class="now" id="simOpNow"></div>'; simOpsFit();
   const tip=$('#simOpTip');
   box.onclick=e=>{ const b=e.target.closest('.op'); if(!b) return; const q=P[+b.dataset.j]; simPlay(false); simReplay(q.a+1e-6); };
   box.onmousemove=e=>{ const b=e.target.closest('.op'); if(!b){ tip.hidden=true; return; } const q=P[+b.dataset.j]; tip.innerHTML=lbl(q); tip.hidden=false;
     const par=tip.offsetParent||document.body, pr=par.getBoundingClientRect(), br=box.getBoundingClientRect(), tw=tip.offsetWidth;
     tip.style.left=Math.max(0,Math.min(pr.width-tw,e.clientX-pr.left-tw/2))+'px'; tip.style.top=(br.top-pr.top-tip.offsetHeight-8)+'px'; };
   box.onmouseleave=()=>{ tip.hidden=true; };
-  const used=OCAT_ORD.filter(k=>P.some(q=>q.c===k)), anyR=P.some(q=>q.r), sw=k=>`<i style="background:${OCAT[k].c}"></i>`;
+  const used=OCAT_ORD.filter(k=>P.some(q=>q.c===k)), anyR=P.some(q=>q.r), sw=k=>`<i style="background:${ocFill(k,false)}"></i>`;
   lg.innerHTML=used.map(k=>`<span>${sw(k)}${OCAT[k].n}</span>`).join('')+(anyR?`<span class="st"><i style="background:repeating-linear-gradient(135deg,var(--mute) 0 6px,var(--panel2) 6px 10px)"></i>zgrubnie</span><span class="gl"><i style="background:var(--mute)"></i>na gotowo</span>`:'');
   simOpsMark(); }
 /* numer narzędzia tylko tam, gdzie się mieści */
