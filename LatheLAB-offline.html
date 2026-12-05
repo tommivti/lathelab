@@ -595,7 +595,7 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 .hft small{flex-basis:100%;color:var(--mute);font:9.5px var(--f-mono)}
 .hero-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--line);border-radius:var(--r);color:var(--mute);text-align:center;padding:20px}
 .hero-empty b{color:var(--fg);font-size:17px}
-.pgrid .ops .num{width:24px;height:24px;border-radius:50%;background:var(--oc,var(--accent));color:#fff;display:grid;place-items:center;font:800 11.5px var(--f-body);text-align:center}
+.pgrid .ops .num{width:24px;height:24px;border-radius:50%;background:var(--oc,var(--accent));color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);display:grid;place-items:center;font:800 11.5px var(--f-body);text-align:center}
 .pgrid .ops li.sel{border-color:var(--oc,var(--accent))}
 .pgrid .add .row{flex-wrap:wrap}
 @media (min-width:1181px){
@@ -3195,7 +3195,7 @@ const stageOf=o=>{ const c=CY[o.type]; if(!c||!o.p) return null; const k=c.stage
 const stageTag=o=>{ const v=stageOf(o); return v==='r'?' – zgrubnie':v==='f'?' – na gotowo':''; };
 function renderOps(){ setTimeout(()=>{ try{ if(LAST) renderOutBadges(); }catch(e){} },0);
   $('#opCount').textContent=OPS.length?`${OPS.length} op.`:'';
-  $('#opList').innerHTML=OPS.length?OPS.map((o,i)=>{const c=CY[o.type];const sk=stageOf(o), sb=sk==='r'?'<em class="stg r" title="Obróbka zgrubna">zgrubnie</em>':sk==='f'?'<em class="stg f" title="Obróbka na gotowo (wykańczająca)">na gotowo</em>':''; return `<li class="${i===SEL?'sel':''}" data-i="${i}" style="--oc:${opColor(i)}" title="${esc(`${i+1}. ${c.name}${stageTag(o)} · ${opCodes(i)}${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}`)}"><span class="num">${i+1}</span><span class="nm"><b>${esc(c.name)}</b><span>${sb}<span class="opc" data-i="${i}">${esc(opCodes(i))}</span>${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}${opSp2(o)&&o.type!=='xfer'?' · WRZ 2':''}</span></span><span class="ctl"><button class="icon-btn" data-a="up" data-i="${i}" aria-label="W górę">↑</button><button class="icon-btn" data-a="dn" data-i="${i}" aria-label="W dół">↓</button><button class="icon-btn" data-a="cp" data-i="${i}" aria-label="Duplikuj">⧉</button><button class="icon-btn" data-a="rm" data-i="${i}" aria-label="Usuń">✕</button></span></li>`}).join(''):`<li style="cursor:default"><span></span><span class="note">Brak operacji. Dodaj pierwszą poniżej albo wczytaj przykład.</span><span></span></li>`;
+  $('#opList').innerHTML=OPS.length?OPS.map((o,i)=>{const c=CY[o.type];const sk=stageOf(o), sb=sk==='r'?'<em class="stg r" title="Obróbka zgrubna">zgrubnie</em>':sk==='f'?'<em class="stg f" title="Obróbka na gotowo (wykańczająca)">na gotowo</em>':''; return `<li class="${i===SEL?'sel':''}" data-i="${i}" style="--oc:${opColor(i)}" title="${esc(`${i+1}. ${c.name}${stageTag(o)} · ${opCodes(i)}${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}`)}"><span class="num" style="background:${opNumBg(i)}">${i+1}</span><span class="nm"><b>${esc(c.name)}</b><span>${sb}<span class="opc" data-i="${i}">${esc(opCodes(i))}</span>${c.kind!=='raw'?` · T${p2(o.tool)}${p2(o.off)}`:''}${opSp2(o)&&o.type!=='xfer'?' · WRZ 2':''}</span></span><span class="ctl"><button class="icon-btn" data-a="up" data-i="${i}" aria-label="W górę">↑</button><button class="icon-btn" data-a="dn" data-i="${i}" aria-label="W dół">↓</button><button class="icon-btn" data-a="cp" data-i="${i}" aria-label="Duplikuj">⧉</button><button class="icon-btn" data-a="rm" data-i="${i}" aria-label="Usuń">✕</button></span></li>`}).join(''):`<li style="cursor:default"><span></span><span class="note">Brak operacji. Dodaj pierwszą poniżej albo wczytaj przykład.</span><span></span></li>`;
 }
 function fieldHTML(f,val,rec,id,P){
   const r=rec[f.k]; let chip='';
@@ -5180,7 +5180,9 @@ function partSolid(){
 }
 /* ===== WIDOK „DETAL”: gotowy detal (3D w stylu rysunku) + dymki operacji przypięte do miejsc obróbki ===== */
 const OPC=['#5b5bd6','#0a84ff','#bf5af2','#0f9d8a','#ff6a3d','#e0245e','#c79100','#30b0c7','#8e6cef','#2f9e44'];
-const opColor=i=>OPC[i%OPC.length];
+const opColor=i=>{ const o=OPS[i]; if(!o||!CY[o.type]) return OPC[i%OPC.length]; try{ const q=opCatStage(o); return ocShade(q.c,q.st==='r').c; }catch(e){ return OPC[i%OPC.length]; } };
+/* kółko z numerem na liście: zgrubnie jaśniej z paskami, na gotowo ciemniej, oba etapy = pół na pół */
+function opNumBg(i){ const o=OPS[i]; try{ const q=opCatStage(o); if(q.st==='rf'){ const a=ocShade(q.c,true).c, b=ocShade(q.c,false).c; return `linear-gradient(90deg,${a} 0 50%,${b} 50% 100%)`; } return ocFill(q.c,q.st==='r'); }catch(e){ return opColor(i); } }
 const opShort=o=>{ const c=CY[o.type]; if(!c) return '?'; return c.name.split(' – ')[0].split(' (')[0]+stageTag(o); };
 let _heroT=null;
 function heroQueue(){ clearTimeout(_heroT); _heroT=setTimeout(()=>{ if(VIEW==='prog') try{ heroRender(); }catch(e){ console.error(e); } },140); }
@@ -6178,15 +6180,21 @@ const OCAT_ORD=['turn','bore','face','spot','drill','thr','part','cut','mill','a
 function opCatOf(t){ if(['g71','g73','cont','trn','g90','backch'].includes(t)) return 'turn'; if(['g72','g94'].includes(t)) return 'face';
   if(['spot','center'].includes(t)) return 'spot'; if(['g74','ream','g83','g87'].includes(t)) return 'drill'; if(['g76','g92','tapz','g84','g88'].includes(t)) return 'thr';
   if(['grv','g75'].includes(t)) return 'part'; if(['cut','part','xfer'].includes(t)) return 'cut'; if(['key','faceslot','flat','pocket'].includes(t)) return 'mill'; return 'aux'; }
-function ocFill(k,r){ const o=OCAT[k], base=o.g?`linear-gradient(90deg,${o.c},${o.g})`:o.c; return (r?`repeating-linear-gradient(135deg,rgba(0,0,0,0) 0 6px,${o.ls?'rgba(255,255,255,.2)':`rgba(0,0,0,${o.dk?.13:.2})`} 6px 10px),`:'')+base; }
+/* zgrubnie = jaśniejszy odcień tego samego koloru + paski, na gotowo = ciemniejszy, gładki */
+function ocMix(a,b,t){ const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)), A=h(a), B=h(b); return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function ocShade(k,r){ const o=OCAT[k]||OCAT.aux, g=o.g||o.c; return r?{c:ocMix(o.c,'#ffffff',0.42),g:ocMix(g,'#ffffff',0.42)}:{c:o.c,g}; }
+function ocFill(k,r){ const q=ocShade(k,r), base=`linear-gradient(90deg,${q.c},${q.g})`; return (r?'repeating-linear-gradient(135deg,rgba(0,0,0,0) 0 6px,rgba(0,0,0,.11) 6px 10px),':'')+base; }
+function ocDark(k,r){ const q=ocShade(k,r), h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255), l=c=>{ const [R,G,B]=h(c).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4); return 0.2126*R+0.7152*G+0.0722*B; }; return (l(q.c)+l(q.g))/2>0.42; }
+/* rodzaj i etap operacji (zgrubnie 'r', na gotowo 'f', oba 'rf') */
+function opCatStage(op,p){ p=p||resolveParams(op,S); let c=opCatOf(op.type), st='f';
+  if(p.strat) st=p.strat; else if(p.fin) st=p.fin==='none'?'r':'rf'; else if(p.stage) st=p.stage==='all'?'rf':p.stage;
+  if(st==='rf'&&!['turn','face','part','cut'].includes(c)&&!(p.fR>0)) st='f';
+  if(c==='turn'&&p.side==='ID') c='bore'; return {c,st}; }
 function isDarkTheme(){ const t=document.documentElement.getAttribute('data-theme'); return t?t==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches); }
 /* rodzaj + etap każdego ruchu: z operacji generatora (posuw zgrubny/wykańczający, narzędzie na gotowo) albo – dla wczytanego programu – z narzędzia */
 function segOpClass(sg){ if(sg._oc&&sg._oc.src===SIMV.source) return sg._oc; const k=segOpClass0(sg); k.src=SIMV.source; sg._oc=k; return k; }
 function segOpClass0(sg){ const gen=SIMV.source==='gen'&&LASTR&&LASTR.cops, i=gen?LASTR.cops[sg.line]:-1;
-  if(gen&&i>=0&&OPS[i]){ const op=OPS[i], p=resolveParams(op,S); let c=opCatOf(op.type), st='f';
-    if(p.strat) st=p.strat; else if(p.fin) st=p.fin==='none'?'r':'rf'; else if(p.stage) st=p.stage==='all'?'rf':p.stage;
-    if(st==='rf'&&c!=='turn'&&c!=='face'&&c!=='part'&&c!=='cut'&&!(p.fR>0)) st='f';
-    if(c==='turn'&&p.side==='ID') c='bore';
+  if(gen&&i>=0&&OPS[i]){ const op=OPS[i], p=resolveParams(op,S), cs=opCatStage(op,p), c=cs.c, st=cs.st;
     let r=st==='r';
     if(st==='rf'){ if(p.fin==='other'&&num(p.tF)>0) r=sg.tool!==num(p.tF); else { const fR=num(p.fR), fF=num(p.fF); r=fR>0&&fF>0&&Math.abs(fR-fF)>1e-9&&sg.fpr?Math.abs(sg.F-fR)<Math.abs(sg.F-fF):false; } }
     return {c,r,i}; }
@@ -6206,7 +6214,7 @@ function simOpsBuild(){ const box=$('#simOps'), lg=$('#simCat'); if(!box) return
   const lbl=q=>{ const op=q.i>=0?OPS[q.i]:null, cy=op&&CY[op.type], p=op?resolveParams(op,S):null, side=p&&p.side?' '+p.side:'';
     return `<b>T${p2(q.tool)} · ${OCAT[q.c].n.replace(/ \(.*\)/,'')} ${q.r?'zgrubnie':'na gotowo'}</b><br><span>${cy?cy.name+' · ':''}${fmtT(q.a)} – ${fmtT(q.z)} · kliknij = skok do operacji</span>`; };
   box.innerHTML=P.map((q,j)=>{ const o=OCAT[q.c], w=T>0?(q.z-q.a)/T:0;
-    return `<button type="button" class="op${o.dk?' dk':''}" data-j="${j}" aria-label="T${p2(q.tool)} ${o.n} ${q.r?'zgrubnie':'na gotowo'}, ${fmtT(q.a)}" style="left:calc(${(T>0?q.a/T:0)*100}% + 1px);width:calc(${w*100}% - 2px);background:${ocFill(q.c,q.r)}"><span>T${p2(q.tool)}</span></button>`; }).join('')+'<div class="now" id="simOpNow"></div>'; simOpsFit();
+    return `<button type="button" class="op${ocDark(q.c,q.r)?' dk':''}" data-j="${j}" aria-label="T${p2(q.tool)} ${o.n} ${q.r?'zgrubnie':'na gotowo'}, ${fmtT(q.a)}" style="left:calc(${(T>0?q.a/T:0)*100}% + 1px);width:calc(${w*100}% - 2px);background:${ocFill(q.c,q.r)}"><span>T${p2(q.tool)}</span></button>`; }).join('')+'<div class="now" id="simOpNow"></div>'; simOpsFit();
   const tip=$('#simOpTip');
   box.onclick=e=>{ const b=e.target.closest('.op'); if(!b) return; const q=P[+b.dataset.j]; simPlay(false); simReplay(q.a+1e-6); };
   box.onmousemove=e=>{ const b=e.target.closest('.op'); if(!b){ tip.hidden=true; return; } const q=P[+b.dataset.j]; tip.innerHTML=lbl(q); tip.hidden=false;
@@ -6214,7 +6222,7 @@ function simOpsBuild(){ const box=$('#simOps'), lg=$('#simCat'); if(!box) return
     tip.style.left=Math.max(0,Math.min(pr.width-tw,e.clientX-pr.left-tw/2))+'px'; tip.style.top=(br.top-pr.top-tip.offsetHeight-8)+'px'; };
   box.onmouseleave=()=>{ tip.hidden=true; };
   const used=OCAT_ORD.filter(k=>P.some(q=>q.c===k)), anyR=P.some(q=>q.r), sw=k=>`<i style="background:${ocFill(k,false)}"></i>`;
-  lg.innerHTML=used.map(k=>`<span>${sw(k)}${OCAT[k].n}</span>`).join('')+(anyR?`<span class="st"><i style="background:repeating-linear-gradient(135deg,var(--mute) 0 6px,var(--panel2) 6px 10px)"></i>zgrubnie</span><span class="gl"><i style="background:var(--mute)"></i>na gotowo</span>`:'');
+  lg.innerHTML=used.map(k=>`<span>${sw(k)}${OCAT[k].n}</span>`).join('')+(anyR?`<span class="st"><i style="background:repeating-linear-gradient(135deg,rgba(0,0,0,0) 0 6px,rgba(0,0,0,.11) 6px 10px),#b4bccb"></i>zgrubnie (jaśniej)</span><span class="gl"><i style="background:#64748b"></i>na gotowo (ciemniej)</span>`:'');
   simOpsMark(); }
 /* numer narzędzia tylko tam, gdzie się mieści */
 function simOpsFit(){ const box=$('#simOps'); if(!box||!box.offsetWidth) return; box.querySelectorAll('.op').forEach(b=>{ const sp=b.firstElementChild; if(!sp) return; sp.style.display=''; if(sp.offsetWidth+2>b.offsetWidth) sp.style.display='none'; }); }
