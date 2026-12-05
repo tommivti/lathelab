@@ -6172,28 +6172,29 @@ function simRebuild(){
   if(SIMV.mode3d==null){ let o=false; try{ o=localStorage.getItem('lynxgc_3d')==='1'; }catch(e){} if(o) set3d(true); else SIMV.mode3d=false; } else if(SIMV.mode3d) sim3dDraw(true);
 }
 /* rodzaje operacji – stałe kolory (te same w jasnym i ciemnym motywie), ink = kolor napisu na pasku, ln = kolor linii toru w 2D na jasnym tle */
-const OCAT={turn:{n:'Toczenie OD/ID',c:'#6a55ff'},face:{n:'Planowanie czoła',c:'#b9a6ff',dk:1,ln:'#8f74f5'},drill:{n:'Otwory (wiercenie, nawiercanie, rozwiercanie)',c:'#0a8fc0'},
+const OCAT={turn:{n:'Toczenie zewnętrzne OD',c:'#6a55ff'},bore:{n:'Toczenie wewnętrzne ID',c:'#18f0dc',dk:1,ln:'#0d9e90'},face:{n:'Planowanie czoła',c:'#b9a6ff',dk:1,ln:'#8f74f5'},drill:{n:'Otwory (wiercenie, nawiercanie, rozwiercanie)',c:'#0a8fc0'},
   thr:{n:'Gwinty (nóż, gwintownik)',c:'#fed25f',dk:1,ln:'#c99a00'},part:{n:'Rowki i przecinanie',c:'#d0136f'},mill:{n:'Frezowanie',c:'#00ba56'},aux:{n:'Inne',c:'#7d8594'}};
-const OCAT_ORD=['turn','face','drill','thr','part','mill','aux'];
+const OCAT_ORD=['turn','bore','face','drill','thr','part','mill','aux'];
 function opCatOf(t){ if(['g71','g73','cont','trn','g90','backch'].includes(t)) return 'turn'; if(['g72','g94'].includes(t)) return 'face';
   if(['g74','spot','center','ream','g83','g87'].includes(t)) return 'drill'; if(['g76','g92','tapz','g84','g88'].includes(t)) return 'thr';
   if(['grv','cut','g75','part','xfer'].includes(t)) return 'part'; if(['key','faceslot','flat','pocket'].includes(t)) return 'mill'; return 'aux'; }
-function ocHatch(k){ const o=OCAT[k], hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), a=hx(o.c), b=o.dk?[255,255,255]:[0,0,0], t=o.dk?0.38:0.22;
+function ocHatch(k){ const o=OCAT[k], hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), a=hx(o.c), b=[0,0,0], t=o.dk?0.17:0.22;
   const d='#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join(''); return `repeating-linear-gradient(135deg,${o.c} 0 6px,${d} 6px 10px)`; }
 function isDarkTheme(){ const t=document.documentElement.getAttribute('data-theme'); return t?t==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches); }
 /* rodzaj + etap każdego ruchu: z operacji generatora (posuw zgrubny/wykańczający, narzędzie na gotowo) albo – dla wczytanego programu – z narzędzia */
 function segOpClass(sg){ if(sg._oc&&sg._oc.src===SIMV.source) return sg._oc; const k=segOpClass0(sg); k.src=SIMV.source; sg._oc=k; return k; }
 function segOpClass0(sg){ const gen=SIMV.source==='gen'&&LASTR&&LASTR.cops, i=gen?LASTR.cops[sg.line]:-1;
-  if(gen&&i>=0&&OPS[i]){ const op=OPS[i], p=resolveParams(op,S), c=opCatOf(op.type); let st='f';
+  if(gen&&i>=0&&OPS[i]){ const op=OPS[i], p=resolveParams(op,S); let c=opCatOf(op.type), st='f';
     if(p.strat) st=p.strat; else if(p.fin) st=p.fin==='none'?'r':'rf'; else if(p.stage) st=p.stage==='all'?'rf':p.stage;
     if(st==='rf'&&c!=='turn'&&c!=='face'&&c!=='part'&&!(p.fR>0)) st='f';
+    if(c==='turn'&&p.side==='ID') c='bore';
     let r=st==='r';
     if(st==='rf'){ if(p.fin==='other'&&num(p.tF)>0) r=sg.tool!==num(p.tF); else { const fR=num(p.fR), fF=num(p.fF); r=fR>0&&fF>0&&Math.abs(fR-fF)>1e-9&&sg.fpr?Math.abs(sg.F-fR)<Math.abs(sg.F-fF):false; } }
     return {c,r,i}; }
   if(SIMV._tcS!==SIMV.segs){ SIMV._tcS=SIMV.segs; const L={}; SIMV.segs.forEach(q=>{ if(q.k==='r'||!q.cm) return; const a=q.P[0], b=q.P[q.P.length-1], o=L[q.tool]||(L[q.tool]={m:0});
       if((Math.abs(b.z-a.z)>0.01&&Math.abs(b.r-a.r)>0.01)||Math.abs((q.y1||0)-(q.y0||0))>0.01) o.m=1; }); SIMV._tcL=L; } /* narzędzie napędzane (oś C): tylko ruchy w jednej osi = wiercenie, inaczej frezowanie */
   const lv=SIMV._tcL[sg.tool]; if(lv&&sg.k!=='t') return {c:lv.m?'mill':'drill',r:false,i:-1};
-  let c='turn'; try{ const k=toolKind(sg.tool), tv=k.tv||{}; if(sg.k==='t'||/tap|thr/.test(tv.t||'')) c='thr'; else if(/mill/.test(tv.t||'')) c='mill'; else if(k.k==='drill'||k.k==='cone'||/drill|ream|spot|center/.test(tv.t||'')) c='drill'; else if(tv.t==='blade') c='part'; }catch(e){}
+  let c='turn'; try{ const k=toolKind(sg.tool), tv=k.tv||{}; if(sg.k==='t'||/tap|thr/.test(tv.t||'')) c='thr'; else if(/mill/.test(tv.t||'')) c='mill'; else if(k.k==='drill'||k.k==='cone'||/drill|ream|spot|center/.test(tv.t||'')) c='drill'; else if(tv.t==='blade') c='part'; else if(k.k==='ID') c='bore'; }catch(e){}
   return {c,r:false,i:-1}; }
 /* odcinki paska: kolejne ruchy tej samej operacji / rodzaju / etapu / narzędzia; G00 dołącza do sąsiedniego odcinka */
 function simOpsBuild(){ const box=$('#simOps'), lg=$('#simCat'); if(!box) return; const T=SIMV.total||0, P=[]; let pend=null;
@@ -6204,7 +6205,7 @@ function simOpsBuild(){ const box=$('#simOps'), lg=$('#simCat'); if(!box) return
     const a=pend&&pend.i===k.i?pend.a:sg.t0; pend=null; P.push({i:k.i,c:k.c,r:k.r,tool:sg.tool,a,z:sg.t1,sub:!!sg.sub}); });
   SIMV.opP=P; SIMV.opCur=-1;
   const lbl=q=>{ const op=q.i>=0?OPS[q.i]:null, cy=op&&CY[op.type], p=op?resolveParams(op,S):null, side=p&&p.side?' '+p.side:'';
-    return `<b>T${p2(q.tool)} · ${q.c==='turn'?'Toczenie'+(side||' OD/ID'):OCAT[q.c].n.replace(/ \(.*\)/,'')} ${q.r?'zgrubnie':'na gotowo'}</b><br><span>${cy?cy.name+' · ':''}${fmtT(q.a)} – ${fmtT(q.z)} · kliknij = skok do operacji</span>`; };
+    return `<b>T${p2(q.tool)} · ${OCAT[q.c].n.replace(/ \(.*\)/,'')} ${q.r?'zgrubnie':'na gotowo'}</b><br><span>${cy?cy.name+' · ':''}${fmtT(q.a)} – ${fmtT(q.z)} · kliknij = skok do operacji</span>`; };
   box.innerHTML=P.map((q,j)=>{ const o=OCAT[q.c], w=T>0?(q.z-q.a)/T:0;
     return `<button type="button" class="op${o.dk?' dk':''}" data-j="${j}" aria-label="T${p2(q.tool)} ${o.n} ${q.r?'zgrubnie':'na gotowo'}, ${fmtT(q.a)}" style="left:calc(${(T>0?q.a/T:0)*100}% + 1px);width:calc(${w*100}% - 2px);background:${q.r?ocHatch(q.c):o.c}"><span>T${p2(q.tool)}</span></button>`; }).join('')+'<div class="now" id="simOpNow"></div>'; simOpsFit();
   const tip=$('#simOpTip');
