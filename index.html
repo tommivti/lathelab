@@ -519,6 +519,7 @@ button:focus-visible{outline:none;box-shadow:0 0 0 3.5px color-mix(in srgb,var(-
 pre.gcode{border-radius:0 0 var(--r) var(--r)}
 :is(pre.gcode,.simlist){border-top:1px solid var(--line)}
 :is(.tres,.warns,.mbox,.toast,#pmPop){background:var(--panel-solid)!important}
+.toast{color:var(--fg)!important;border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.28)} /* tekst komunikatu na tle panelu (nie kolor tła strony – w trybie ciemnym był niewidoczny) */
 .botnav{background:color-mix(in srgb,var(--panel-solid) 70%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
 .botnav button{border-radius:12px;border-color:transparent;background:color-mix(in srgb,var(--fg) 6%,transparent)}
 /* wybór trybu w Ustawieniach */
@@ -3335,8 +3336,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.6', APP_DATE='2026-12-05';
+const APP_VER='1.6.1', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.6.1',d:'2026-12-05',it:['Komunikaty na dole ekranu (np. „Usunięto… Cofnij”) są czytelne w trybie ciemnym i jasnym']},
  {v:'1.6',d:'2026-12-05',it:['Maszynę (sterowanie, producent, wyposażenie) zmienia się w jednym miejscu: Ustawienia → Maszyna. Pasek „Maszyna i materiał” ją pokazuje i ma przycisk „Zmień maszynę”. Przy każdej zmianie widać „✓ Zapisano” – zapis jest automatyczny','Symulacja: wiertło, gwintownik i frez napędzany nie przecinają już detalu, gdy kod osi C jest nieznany (M??) albo program jest wklejony','Nieznane kody M zawsze jako „M??” (także po zmianie producenta na „nie wiem”); osobny kod gwintowania gwintownikiem stałym; hamulec osi C zwalniany przed obrotem C','Wczytywanie G-kodu bez cichej utraty danych: stożek gwintu, naroża, kąt boku gwintu, cale (G20), podprogramy, Siemens CYCLE95','Lista kolizji symulatora jest widoczna; ostrzeżenie o gwincie w pełnym materiale już w generatorze; poprawki wyglądu']},
  {v:'1.5.1',d:'2026-12-05',it:['Narzędzia osiowe i promieniowe mogą mieć osobne kody kierunku (Ustawienia → Kody M: „Narzędzie promieniowe”). Tsugami ma już pełne kody: czoło M204 / M203, obwód M203 / M204']},
  {v:'1.5',d:'2026-12-05',it:['Więcej sterowań: Fanuc starszy (0-T, 0-TC – cykle w jednej linii włączają się same), GSK, Syntec / KND / Delta, Siemens 808D / 802D. Sterowania z innym językiem programu (Okuma, Fagor, Heidenhain, Mazatrol i inne) są na liście jako jeszcze nieobsługiwane','Nowi producenci: Hyundai WIA, Goodway; Mazak osobno dla Smooth / Matrix (bazowanie C: G53 H0.) i 640 (G28 H0.); Mazak Integrex oznaczony jako nieobsługiwany','Kody M porównane z instrukcjami maszyn: gdy instrukcja i postprocesor się różnią (np. kierunek narzędzia Nakamura, hamulec Takisawa), program nie wstawia kodu – w programie „M??” i prośba o podanie kodu','DMG MORI NL / NLX: stop narzędzia napędzanego M05 i gwintowanie sztywne M329 (zgodnie z instrukcją MAPPS i postprocesorem); Haas: bazowanie osi C G28 H0. po M154','Opis „ISO bez cykli” nie poleca go już dla Okuma, Fagor i Heidenhain – tam te kody znaczą co innego']},
@@ -9914,8 +9916,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.6', APP_DATE='2026-12-05';
+const APP_VER='1.6.1', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.6.1',d:'2026-12-05',it:['Messages at the bottom of the screen (e.g. “Deleted… Undo”) are readable in dark and light mode']},
  {v:'1.6',d:'2026-12-05',it:['The machine (control, builder, equipment) is changed in one place: Settings → Machine. The “Machine and material” bar shows it and has a “Change machine” button. Every change shows “✓ Saved” – saving is automatic','Simulation: a live drill, tap or mill no longer cuts through the part when the C-axis code is unknown (M??) or the program is pasted','Unknown M codes are always “M??” (also after switching the builder to “I don\'t know”); a separate code for tapping with a stationary tap; the C-axis brake is released before turning C','G-code import without silent data loss: thread taper, corners, thread flank angle, inches (G20), subprograms, Siemens CYCLE95','The simulator\'s collision list is visible; the thread-in-solid-material warning already in the generator; layout fixes']},
  {v:'1.5.1',d:'2026-12-05',it:['Axial and radial live tools can have separate direction codes (Settings → M-codes: “Radial live tool”). Tsugami now has full codes: face M204 / M203, diameter M203 / M204']},
  {v:'1.5',d:'2026-12-05',it:['More controls: older Fanuc (0-T, 0-TC – one-block cycles switch on automatically), GSK, Syntec / KND / Delta, Siemens 808D / 802D. Controls with a different programming language (Okuma, Fagor, Heidenhain, Mazatrol and others) are listed as not supported yet','New builders: Hyundai WIA, Goodway; Mazak split into Smooth / Matrix (C homing: G53 H0.) and 640 (G28 H0.); Mazak Integrex marked as not supported','M-codes cross-checked with machine manuals: where the manual and the post processor differ (e.g. Nakamura live tool direction, Takisawa brake), the program does not insert the code – it writes “M??” and asks for the code','DMG MORI NL / NLX: live tool stop M05 and rigid tapping M329 (as in the MAPPS manual and the post processor); Haas: C-axis homing G28 H0. after M154','The “ISO without cycles” description no longer suggests it for Okuma, Fagor and Heidenhain – these codes mean something else there']},
