@@ -204,6 +204,19 @@ table.prof input,table.prof select{padding:5px 5px;width:100%;min-width:0;font-s
 table.prof select{padding-right:2px}
 table.prof.p8 th.c-g{width:64px} table.prof.p8 th.c-cc{width:96px} table.prof.p8 th.c-a{width:62px}
 table.prof.p6 th.c-cc{width:110px}
+table.prof.p9,table.prof.p9 thead,table.prof.p9 tbody{display:block}
+table.prof.p9 tr{display:grid;grid-template-columns:22px 104px minmax(0,1fr) minmax(0,1fr) 92px 30px;grid-template-areas:"n g x z c d" "n a a a a a";gap:4px 6px;padding:5px 0;border-bottom:1px solid var(--line);align-items:center}
+table.prof.p9 thead tr{padding:0 0 2px;gap:0 6px}
+table.prof.p9 td,table.prof.p9 th{padding:0;width:auto!important}
+table.prof.p9 :is(td,th):nth-child(1){grid-area:n} table.prof.p9 :is(td,th):nth-child(2){grid-area:g} table.prof.p9 :is(td,th):nth-child(3){grid-area:x} table.prof.p9 :is(td,th):nth-child(4){grid-area:z}
+table.prof.p9 :is(td,th):nth-child(5){grid-area:c} table.prof.p9 :is(td,th):nth-child(6){grid-area:d} table.prof.p9 td.pang{grid-area:a}
+table.prof.p9 .pstart{display:block;padding:5px 6px;font-size:12.5px;color:var(--mute)}
+table.prof.p9 input[data-pk="cn"]{font-family:var(--f-mono)}
+table.prof.p9 td.pang{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:var(--mute)}
+table.prof.p9 td.pang label{display:flex;align-items:center;gap:6px;color:var(--fg);white-space:nowrap}
+table.prof.p9 td.pang input{width:76px}
+.phelp{margin:8px 0 0;padding-left:18px} .phelp li{margin:2px 0} .phelp code{font:12px var(--f-mono);background:var(--panel2);padding:0 4px;border-radius:4px}
+.pmore{margin-top:8px} .pmore summary{cursor:pointer;font-size:12.5px;color:var(--mute)}
 /* tabela konturu (9 kolumn): zawsze dwa wiersze na punkt – X, Z, kąt czytelne także w wąskiej kolumnie */
 table.prof.p8,table.prof.p8 thead,table.prof.p8 tbody{display:block}
 table.prof.p8 tr{display:grid;grid-template-columns:22px 70px minmax(0,1fr) minmax(0,1fr) 62px;grid-template-areas:"n g x z d" "n a r c v";gap:4px 6px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
@@ -217,6 +230,9 @@ table.prof.p8 :is(td,th):nth-child(5){grid-area:a} table.prof.p8 :is(td,th):nth-
   table.prof tr{display:grid;gap:4px 6px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
   table.prof td{padding:0;width:auto!important}
   table.prof.p6 tr{grid-template-columns:22px 1fr 1fr 32px;grid-template-areas:"n x z d" "n c v v"}
+  table.prof.p9 tr{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 30px;grid-template-areas:"n g c d" "n x z ." "n a a a"}
+  table.prof.p9 thead{display:none}
+  table.prof.p9 td[data-l]{display:flex;align-items:center;gap:5px} table.prof.p9 td[data-l]::before{content:attr(data-l);font:11px var(--f-mono);color:var(--mute);flex:0 0 auto}
   table.prof.p6 td:nth-child(1){grid-area:n} table.prof.p6 td:nth-child(2){grid-area:x} table.prof.p6 td:nth-child(3){grid-area:z} table.prof.p6 td:nth-child(4){grid-area:c} table.prof.p6 td:nth-child(5){grid-area:v} table.prof.p6 td:nth-child(6){grid-area:d}
 }
 .preview{margin-top:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);overflow:hidden}
@@ -2736,30 +2752,40 @@ function solveProfile(prof,warn){ const n=prof.length, P=prof.map(q=>({...q,x:pv
   return P; }
 let _psK='', _psV=null; const profSolved=op=>{ const k=JSON.stringify(op.profile||[]); if(k!==_psK){ _psK=k; _psV=solveProfile(op.profile||[]); } return _psV; };
 function expandProfile(prof,warn){ prof=solveProfile(prof,warn);
+  /* naroże w punkcie 1 (np. R lub faza z czoła na średnicę): przed konturem dopisujemy niewidoczną krawędź, z której wchodzi narzędzie –
+     przy pierwszym odcinku wzdłużnym jest to czoło (OD: od osi w górę, ID: z zewnątrz w dół), przy poprzecznym – walec od strony uchwytu.
+     Program sam liczy, gdzie zaczyna się faza / łuk, i od tego miejsca startuje kontur. */
+  let off=0; const q0=prof[0];
+  if(prof.length>1&&q0.cc){ const nm0=q0.cc==='C'?'Faza':'Promień', P0={z:q0.z,r:q0.x/2}, N0=prof[1];
+    if(!(q0.cv>0)) warn&&warn(`Kontur, punkt 1: wpisz wielkość naroża, np. ${q0.cc==='C'?'C1 albo C2x30':'R2'}.`,'bad');
+    else if(N0.g!=='G01') warn&&warn(`Kontur, punkt 1: ${nm0} na początku konturu działa tylko, gdy pierwszy odcinek jest prosty – pominięto.`);
+    else if(q0.sd!=='ID'&&P0.r<1e-6) warn&&warn(`Kontur, punkt 1 leży na osi – tu nie ma naroża, ${q0.cc==='C'?'fazę':'promień'} pominięto.`);
+    else { const u2=V_n(V.sub({z:N0.z,r:N0.x/2},P0)), ax=Math.abs(u2.z)>=Math.abs(u2.r), u1=ax?{z:0,r:q0.sd==='ID'?-1:1}:{z:1,r:0}, L=u1.r>0?P0.r:1000;
+      prof=[{g:'G01',x:2*(P0.r-u1.r*L),z:P0.z-u1.z*L},...prof]; off=1; } }
   const out=[{g:'G01',x:prof[0].x,z:prof[0].z}], n=prof.length;
-  for(let i=1;i<n;i++){const q=prof[i], nx=prof[i+1];
-    if(i<n-1&&q.cc&&!(q.cv>0)) warn&&warn(`Kontur, punkt ${i+1}: wybrano ${q.cc==='C'?'fazkę':'promień'}, ale bez wielkości – wpisz w kolumnie „Wartość” np. ${q.cc==='C'?'1 (1×45°) albo 2x30 (długość × kąt)':'0.5'}.`,'bad');
+  for(let i=1;i<n;i++){const q=prof[i], nx=prof[i+1], pn=i+1-off;
+    if(i>off&&i<n-1&&q.cc&&!(q.cv>0)) warn&&warn(`Kontur, punkt ${pn}: wybrano ${q.cc==='C'?'fazkę':'promień'}, ale bez wielkości – wpisz w polu „Naroże” np. ${q.cc==='C'?'C1 (1×45°) albo C2x30 (długość × kąt)':'R0.5'}.`,'bad');
     if(i<n-1&&q.cc&&q.cv>0&&q.g==='G01'&&nx.g==='G01'){
       const A0=out[out.length-1], P={z:q.z,r:q.x/2}, N={z:nx.z,r:nx.x/2}, a0={z:A0.z,r:A0.x/2};
       const u1=V_n(V.sub(P,a0)), u2=V_n(V.sub(N,P)), l1=V.len(V.sub(P,a0)), l2=V.len(V.sub(N,P));
       const cross=u1.z*u2.r-u1.r*u2.z; let t;
-      if(Math.abs(cross)<1e-9){warn&&warn(`Punkt ${i+1}: brak naroża (odcinki współliniowe) – pominięto ${q.cc}.`);out.push({g:'G01',x:q.x,z:q.z});continue;}
+      if(Math.abs(cross)<1e-9){warn&&warn(`Punkt ${pn}: brak naroża (odcinki współliniowe) – pominięto ${q.cc}.`);out.push({g:'G01',x:q.x,z:q.z});continue;}
       let t1, t2;
       if(q.cc==='C'&&pv(q.ca)!=null){ // faza „L × kąt”: L wzdłuż odcinka bliższego osi Z, kąt mierzony od osi Z
         const ang=+q.ca*Math.PI/180, L=+q.cv, ax1=Math.abs(u1.z)>=Math.abs(u2.z), v=ax1?V.mul(u1,-1):u2, w=ax1?u2:V.mul(u1,-1), Q1=V.add(P,V.mul(v,L)); let best=null;
         if(+q.ca>0&&+q.ca<90) for(const sg of [1,-1]){ const d={z:Math.cos(ang),r:sg*Math.sin(ang)}, det=d.z*(-w.r)-d.r*(-w.z); if(Math.abs(det)<1e-12) continue; const bz=P.z-Q1.z, br=P.r-Q1.r, s_=(d.z*br-d.r*bz)/det; if(s_>1e-9&&(best==null||s_<best)) best=s_; }
-        if(best==null){ warn&&warn(`Kontur, punkt ${i+1}: fazki ${String(q.cv).replace('.',',')}×${q.ca}° nie da się zrobić w tym narożu (kąt musi być między 0 a 90° od osi Z).`,'bad'); out.push({g:'G01',x:q.x,z:q.z}); continue; }
+        if(best==null){ warn&&warn(`Kontur, punkt ${pn}: fazki ${String(q.cv).replace('.',',')}×${q.ca}° nie da się zrobić w tym narożu (kąt musi być między 0 a 90° od osi Z).`,'bad'); out.push({g:'G01',x:q.x,z:q.z}); continue; }
         t1=ax1?L:best; t2=ax1?best:L; t=Math.max(t1,t2); }
       else if(q.cc==='C'){ t=q.cv; t1=t2=t; } else { const phi=Math.acos(Math.max(-1,Math.min(1,V.dot(V.mul(u1,-1),u2)))); t=q.cv/Math.tan(phi/2); t1=t2=t; }
       if(t1>l1+1e-6||t2>l2+1e-6){ const lm=Math.min(l1,l2), mx=q.cc==='C'?lm:lm*q.cv/t;
-        const fmt=v=>String(Math.floor(v*100)/100).replace('.',','), sh=l1<=l2?[i,i+1,l1]:[i+1,i+2,l2], nm=q.cc==='C'?'Faza':'Zaokrąglenie';
-        warn&&warn(`Kontur, punkt ${i+1}: ${nm} ${q.cc}${String(q.cv).replace('.',',')} ${q.cc==='C'?'jest za duża i NIE została wykonana':'jest za duże i NIE zostało wykonane'}. Odcinek od punktu ${sh[0]} do ${sh[1]} ma tylko ${fmt(sh[2])} mm, a ${q.cc==='C'?'faza':'zaokrąglenie'} potrzebuje więcej miejsca. W tabeli konturu, w kolumnie „Naroże” punktu ${i+1}, wpisz najwyżej ${q.cc}${fmt(mx)} albo wybierz „—”.`,'bad');out.push({g:'G01',x:q.x,z:q.z});continue;}
+        const fmt=v=>String(Math.floor(v*100)/100).replace('.',','), sh=l1<=l2?[i-off,i+1-off,l1]:[i+1-off,i+2-off,l2], nm=q.cc==='C'?'Faza':'Zaokrąglenie';
+        warn&&warn(`Kontur, punkt ${pn}: ${nm} ${q.cc}${String(q.cv).replace('.',',')} ${q.cc==='C'?'jest za duża i NIE została wykonana':'jest za duże i NIE zostało wykonane'}. ${sh[0]<1?(q.sd==='ID'?'Krawędź czoła':'Od osi do punktu 1 jest'):`Odcinek od punktu ${sh[0]} do ${sh[1]} ma`} tylko ${fmt(sh[2])} mm, a ${q.cc==='C'?'faza':'zaokrąglenie'} potrzebuje więcej miejsca. W tabeli konturu, w polu „Naroże” punktu ${pn}, wpisz najwyżej ${q.cc}${fmt(mx)} albo wyczyść to pole.`,'bad');out.push({g:'G01',x:q.x,z:q.z});continue;}
       const A=V.sub(P,V.mul(u1,t1)), B=V.add(P,V.mul(u2,t2));
       out.push({g:'G01',x:2*A.r,z:A.z});
       out.push(q.cc==='C'?{g:'G01',x:2*B.r,z:B.z}:{g:cross>0?'G03':'G02',x:2*B.r,z:B.z,r:q.cv});
     } else out.push({g:q.g,x:q.x,z:q.z,r:q.r});
   }
-  return out.map(q=>({...q,x:+q.x.toFixed(4),z:+q.z.toFixed(4)}));
+  return (off?out.slice(1):out).map(q=>({...q,x:+q.x.toFixed(4),z:+q.z.toFixed(4)}));
 }
 function arcCenter(A,B,R,ccw){const d=V.len(V.sub(B,A)),M=V.mul(V.add(A,B),0.5),u=V_n(V.sub(B,A)),h=Math.sqrt(Math.max(0,R*R-d*d/4)),nL={z:-u.r,r:u.z};return V.add(M,V.mul(nL,ccw?h:-h));}
 function polyOf(prof){ // dyskretyzacja (z,r) do przecięć
@@ -3132,7 +3158,9 @@ function threadChamferCheck(ops){ const out=[];
     if(nx&&ze<prof[m].z-0.01){ const xb=Math.min(...prof.slice(m+1).filter(q=>q.z>=ze-0.001).map(q=>q.x).concat([nx.x]));
       if(xb>root+0.01) out.push({op:i,lvl:'warn',m:`Gwint kończy się na Z${fx(ze)}, ale już od Z${fx(prof[m].z)} kontur schodzi tylko do Ø${fx(xb)} – to powyżej dna gwintu (Ø${fx(root)}). Nóż do gwintu zetnie fazkę tylną. Zakończ gwint wcześniej (np. Z${fx(prof[m].z)}) albo zrób podcięcie pod wyjście noża do Ø${fx(root-0.2)} lub mniej.`,fix:{k:'thrEnd',z:+prof[m].z.toFixed(3)}}); }
   }); return out; }
-function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{ let v=op.p[f.k]; if(v===undefined) v=typeof f.d==='function'?f.d(S):f.d; p[f.k]=(f.t==='s'||f.t==='t'||f.t==='a')?v:(f.t==='c'?!!v:num(v)); }); return p; }
+function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{ let v=op.p[f.k]; if(v===undefined) v=typeof f.d==='function'?f.d(S):f.d; p[f.k]=(f.t==='s'||f.t==='t'||f.t==='a')?v:(f.t==='c'?!!v:num(v)); });
+  const f0=op.profile&&op.profile[0]; if(f0){ if(p.side==='ID') f0.sd='ID'; else if(f0.sd) delete f0.sd; } // strona konturu – dla naroża w punkcie 1
+  return p; }
 
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
@@ -3281,17 +3309,25 @@ function livePreview(op,p){ const D=num(p.D)||S.stockD, R=D/2, W=250, cx=W/2, cy
   if(t==='key'){ const kd=keyDim(p), a=num(p.ca)*Math.PI/180, ux=Math.cos(a), uy=Math.sin(a), w=kd.W/2, rb=R-kd.dp; g+=`<polygon points="${[[ux*rb-uy*w,uy*rb+ux*w],[ux*rb+uy*w,uy*rb-ux*w],[ux*R*1.02+uy*w,uy*R*1.02-ux*w],[ux*R*1.02-uy*w,uy*R*1.02+ux*w]].map(q=>RX(q[0],q[1])+','+RY(q[0],q[1])).join(' ')}" fill="var(--fg)" opacity=".8"/>`; }
   if(t==='faceslot'){ const a=num(p.ca)*Math.PI/180, ux=Math.cos(a), uy=Math.sin(a), w=p.W/2, L=Math.sqrt(Math.max(0,R*R-w*w)); g+=`<polygon points="${[[ux*L-uy*w,uy*L+ux*w],[ux*L+uy*w,uy*L-ux*w],[-ux*L+uy*w,-uy*L-ux*w],[-ux*L-uy*w,-uy*L+ux*w]].map(q=>RX(q[0],q[1])+','+RY(q[0],q[1])).join(' ')}" fill="var(--fg)" opacity=".8"/>`; }
   return `<svg viewBox="0 0 ${W} ${W}" class="pv-face" role="img" aria-label="Widok od czoła">${g}</svg>${side}`; }
-function profTableHTML(op){
-  return `<div class="prof-wrap"><table class="prof p8"><thead><tr><th>#</th><th class="c-g">Ruch</th><th>X (Ø)</th><th>Z</th><th class="c-a" title="Kierunek odcinka od poprzedniego punktu (° od +Z, przeciwnie do zegara). Puste X lub Z policzy się z kąta.">Kąt A°</th><th title="Promień łuku G02/G03">R łuku</th><th class="c-cc">Naroże</th><th title="Wielkość fazy C lub promienia R">Wartość</th><th></th></tr></thead><tbody>`+
-    op.profile.map((q,i)=>{ const sv=profSolved(op)[i]||{}; return `<tr data-row="${i}" class="${PM.sel===i?'rsel':''}"><td>${i+1}</td><td><select data-pi="${i}" data-pk="g" aria-label="Ruch ${i+1}" ${i===0?'disabled':''}>${['G01','G02','G03'].map(g=>`<option ${q.g===g?'selected':''}>${g}</option>`).join('')}</select></td>
-      <td><input type="number" step="any" inputmode="decimal" data-pi="${i}" data-pk="x" value="${q.x??''}" placeholder="${pv(q.x)==null&&sv.x!=null?'= '+F(sv.x).replace(/\.$/,''):'X'}" aria-label="X ${i+1}"></td>
-      <td><input type="number" step="any" inputmode="decimal" data-pi="${i}" data-pk="z" value="${q.z??''}" placeholder="${pv(q.z)==null&&sv.z!=null?'= '+F(sv.z).replace(/\.$/,''):'Z'}" aria-label="Z ${i+1}"></td>
-      <td><input type="number" step="any" inputmode="decimal" data-pi="${i}" data-pk="a" value="${q.a??''}" ${i===0?'disabled':''} placeholder="A°" aria-label="Kąt A punktu ${i+1}"></td>
-      <td><input type="number" step="any" inputmode="decimal" data-pi="${i}" data-pk="r" value="${q.r??''}" ${q.g==='G01'?'disabled':''} placeholder="R" aria-label="R ${i+1}"></td>
-      <td><select data-pi="${i}" data-pk="cc" aria-label="Naroże ${i+1}" ${i===0||i===op.profile.length-1?'disabled':''}><option value="" ${!q.cc?'selected':''}>—</option><option value="C" ${q.cc==='C'?'selected':''}>Faza (C lub L×kąt)</option><option value="R" ${q.cc==='R'?'selected':''}>Promień R</option></select></td>
-      <td><input type="text" inputmode="decimal" data-pi="${i}" data-pk="cv" value="${q.cv!=null?String(q.cv)+(q.cc==='C'&&q.ca!=null?'x'+q.ca:''):''}" ${!q.cc?'disabled':''} placeholder="${q.cc==='C'?'1 / 2x30':q.cc==='R'?'R':'C/R'}" title="Faza: 1 = 1×45°, 2x30 = długość 2 mm × 30° od osi Z. Promień: wartość R." aria-label="Wartość naroża ${i+1}"></td>
-      <td><button class="icon-btn" data-prm="${i}" aria-label="Usuń punkt ${i+1}">✕</button></td></tr>`; }).join('')+
-    `</tbody></table></div><p class="note" style="margin-top:6px">Nie znasz jednej współrzędnej? Zostaw X albo Z puste i wpisz kąt A odcinka od poprzedniego punktu (180° = w stronę uchwytu, 270° = w dół do osi, 225° = 45° w dół w stronę uchwytu, 135° = 45° w górę). Gdy brakuje obu – wpisz kąt A tu i w następnym punkcie, program znajdzie przecięcie. Fazka w narożu: wybierz „Faza” i wpisz 1 (= 1×45°) albo długość×kąt, np. 2x30 (2 mm wzdłuż osi Z, 30° od osi) – punkty fazki program policzy sam. Promień: „Promień R” i wartość.</p><div class="row" style="margin-top:8px"><button class="btn sm" data-pact="add">+ Punkt na końcu</button><button class="btn sm" data-pact="ins">+ Punkt przed ostatnim</button><button class="btn sm" data-pact="after" title="Wstawia punkt w połowie między zaznaczonym a następnym">+ Punkt po zaznaczonym</button><button class="btn sm" data-pact="def">Przywróć przykład</button></div><div class="row pshift" style="margin-top:8px;align-items:center"><span class="note" style="margin:0">Przesuń cały kontur w Z o</span><input type="number" step="any" inputmode="decimal" class="pshz" value="-1" aria-label="Przesunięcie w Z (mm)" style="width:80px"><span class="note" style="margin:0">mm</span><button class="btn sm" data-pact="shz">Przesuń</button><button class="btn sm" data-pact="shm" title="Przesuń o 1 mm w stronę uchwytu">← 1</button><button class="btn sm" data-pact="shp" title="Przesuń o 1 mm w stronę czoła">1 →</button>${PM.open?'<button class="btn sm" data-pact="clear">Rysuj od nowa</button>':''}</div>`;
+const cnText=q=>!q.cc?'':q.cc+(q.cv!=null?String(q.cv):'')+(q.cc==='C'&&q.ca!=null?'x'+q.ca:'');
+function profTableHTML(op){ const n=op.profile.length, SV=profSolved(op);
+  return `<div class="prof-wrap"><table class="prof p9"><thead><tr><th>#</th><th>Ruch</th><th>X (Ø)</th><th>Z</th><th title="Naroże jak na rysunku: R2 = promień, C1 = faza 1×45°, C2x30 = faza 2 mm pod 30°. Przy łuku: promień łuku.">Naroże</th><th></th></tr></thead><tbody>`+
+    op.profile.map((q,i)=>{ const sv=SV[i]||{}, arc=q.g==='G02'||q.g==='G03', nx=op.profile[i+1], last=i===n-1, cnOff=!arc&&(last||(nx&&nx.g!=='G01')), needA=i>0&&(pv(q.x)==null||pv(q.z)==null||pv(q.a)!=null);
+      const ph=k=>pv(q[k])==null&&sv[k]!=null?'= '+F(sv[k]).replace(/\.$/,''):k.toUpperCase();
+      return `<tr data-row="${i}" class="${PM.sel===i?'rsel':''}"><td>${i+1}</td>
+      <td>${i===0?'<span class="pstart" title="Punkt początkowy konturu">Start</span>':`<select data-pi="${i}" data-pk="g" aria-label="Ruch do punktu ${i+1}"><option value="G01" ${q.g==='G01'?'selected':''}>Prosta</option><option value="G02" ${q.g==='G02'?'selected':''}>Łuk ↻ G02</option><option value="G03" ${q.g==='G03'?'selected':''}>Łuk ↺ G03</option></select>`}</td>
+      <td data-l="X"><input type="number" step="any" inputmode="decimal" data-pi="${i}" data-pk="x" value="${q.x??''}" placeholder="${ph('x')}" aria-label="X (średnica) punktu ${i+1}"></td>
+      <td data-l="Z"><input type="number" step="any" inputmode="decimal" data-pi="${i}" data-pk="z" value="${q.z??''}" placeholder="${ph('z')}" aria-label="Z punktu ${i+1}"></td>
+      <td data-l="${arc?'R':'Naroże'}">${arc?`<input type="number" step="any" inputmode="decimal" data-pi="${i}" data-pk="r" value="${q.r??''}" placeholder="R łuku" title="Promień łuku od poprzedniego punktu" aria-label="Promień łuku do punktu ${i+1}">`
+        :`<input type="text" data-pi="${i}" data-pk="cn" value="${cnOff?'':cnText(q)}" ${cnOff?'disabled':''} placeholder="${cnOff?'—':'R / C'}" title="${last?'Na ostatnim punkcie nie ma naroża – dodaj kolejny punkt.':cnOff?'Naroże tylko między dwoma prostymi.':i===0?'Naroże od strony czoła: R2 = promień, C1 = faza 1×45°, C2x30 = faza 2 mm pod 30°. Program sam przesunie początek konturu.':'R2 = promień, C1 = faza 1×45°, C2x30 = faza 2 mm pod 30° od osi Z. Puste = ostre naroże.'}" aria-label="Naroże w punkcie ${i+1}" autocomplete="off" spellcheck="false">`}</td>
+      <td><button class="icon-btn" data-prm="${i}" aria-label="Usuń punkt ${i+1}" title="Usuń punkt">✕</button></td>
+      ${needA?`<td class="pang"><label>Kąt odcinka od punktu ${i}<input type="number" step="any" inputmode="decimal" data-pi="${i}" data-pk="a" value="${q.a??''}" placeholder="°" aria-label="Kąt odcinka do punktu ${i+1}"></label><span>180° = do uchwytu · 270° = w dół do osi · 90° = w górę · 225° / 135° = 45° w dół / w górę</span></td>`:''}</tr>`; }).join('')+
+    `</tbody></table></div>
+    <ul class="note phelp"><li><b>Naroże</b> wpisz jak na rysunku: <code>R2</code> promień, <code>C1</code> faza 1×45°, <code>C2x30</code> faza 2 mm pod 30°. Punkty fazy i łuku program liczy sam.</li>
+    <li><b>Punkt 1</b> też może mieć naroże – robi się od strony czoła. Np. X27 Z0 z <code>R2</code>: kontur zacznie się na X23 i łukiem dojdzie do Ø27.</li>
+    <li>Nie znasz X albo Z? Zostaw pole puste – pojawi się pole na kąt odcinka.</li></ul>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-pact="plus" title="Dodaje punkt za zaznaczonym (albo na końcu konturu)">+ Dodaj punkt</button>${PM.open?'<button class="btn sm" data-pact="clear">Rysuj od nowa</button>':''}</div>
+    <details class="pmore"><summary>Więcej: wstaw przed ostatnim, przesuń kontur, przykład</summary><div class="row" style="margin-top:8px"><button class="btn sm" data-pact="ins">+ Punkt przed ostatnim</button><button class="btn sm" data-pact="def">Przywróć przykład</button></div><div class="row pshift" style="margin-top:8px;align-items:center"><span class="note" style="margin:0">Przesuń cały kontur w Z o</span><input type="number" step="any" inputmode="decimal" class="pshz" value="-1" aria-label="Przesunięcie w Z (mm)" style="width:80px"><span class="note" style="margin:0">mm</span><button class="btn sm" data-pact="shz">Przesuń</button><button class="btn sm" data-pact="shm" title="Przesuń o 1 mm w stronę uchwytu">← 1</button><button class="btn sm" data-pact="shp" title="Przesuń o 1 mm w stronę czoła">1 →</button></div></details>`;
 }
 /* ile materiału zostało przed wykańczaniem: z konturów wcześniejszych operacji (OD), wewnątrz – czy było już toczenie wewnętrzne */
 function finDepth(op,pts,od,raw){ const i=OPS.indexOf(op); if(i<0) return raw;
@@ -4054,7 +4090,7 @@ ed.addEventListener('keydown',e=>{ if(e.target.id!=='c_find') return; const box=
   if(e.key==='Escape'){ e.target.value=''; if(box){ box.hidden=true; box.innerHTML=''; } }
   if(e.key==='ArrowDown'){ const f=box&&box.querySelector('[data-fam]'); if(f){ e.preventDefault(); f.focus(); } } });
 ed.addEventListener('input',e=>{ if(e.target.tagName==='SELECT'||e.target.type==='checkbox') return; onEd(e,false); });
-ed.addEventListener('change',e=>{ if(NEWOP){ onNew(e,true); return; } if(e.target.tagName==='SELECT'||e.target.type==='checkbox'||(['zg','Lp'].includes(e.target.dataset.k)&&['grv','cut'].includes((OPS[SEL]||{}).type))){onEd(e,true);} else { refreshChips(); renderOps(); } });
+ed.addEventListener('change',e=>{ if(NEWOP){ onNew(e,true); return; } if(e.target.tagName==='SELECT'||e.target.type==='checkbox'||(e.target.dataset.pi!==undefined&&['cn','x','z','a'].includes(e.target.dataset.pk))||(['zg','Lp'].includes(e.target.dataset.k)&&['grv','cut'].includes((OPS[SEL]||{}).type))){onEd(e,true);} else { refreshChips(); renderOps(); } });
 function refreshChips(){ /* odśwież etykiety „zalecane” bez utraty fokusu */ const op=OPS[SEL]; if(!op) return; const rec=recFor(op);
   ed.querySelectorAll('#pf .fld').forEach(fl=>{const inp=fl.querySelector('[data-k]'); if(!inp) return; const k=inp.dataset.k, r=rec[k]; const old=fl.querySelector('.chip'); if(r===undefined){ if(old) old.remove(); return;}
     const html=(+r===+op.p[k])?`<span class="chip same">✓ zalecane</span>`:`<button class="chip" data-rec="${k}" data-v="${r}">zalecane: ${r}</button>`;
@@ -4082,6 +4118,11 @@ function profRefresh(commit){ const op=curProfOp(); if(!op) return; const p=reso
   if(NEWOP){ if(!commit){ syncTmp(); const d=$('#nDyn'); if(d) d.innerHTML=newDynHTML(); const na=$('#nAn'); if(na) na.innerHTML=newContourHTML(false); } if(PM.open) pmWarns(); return; }
   renderOut(); save(); }
 function profInput(t,commit){ const op=curProfOp(); const i=+t.dataset.pi,k=t.dataset.pk; const q=op.profile[i];
+  if(k==='cn'){ const v=String(t.value).trim().replace(/,/g,'.').replace(/\s+/g,''), m=v.match(/^([RCrc])?(\d*\.?\d+)?(?:[x×*X](\d*\.?\d+)°?)?$/);
+    if(!v){ delete q.cc; delete q.cv; delete q.ca; }
+    else if(m&&(m[1]||m[2])){ q.cc=m[1]?m[1].toUpperCase():(m[3]!=null?'C':(q.cc||'C')); if(m[2]!=null) q.cv=+m[2]; else delete q.cv; if(m[3]!=null&&q.cc==='C') q.ca=+m[3]; else delete q.ca; }
+    else if(commit){ toast('Naroże: wpisz np. R2 (promień), C1 (faza 1×45°) albo C2x30 (faza 2 mm pod 30°)'); }
+    PM.sel=i; profRefresh(commit); return; }
   if(k==='cv'){ const m=String(t.value).trim().replace(/,/g,'.').match(/^(\d*\.?\d+)\s*(?:[x×*]\s*(\d*\.?\d+)\s*°?)?$/i); if(!String(t.value).trim()){ q.cv=undefined; delete q.ca; } else if(m){ q.cv=+m[1]; if(m[2]!=null&&q.cc==='C') q.ca=+m[2]; else delete q.ca; } PM.sel=i; profRefresh(commit); return; }
   q[k]=(k==='g'||k==='cc')?t.value:(t.value===''?undefined:num(t.value)); if(k==='g'&&t.value!=='G01'&&!(q.r>0)) q.r=2; if(k==='cc'&&t.value&&!(q.cv>0)) q.cv=1;
   PM.sel=i; profRefresh(commit); }
@@ -4091,7 +4132,8 @@ function profClick(e){ const op=curProfOp(); if(!op||!op.profile) return false; 
   const a=b.dataset.pact, P=op.profile, n=P.length;
   if(a==='big'){ pmOpen(); return true; }
   const SV=profSolved(op);
-  if(a==='add'){ const l=SV[n-1]; P.push({g:'G01',x:l.x,z:+(l.z-5).toFixed(3)}); PM.sel=n; }
+  if(a==='plus'){ if(PM.sel!=null&&PM.sel<n-1){ const i=PM.sel, A=SV[i], B=SV[i+1]; P.splice(i+1,0,{g:'G01',x:+((A.x+B.x)/2).toFixed(3),z:+((A.z+B.z)/2).toFixed(3)}); PM.sel=i+1; } else { const l=SV[n-1]; P.push({g:'G01',x:l.x,z:+(l.z-5).toFixed(3)}); PM.sel=n; } }
+  else if(a==='add'){ const l=SV[n-1]; P.push({g:'G01',x:l.x,z:+(l.z-5).toFixed(3)}); PM.sel=n; }
   else if(a==='ins'){ const A=SV[n-2],B=SV[n-1]; P.splice(n-1,0,{g:'G01',x:+((A.x+B.x)/2).toFixed(3),z:+((A.z+B.z)/2).toFixed(3)}); PM.sel=n-1; }
   else if(a==='after'&&(PM.sel==null||PM.sel>=n-1)){ toast(PM.sel==null?'Najpierw kliknij punkt na rysunku albo w tabeli':'Zaznaczony jest ostatni punkt – użyj „+ Punkt na końcu”'); return true; }
   else if(a==='after'){ const i=PM.sel, A=SV[i], B=SV[i+1]; P.splice(i+1,0,{g:'G01',x:+((A.x+B.x)/2).toFixed(3),z:+((A.z+B.z)/2).toFixed(3)}); PM.sel=i+1; }
@@ -6496,7 +6538,7 @@ pmEl.addEventListener('click',e=>{ if(e.target===pmEl){ pmClose(); return; } if(
   if(e.target.closest('#pmPrev svg')) return; // klik na rysunku obsługują zdarzenia wskaźnika
   profClick(e); });
 pmEl.addEventListener('input',e=>{ const t=e.target; if(t.dataset.pi!==undefined&&t.tagName!=='SELECT') profInput(t,false); });
-pmEl.addEventListener('change',e=>{ const t=e.target; if(t.dataset.pi!==undefined) profInput(t,t.tagName==='SELECT'); });
+pmEl.addEventListener('change',e=>{ const t=e.target; if(t.dataset.pi!==undefined) profInput(t,t.tagName==='SELECT'||['cn','x','z','a'].includes(t.dataset.pk)); }); // naroże (zapis R2/C1) i puste X/Z (pole kąta) przebudowują tabelę
 document.addEventListener('keydown',e=>{ if(PM.open&&e.key==='Escape'){ e.preventDefault(); pmClose(); } });
 pmEl.addEventListener('keydown',e=>{ const g=e.target.closest&&e.target.closest('.pt'); if(g&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); pmSelect.focusInput=true; pmSelect(+g.dataset.pt); pmSelect.focusInput=false; }
   if((e.key==='Delete'||e.key==='Backspace')&&PM.sel!=null&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){ e.preventDefault(); pmDelete(PM.sel); return; }
