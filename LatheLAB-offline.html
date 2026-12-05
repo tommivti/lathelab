@@ -524,6 +524,34 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 /* ===== układ „Detal” – widok Program ===== */
 .thbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font-size:16px;cursor:pointer;display:grid;place-items:center;padding:0}
 .thbtn:hover{background:color-mix(in srgb,var(--fg) 9%,transparent)}
+.icob{min-width:34px;font-size:16px;line-height:1;padding-inline:8px}
+.ops-col>.hd .sp{flex:1}
+.mbox.abox{max-width:640px;margin:auto;max-height:100%;height:auto}
+.abox .mdbody{overflow:auto;padding:16px 20px 20px}
+.abox h3{font:600 14px/1.3 var(--f-head);margin:18px 0 6px}
+.abox ul{margin:4px 0 0;padding-left:20px;line-height:1.5}
+.abox .ver{font:600 13px var(--f-mono);color:var(--mute)}
+.abox kbd{font:12px var(--f-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--panel2,var(--panel))}
+.abox table{border-collapse:collapse}.abox td{padding:3px 12px 3px 0;vertical-align:top}
+.plist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.plist li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.plist li.cur{border-color:var(--accent)}.plist .pn{flex:1;min-width:0}.plist .pn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plist .pn span{font-size:12px;color:var(--mute)}
+.pacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.modal.pal{align-items:flex-start}
+.mbox.pbox{max-width:620px;margin:8vh auto auto;height:auto;max-height:76vh;padding:10px}
+#palIn{width:100%;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg)}
+#palList{list-style:none;margin:8px 0 0;padding:0;overflow:auto;min-height:0;flex:1}
+#palList li{display:flex;gap:10px;align-items:baseline;padding:9px 12px;border-radius:8px;cursor:pointer}
+#palList li .g{font-size:11px;color:var(--mute);min-width:96px;text-transform:uppercase;letter-spacing:.04em}
+#palList li[aria-selected="true"]{background:var(--accent-soft)}
+#palList li.dis{opacity:.5}
+.palh{margin:8px 4px 0;font-size:11.5px}
+.wbox .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:12px}
+.wbox .fields .wide{grid-column:1/-1}
+.wbox .acc{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1px solid var(--warn);background:var(--warn-bg);border-radius:10px;line-height:1.45}
+.wbox .acc input{width:20px;height:20px;flex:none;margin-top:1px}
+.wbox .wfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+@media (max-width:560px){ .wbox .fields{grid-template-columns:1fr} }
 .langbtn{font:600 12px/1 var(--f-head);letter-spacing:.03em}
 .pgrid{--stk:calc(env(safe-area-inset-top,0px) + var(--hdr,64px) + 12px);display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "ops" "ed" "code"}
 .pgrid>.hero{grid-area:hero;min-width:0}
@@ -734,10 +762,11 @@ pre.gcode{border-radius:0 0 var(--r) var(--r)}
 <p>Na iPhonie / iPadzie: otwórz <b>wersję online</b> (link z rozmowy) w Safari lub w aplikacji Claude. Podgląd plików w aplikacji Claude i w aplikacji Pliki nie uruchamia skryptów.</p>
 <p>Plik offline otwieraj w przeglądarce na komputerze (Chrome, Edge, Firefox, Safari) – dwuklik na pliku. Działa bez internetu.</p>
 <p lang="en" style="border-top:1px solid #3a4450;padding-top:10px"><b>LatheLAB – G-code for CNC lathes.</b> This preview does not run JavaScript, so the app is not shown. Open the file in a desktop browser (Chrome, Edge, Firefox, Safari) – double-click the file. It works without internet.</p></div></noscript>
-<script>try{for(var i=localStorage.length-1;i>=0;i--){var ok=localStorage.key(i);if(ok&&ok.indexOf('lynxgc_')===0){var nk='lathelab.'+ok.slice(7);if(localStorage.getItem(nk)===null)localStorage.setItem(nk,localStorage.getItem(ok));localStorage.removeItem(ok);}}}catch(e){}/* migracja starych kluczy lynxgc_* */
+<script>try{var ks=[];for(var i=0;i<localStorage.length;i++){var ok=localStorage.key(i);if(ok&&ok.indexOf('lynxgc_')===0)ks.push(ok);}ks.forEach(function(ok){var nk='lathelab.'+ok.slice(7);if(localStorage.getItem(nk)===null)localStorage.setItem(nk,localStorage.getItem(ok));else if(ok==='lynxgc_v1'&&localStorage.getItem(nk)!==localStorage.getItem(ok))localStorage.setItem('lathelab.v1old',localStorage.getItem(ok));localStorage.removeItem(ok);});}catch(e){}/* migracja starych kluczy lynxgc_* */
 try{var th=localStorage.getItem('lathelab.theme');if(th==='light'||th==='dark')document.documentElement.dataset.theme=th}catch(e){}</script>
 <template id="lt-pl"><header class="top">
   <div class="brand"><svg class="bmark" viewBox="100 100 320 320" aria-hidden="true"><defs><linearGradient id="abmG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--lab1)"/><stop offset="1" stop-color="var(--lab2)"/></linearGradient></defs><path d="M110 110H180V340H320V410H110Z" fill="currentColor"/><path d="M220 110H290V250H410V320H220Z" fill="url(#abmG)"/></svg><div class="bwrap"><h1><span class="wm">Lathe<span class="lab">LAB</span></span></h1><span class="by">Stworzone przez Łukasz Tomczyk</span></div><span class="sub">Fanuc · Haas · Siemens · ISO</span></div>
+  <button class="thbtn" id="palBtn" type="button" title="Szukaj polecenia (Ctrl+K)" aria-label="Szukaj polecenia"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
   <button class="thbtn" id="thBtn" type="button" title="Tryb jasny / ciemny" aria-label="Przełącz tryb jasny / ciemny">☾</button>
   <button class="thbtn langbtn" id="langBtn" type="button" title="English version" aria-label="Switch to English">EN</button>
   <nav class="tabs" role="tablist">
@@ -759,12 +788,12 @@ try{var th=localStorage.getItem('lathelab.theme');if(th==='light'||th==='dark')d
           <div class="hero-stage" id="heroStage" role="img" aria-label="Gotowy detal po wykonaniu programu"></div>
         </div>
       <div class="card ops-col">
-        <div class="hd"><h2>Operacje</h2><span class="stat" id="opCount"></span></div>
+        <div class="hd"><h2>Operacje</h2><span class="stat" id="opCount"></span><span class="sp"></span><button type="button" class="btn sm icob" id="undoBtn" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" disabled>↶</button><button type="button" class="btn sm icob" id="redoBtn" title="Ponów (Ctrl+Shift+Z)" aria-label="Ponów" disabled>↷</button></div>
         <div class="add">
           <label class="eyebrow" for="addSel">Dodaj operację</label>
           <select id="addSel"></select>
           <button class="btn pri" id="addBtn">+ Dodaj do programu</button>
-          <div class="row"><button class="btn sm" id="impBtn" title="Odczytaj gotowy program G-kod: narzędzia, cykle, kontury">📂 Wczytaj G-kod</button><button class="btn sm" id="demoBtn">Wczytaj przykład</button><button class="btn sm" id="clearBtn">Wyczyść</button></div>
+          <div class="row"><button class="btn sm" id="projBtn" title="Nowy program, zapis do pliku, otwieranie, ostatnie programy">🗂 Projekty</button><button class="btn sm" id="impBtn" title="Odczytaj gotowy program G-kod: narzędzia, cykle, kontury">📂 Wczytaj G-kod</button><button class="btn sm" id="demoBtn">Wczytaj przykład</button><button class="btn sm" id="clearBtn">Wyczyść</button></div>
         </div>
         <ul class="ops" id="opList"></ul>
       </div>
@@ -772,7 +801,7 @@ try{var th=localStorage.getItem('lathelab.theme');if(th==='light'||th==='dark')d
       <div class="card out-col">
         <div class="hd ghd"><h2>G-kod</h2><span class="stat" id="lineCount"></span>
           <div class="seg" id="styleSeg" role="group" aria-label="Rodzaj kodu"><button type="button" data-style="iso" title="Kod rozpisany (G00/G01/G02/G03) – każdy ruch osobno">Rozpisany</button><button type="button" data-style="fanuc" title="Kod z cyklami (G71, G76…) – krótki">Cykle</button></div>
-          <div class="gact"><button class="btn sm wbtn" id="wBtn" aria-expanded="false" title="Ostrzeżenia – kliknij, żeby rozwinąć"></button><button class="btn pri sm" id="copyBtn" title="Kopiuj G-kod do schowka">Kopiuj</button><button class="btn sm ico" id="dlBtn" hidden title="Pobierz plik .NC" aria-label="Pobierz plik">⇩</button></div></div>
+          <div class="gact"><button class="btn sm wbtn" id="wBtn" aria-expanded="false" title="Ostrzeżenia – kliknij, żeby rozwinąć"></button><button class="btn pri sm" id="copyBtn" title="Kopiuj G-kod do schowka">Kopiuj</button><button class="btn sm ico" id="dlBtn" hidden title="Pobierz plik .NC" aria-label="Pobierz plik">⇩</button><button class="btn sm ico" id="sheetBtn" title="Karta ustawienia: narzędzia, korektory, czasy – do druku albo PDF" aria-label="Karta ustawienia"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></button></div></div>
         <div class="wwrap"><div class="warns" id="warns" role="region" aria-label="Ostrzeżenia"></div></div>
         <div class="bd"><pre class="gcode" id="out"></pre></div>
       </div>
@@ -847,7 +876,7 @@ try{var th=localStorage.getItem('lathelab.theme');if(th==='light'||th==='dark')d
       </div>
     </div>
   </section>
-  <footer class="copy">© 2026 Łukasz Tomczyk · LatheLAB · Wszelkie prawa zastrzeżone · kopiowanie i rozpowszechnianie bez zgody autora zabronione</footer>
+  <footer class="copy">© 2026 Łukasz Tomczyk · LatheLAB · Wszelkie prawa zastrzeżone · kopiowanie i rozpowszechnianie bez zgody autora zabronione · <button type="button" class="lnk" id="aboutBtn">O programie <span id="aboutVer"></span></button></footer>
 </main>
 <div class="modal" id="profModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
   <div class="mbox">
@@ -860,6 +889,10 @@ try{var th=localStorage.getItem('lathelab.theme');if(th==='light'||th==='dark')d
 </div>
 <div class="modal" id="phDlg" hidden role="dialog" aria-modal="true" aria-labelledby="phTitle"><div class="mbox mdlg phbox" id="phBox"></div></div>
 <div class="modal" id="machDlg" hidden role="dialog" aria-modal="true" aria-labelledby="mdTitle"><div class="mbox mdlg" id="mdBox"></div></div>
+<div class="modal" id="aboutDlg" hidden role="dialog" aria-modal="true" aria-labelledby="aboutTitle"><div class="mbox abox" id="aboutBox"></div></div>
+<div class="modal" id="projDlg" hidden role="dialog" aria-modal="true" aria-labelledby="projTitle"><div class="mbox abox" id="projBox"></div></div>
+<div class="modal pal" id="palDlg" hidden role="dialog" aria-modal="true" aria-label="Szukaj polecenia"><div class="mbox pbox"><input id="palIn" type="search" autocomplete="off" spellcheck="false" placeholder="Wpisz polecenie: gwint, pobierz, Siemens, symulator…" aria-controls="palList"><ul id="palList" role="listbox"></ul><p class="note palh">↑ ↓ wybór · Enter wykonaj · Esc zamknij</p></div></div>
+<div class="modal" id="welDlg" hidden role="dialog" aria-modal="true" aria-labelledby="welTitle"><div class="mbox abox wbox" id="welBox"></div></div>
 <div class="modal" id="impDlg" hidden role="dialog" aria-modal="true" aria-labelledby="impTitle"><div class="mbox mdlg impbox" id="impBox"></div></div>
 <div class="botnav" id="botnav"><button data-go="opList">Operacje</button><button data-go="editor">Parametry</button><button data-go="out">G-kod</button><button data-go="copy" class="pri">Kopiuj</button></div>
 <div class="toast" id="toast" hidden></div>
@@ -3042,6 +3075,7 @@ function generate(S,ops){
   // NAGŁÓWEK
   out.push({t:'%',fix:true});
   out.push({t:`O${String(Math.round(S.progNum)).padStart(4,'0')}${cm(S.progName)}`,fix:true});
+  c.C('LATHELAB '+APP_VER);
   c.C('STEROWANIE: '+CSEL[mach.cs].n.split(' (')[0]); c.C('MASZYNA: '+EQ[mach.eq].n); c.C(`MATERIAL: ${MAT[S.material].n}${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''}`); c.C(`MATERIAL FI ${F(S.stockD)} MM`);
   if(c.iso) c.C('KOD ISO ROZPISANY - BEZ CYKLI STALYCH');
   out.push({t:'G18 G21 G40 G80 G97 G99'+ex('ZX, MM, BEZ KOMP., POSUW MM/OBR')});
@@ -3171,7 +3205,101 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
-function save(){ try{localStorage.setItem('lathelab.v1',JSON.stringify({S,OPS,SEL,VIEW,iso1:1}))}catch(e){} }
+/* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
+const APP_VER='1.1', APP_DATE='2026-12-05';
+const CHANGES=[
+ {v:'1.1',d:'2026-12-05',it:['Sprawdzanie pól: puste lub zerowe Vc, posuw i głębokość są błędem (zamiast S0/F0 w programie), wartości wielokrotnie większe od zalecanych – ostrzeżenie','Symulator wykrywa gwint w pełnym materiale (przed stoczeniem średnicy albo bez otworu)','Cofnij / Ponów dla wszystkich zmian (Ctrl+Z / Ctrl+Shift+Z)','Projekty: nowy program, lista ostatnich programów, zapis i otwieranie pliku .lathelab','Karta ustawienia do druku / PDF: narzędzia, korektory, czasy operacji, lista kontrolna','Szukaj polecenia (Ctrl+K albo lupa w nagłówku)','Ekran powitalny przy pierwszym uruchomieniu: maszyna, materiał, pręt i zasady bezpieczeństwa','„Wyczyść” bez pytania, z przyciskiem Cofnij; pusty program zostaje pusty po odświeżeniu','Wczytywanie G-kodu pokazuje, jakie ustawienia się zmienią, i pozwala ich nie przyjmować','Operacje niedostępne na wybranej maszynie są wyszarzone z podanym powodem','Posuw szybki maszyny w ustawieniach (czas cyklu)','Kalkulator: poprawny wzór chropowatości Ra i Rz, promień naroża jako pole','Wersja programu w nagłówku G-kodu']},
+ {v:'1.0',d:'2026-11',it:['Wersja angielska (wybór języka z przeglądarki, przycisk PL/EN)','Wczytywanie G-kodu w obu językach komentarzy']}];
+/* PROJEKTY: ostatnie programy w przeglądarce + plik .lathelab; przy otwarciu innego programu obecny zapisuje się sam */
+const PROJ_KEY='lathelab.recent', PROJ_MAX=12;
+function projList(){ try{ const a=JSON.parse(localStorage.getItem(PROJ_KEY)||'[]'); return Array.isArray(a)?a.filter(x=>x&&x.id&&Array.isArray(x.OPS)):[]; }catch(e){ return []; } }
+function projStore(a){ try{ localStorage.setItem(PROJ_KEY,JSON.stringify(a.slice(0,PROJ_MAX))); return true; }catch(e){ toast('Brak miejsca w pamięci przeglądarki – zapisz projekt do pliku'); return false; } }
+function projName(){ return `O${String(Math.round(S.progNum)).padStart(4,'0')} ${S.progName||''}`.trim(); }
+function projKeep(){ if(!OPS.length) return; if(!S.projId) S.projId='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const {demoSig,demoLang,...s2}=S, a=projList().filter(x=>x.id!==S.projId); a.unshift({id:S.projId,name:projName(),n:OPS.length,date:new Date().toISOString(),S:s2,OPS:JSON.parse(JSON.stringify(OPS))}); projStore(a); }
+function projLoad(d,msg){ const old=S.machine; S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?JSON.parse(JSON.stringify(d.OPS)):[]; SEL=0; NEWOP=null;
+  if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard};
+  projClose(); setView('prog'); renderAll(); if(old!==S.machine) updateBrand(); toast(msg); }
+function projFile(){ return JSON.stringify({app:'lathelab',type:'project',ver:1,appVer:APP_VER,S:(({demoSig,demoLang,...x})=>x)(S),OPS},null,1); }
+function projOpen(){ projOpen.last=document.activeElement; projRender(); $('#projDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const x=$('#projX'); if(x) x.focus(); },30); }
+function projClose(){ $('#projDlg').hidden=true; document.body.classList.remove('modal-open'); if(projOpen.last&&document.contains(projOpen.last)) projOpen.last.focus(); }
+function projRender(){ const a=projList(), d=v=>{ try{ return new Date(v).toLocaleString(document.documentElement.lang,{dateStyle:'short',timeStyle:'short'}); }catch(e){ return ''; } };
+  $('#projBox').innerHTML=`<div class="mhd"><h2 id="projTitle">Projekty</h2><button class="btn sm" id="projX">✕ Zamknij</button></div><div class="mdbody">
+   <p class="note">Obecny program: <b>${esc(projName())}</b> · ${OPS.length} op. Zmiany zapisują się w przeglądarce same. Plik .lathelab przeniesiesz na inny komputer albo zachowasz na później.</p>
+   <div class="pacts"><button class="btn pri" id="projNew">+ Nowy program</button><button class="btn" id="projSave">⇩ Zapisz do pliku</button><label class="btn" for="projFileIn">📂 Otwórz plik…</label><input type="file" id="projFileIn" accept=".lathelab,.json,application/json" hidden></div>
+   <h3>Ostatnie programy</h3>${a.length?`<ul class="plist">${a.map(x=>`<li${x.id===S.projId?' class="cur"':''}><div class="pn"><b>${esc(x.name)}</b><span>${x.n} op. · ${esc(MACH[x.S&&x.S.machine]?MACH[x.S.machine].n:'')} · ${esc(d(x.date))}${x.id===S.projId?' · otwarty':''}</span></div>${x.id===S.projId?'':`<button class="btn sm" data-popen="${esc(x.id)}">Otwórz</button>`}<button class="btn sm" data-pdel="${esc(x.id)}" title="Usuń z listy" aria-label="Usuń z listy">✕</button></li>`).join('')}</ul>`:'<p class="note">Lista jest pusta. Program trafia tu sam, gdy zaczniesz nowy albo otworzysz inny.</p>'}
+  </div>`; }
+/* PALETA POLECEŃ (Ctrl+K): wszystko, co da się zrobić z menu, w jednym wyszukiwaniu */
+const PAL={items:[],sel:0};
+function palCmds(){ const L=[], add=(g,t,run,dis)=>L.push({g,t,run,dis}), m=machOf();
+  ORDER.filter(k=>!CY[k].hidden&&k!=='raw').forEach(k=>{ const why=opUnavail(k,m); add('Dodaj',CY[k].name+(why?' – '+why:''),()=>{ setView('prog'); startNewOp(k); },!!why); });
+  add('Dodaj',CY.raw.name,()=>{ setView('prog'); startNewOp('raw'); });
+  [['prog','Program'],['sim','Symulator'],['draw','Rysunek'],['set','Ustawienia'],['ref','Ściąga i kalkulator']].forEach(([v,n])=>add('Widok',n,()=>setView(v)));
+  add('Program','Kopiuj G-kod',()=>$('#copyBtn').click()); add('Program','Pobierz plik z programem',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
+  add('Program','Karta ustawienia (druk / PDF)',sheetOpen); add('Program','Projekty: nowy, zapisz, otwórz',projOpen); add('Program','Wczytaj G-kod',impOpen);
+  add('Program','Wczytaj przykład',()=>loadDemo(true)); add('Program','Wyczyść program',()=>$('#clearBtn').click());
+  add('Program','Cofnij',()=>histGo(-1),HIST.i<=0); add('Program','Ponów',()=>histGo(1),HIST.i>=HIST.list.length-1);
+  if(!CTRL[m.ctrl].isoOnly){ add('Format','Kod rozpisany (bez cykli)',()=>{ S.style='iso'; renderAll(); }); add('Format','Kod z cyklami',()=>{ S.style='fanuc'; renderAll(); }); }
+  Object.keys(MACH).filter(k=>!MACH[k].alias&&k!==S.machine).forEach(k=>add('Maszyna',MACH[k].n,()=>{ const old=S.machine; S.machine=k; onMachineChange(old); renderAll(); if(VIEW==='set') renderSettings(); }));
+  add('Wygląd','Tryb jasny / ciemny',()=>$('#thBtn').click()); add('Wygląd','English version',()=>$('#langBtn').click()); add('Pomoc','O programie, skróty, co nowego',aboutOpen);
+  return L; }
+const palNorm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+function palFilter(){ const q=palNorm($('#palIn').value).split(/\s+/).filter(Boolean), all=palCmds();
+  PAL.items=all.filter(c=>{ const h=palNorm(c.g+' '+c.t); return q.every(w=>h.includes(w)); }).sort((a,b)=>(a.dis?1:0)-(b.dis?1:0)).slice(0,60); PAL.sel=Math.min(PAL.sel,Math.max(0,PAL.items.length-1)); if(PAL.items[PAL.sel]&&PAL.items[PAL.sel].dis) PAL.sel=0; palDraw(); }
+function palDraw(){ $('#palList').innerHTML=PAL.items.length?PAL.items.map((c,i)=>`<li role="option" id="palO${i}" data-i="${i}" aria-selected="${i===PAL.sel}"${c.dis?' class="dis" aria-disabled="true"':''}><span class="g">${esc(c.g)}</span><span>${esc(c.t)}</span></li>`).join(''):'<li aria-disabled="true"><span>Brak wyników</span></li>';
+  const el=document.getElementById('palO'+PAL.sel); if(el){ el.scrollIntoView({block:'nearest'}); $('#palIn').setAttribute('aria-activedescendant',el.id); } }
+function palOpen(){ if(!$('#palDlg').hidden||!$('#welDlg').hidden) return; palOpen.last=document.activeElement; $('#palDlg').hidden=false; document.body.classList.add('modal-open'); $('#palIn').value=''; PAL.sel=0; palFilter(); $('#palIn').focus(); }
+function palClose(){ $('#palDlg').hidden=true; document.body.classList.remove('modal-open'); if(palOpen.last&&document.contains(palOpen.last)) palOpen.last.focus(); }
+function palRun(i){ const c=PAL.items[i]; if(!c||c.dis) return; palClose(); try{ c.run(); }catch(e){ toast('Nie udało się: '+e.message); } }
+/* PIERWSZE URUCHOMIENIE: maszyna, materiał, pręt + akceptacja zasad bezpieczeństwa; potem przykład albo pusty program */
+const WEL_KEY='lathelab.welcome';
+function welNeeded(){ try{ return !localStorage.getItem(WEL_KEY); }catch(e){ return false; } }
+function welOpen(){ const own=OPS.length>0&&S.demoSig!==demoSig(), m=machOf(), cs=m.cs||'fanuc', eqs=(CSEL[cs]||CSEL.fanuc).eq, opt=(v,l,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(l)}</option>`;
+  $('#welBox').innerHTML=`<div class="mhd"><h2 id="welTitle">Witaj w LatheLAB</h2><button type="button" class="btn sm" id="welLang">English</button></div><div class="mdbody">
+   <p>Program pisze G-kod na tokarki CNC z prostych operacji: toczenie, rowki, gwinty, wiercenie, narzędzia napędzane. Najpierw powiedz, na czym pracujesz – wszystko zmienisz później w Ustawieniach.</p>
+   <div class="fields">
+    <div class="fld wide"><label for="welCs">Sterowanie</label><select id="welCs">${Object.entries(CSEL).map(([k,c])=>opt(k,c.n,k===cs)).join('')}</select><span class="h" id="welEx">${esc((CSEL[cs]||{}).ex||'')}</span></div>
+    <div class="fld wide"><label for="welEq">Wyposażenie</label><select id="welEq">${eqs.map(e=>opt(e,EQ[e].n,e===m.eq)).join('')}</select></div>
+    <div class="fld"><label for="welMat">Materiał</label><select id="welMat">${['P','M','K','N','S','H'].flatMap(g=>Object.entries(MAT).filter(([k,v])=>v.iso===g).map(([k,v])=>opt(k,`${v.iso} · ${v.n}`,k===S.material))).join('')}</select></div>
+    <div class="fld"><label for="welD">Ø pręta</label><div class="in"><input id="welD" type="number" step="any" inputmode="decimal" value="${esc(S.stockD)}"><span class="u">mm</span></div></div>
+   </div>
+   <label class="acc"><input type="checkbox" id="welOk"><span><b>Rozumiem:</b> program pomaga pisać G-kod, ale nie zna mojej maszyny, mocowania ani narzędzi. Każdy nowy program sprawdzę w grafice sterowania i uruchomię na sucho (Dry Run) oraz pojedynczymi blokami (Single Block).</span></label>
+   <div class="wfoot">${own?`<button type="button" class="btn" id="welDemo" disabled>Otwórz przykład</button><button type="button" class="btn pri" id="welKeep" disabled>Dalej – mój obecny program</button>`:`<button type="button" class="btn" id="welEmpty" disabled>Zacznij pusty program</button><button type="button" class="btn pri" id="welDemo" disabled>Otwórz przykład</button>`}</div>
+  </div>`;
+  $('#welDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const c=$('#welCs'); if(c) c.focus(); },30); }
+function welApply(mode){ const demo=mode==='demo'; const cs=$('#welCs').value, eq=$('#welEq').value, d=num($('#welD').value), mat=$('#welMat').value, old=S.machine;
+  if(MAT[mat]&&mat!==S.material){ S.material=mat; if(HB[mat]) S.hard=HB[mat][2]; onSetChange.ms={material:S.material,hard:S.hard}; }
+  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; if(old!==S.machine) onMachineChange(old);
+  try{ localStorage.setItem(WEL_KEY,JSON.stringify({v:APP_VER,t:new Date().toISOString()})); }catch(e){}
+  $('#welDlg').hidden=true; document.body.classList.remove('modal-open');
+  if(demo){ const D=S.stockD; loadDemo(false); if(S.stockD!==D) toast('Przykład (tuleja M30×1,5) jest na pręt Ø50. Swój Ø pręta zmienisz w Ustawieniach.'); }
+  else if(mode==='empty'){ OPS=[]; SEL=0; S.progName='DETAL'; delete S.demoSig; toast('Pusty program – wybierz operację w „Dodaj operację”.'); }
+  renderAll(); updateBrand(); histInit(); }
+function aboutOpen(){ const b=$('#aboutBox'); aboutOpen.last=document.activeElement;
+  b.innerHTML=`<div class="mhd"><h2 id="aboutTitle">LatheLAB</h2><button class="btn sm" id="aboutX">✕ Zamknij</button></div><div class="mdbody">
+   <p class="ver">Wersja ${APP_VER} · ${APP_DATE}</p>
+   <p>Program do pisania G-kodu na tokarki CNC: Fanuc, Haas, Siemens, Mazak, Mitsubishi, DMG MORI MAPPS i ISO. Autor: Łukasz Tomczyk.</p>
+   <div class="w" style="margin-top:12px"><b>Bezpieczeństwo.</b> Program pomaga pisać G-kod, ale nie zna Twojej maszyny, mocowania ani narzędzi. Każdy nowy program sprawdź w grafice sterowania, uruchom na sucho (Dry Run) i pojedynczymi blokami (Single Block) z obniżonym posuwem szybkim. Odpowiedzialność za uruchomienie programu na maszynie ponosi operator.</div>
+   <h3>Skróty klawiszowe</h3><table><tbody>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Cofnij</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Ponów</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Szukaj polecenia (dodaj operację, pobierz program, zmień sterowanie…)</td></tr><tr><td><kbd>Esc</kbd></td><td>Zamknij okno</td></tr></tbody></table>
+   <h3>Twoje dane</h3><p>Program działa w przeglądarce, także bez internetu. Programy i ustawienia zostają na tym urządzeniu – nic nie jest wysyłane na serwer.</p>
+   <h3>Co nowego</h3>${CHANGES.map(c=>`<p class="ver" style="margin-top:10px">${c.v} · ${c.d}</p><ul>${c.it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
+  </div>`;
+  $('#aboutDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const x=$('#aboutX'); if(x) x.focus(); },30); }
+function aboutClose(){ $('#aboutDlg').hidden=true; document.body.classList.remove('modal-open'); if(aboutOpen.last&&document.contains(aboutOpen.last)) aboutOpen.last.focus(); }
+function save(){ try{localStorage.setItem('lathelab.v1',JSON.stringify({S,OPS,SEL,VIEW,iso1:1}))}catch(e){} histPush(); }
+/* COFNIJ / PONÓW: migawki programu i ustawień (bez widoku); szybkie kolejne zmiany (wpisywanie) łączone w jeden krok */
+const HIST={list:[],i:-1,t:0,off:false,ready:false};
+function histSnap(){ return JSON.stringify({S,OPS,SEL}); }
+function histPush(){ if(HIST.off||!HIST.ready) return; const sn=histSnap(); if(HIST.list[HIST.i]===sn) return; const now=Date.now();
+  if(HIST.i>0&&now-HIST.t<700&&HIST.i===HIST.list.length-1) HIST.list[HIST.i]=sn; else { HIST.list=HIST.list.slice(0,HIST.i+1); HIST.list.push(sn); if(HIST.list.length>150) HIST.list.shift(); HIST.i=HIST.list.length-1; }
+  HIST.t=now; histBtns(); }
+function histBtns(){ const u=document.getElementById('undoBtn'), r=document.getElementById('redoBtn'); if(u) u.disabled=HIST.i<=0; if(r) r.disabled=HIST.i>=HIST.list.length-1; }
+function histGo(d){ const j=HIST.i+d; if(j<0||j>=HIST.list.length) return false; const cur=JSON.parse(HIST.list[j]), oldM=S.machine; HIST.i=j; HIST.t=0; HIST.off=true;
+  try{ S=cur.S; OPS=cur.OPS; SEL=Math.min(cur.SEL||0,Math.max(0,OPS.length-1)); NEWOP=null; renderAll(); if(VIEW==='set') renderSettings(); if(oldM!==S.machine) updateBrand(); } finally { HIST.off=false; }
+  histBtns(); toast(d<0?'Cofnięto':'Ponowiono'); return true; }
+function histInit(){ HIST.list=[histSnap()]; HIST.i=0; HIST.ready=true; histBtns(); }
 function load(){ try{const d=JSON.parse(localStorage.getItem('lathelab.v1')||'null'); if(d){S={...DEF_S,...d.S}; if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
 let uid=1;
 function freeTool(){ const used=new Set(OPS.filter(o=>CY[o.type]&&CY[o.type].kind!=='raw').map(o=>+o.tool)); for(let t=1;t<=12;t++) if(!used.has(t)) return t; return 12; }
@@ -4209,7 +4337,46 @@ async function saveFile(name,text){
   if(DL){ try{ const r=await DL.save({filename:name,data:text}); if(r&&r.status==='saved') toast('Zapisano '+name); return; }catch(e){ if(e&&e.code==='cancelled') return; toast('Nie udało się zapisać pliku ('+(e&&e.code||'błąd')+')'); return; } }
   const b=new Blob([text],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
+/* KARTA USTAWIENIA: dane do przygotowania maszyny – narzędzia, korektory, czasy, punkt zerowy, lista kontrolna */
+function sheetData(){ const r=generate(S,OPS), sb=simBuild(r.canon.join('\n'),toolInfoFromOps()), t={}; let zmin=0;
+  sb.segs.forEach(sg=>{ const i=r.cops[sg.line]; const d=sg.t1-sg.t0; if(i>=0&&d>0) t[i]=(t[i]||0)+d; if(sg.k!=='r'&&!sg.sub&&sg.P) sg.P.forEach(q=>{ if(q.z<zmin) zmin=q.z; }); });
+  const ops=OPS.map((op,i)=>{ const cy=CY[op.type], p=resolveParams(op,S), fin=stageOf(op)==='f', thr=['g76','g92','tapz','g84','g88'].includes(op.type), vc=num(fin?(p.vcF||p.vc||p.vcR):(p.vcR||p.vc||p.vcF)||0), f=thr?0:num(fin?(p.fF||p.f||p.fR):(p.fR||p.f||p.fF)||0), fz=num(p.fz||0), pitch=thr?num(p.P||p.p||0):0;
+    return {i,raw:cy.kind==='raw',name:cy.name+stageTag(op),tool:+op.tool,off:+op.off||+op.tool,desc:op.tdesc||insName(op)||'',vc,f,fz,pitch,live:cy.kind==='live',t:t[i]||0}; });
+  const tools={}; ops.filter(o=>!o.raw).forEach(o=>{ const k=o.tool+'|'+o.off; (tools[k]=tools[k]||{tool:o.tool,off:o.off,desc:o.desc,ops:[],t:0}).ops.push(o.i+1); tools[k].t+=o.t; });
+  return {r,ops,tools:Object.values(tools).sort((a,b)=>a.tool-b.tool||a.off-b.off),total:sb.total,L:Math.ceil(-zmin*10)/10}; }
+function sheetHTML(){ const d=sheetData(), m=machOf(), fx=v=>String(+(+v).toFixed(3)).replace('.',','), mat=MAT[S.material];
+  const bad=d.r.warns.filter(w=>w.lvl==='bad'), wr=d.r.warns.filter(w=>w.lvl!=='bad');
+  const row=a=>`<tr>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+  return `<!doctype html><html lang="${document.documentElement.lang}"><head><meta charset="utf-8"><title>Karta ustawienia – ${esc(S.progName||'')}</title><style>
+  body{font:12px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;margin:18mm 14mm;font-variant-numeric:tabular-nums}
+  h1{font-size:19px;margin:0 0 2px}h2{font-size:13px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+  .sub{color:#555;margin:0 0 12px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eee;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 18px}.grid div b{display:block;font-size:10.5px;color:#555;font-weight:600;text-transform:uppercase}
+  .bad{color:#a40000}.chk td:first-child{width:22px;font-size:15px}.foot{margin-top:24px;color:#666;font-size:10.5px}
+  .bar{position:sticky;top:0;background:#fff;padding:8px 0;margin-bottom:8px;border-bottom:1px solid #ddd}.bar button{font:600 13px system-ui;padding:7px 14px;border-radius:8px;border:1px solid #888;background:#f4f4f4;cursor:pointer}
+  @media print{.bar{display:none}body{margin:0}}</style></head><body>
+  <div class="bar"><button onclick="print()">Drukuj / zapisz PDF</button></div>
+  <h1>Karta ustawienia – O${String(Math.round(S.progNum)).padStart(4,'0')} ${esc(S.progName||'')}</h1>
+  <p class="sub">${esc(new Date().toLocaleDateString(document.documentElement.lang))} · LatheLAB ${APP_VER}</p>
+  <div class="grid"><div><b>Maszyna / sterowanie</b>${esc(m.n)}</div><div><b>Format programu</b>${S.style==='iso'||CTRL[m.ctrl].isoOnly?'rozpisany':'z cyklami'}</div><div><b>Plik</b>${esc(ncName())}</div>
+   <div><b>Materiał</b>${esc(mat.n)}${HB[S.material]?` · ${S.hard} ${HB[S.material][3]}`:''}</div><div><b>Pręt</b>Ø${fx(S.stockD)} mm</div><div><b>Długość obróbki</b>${fx(d.L)} mm od czoła</div>
+   <div><b>Punkt zerowy</b>${esc(S.wcs||'korekcje narzędzi')} · X0 = oś, Z0 = czoło gotowego detalu</div><div><b>Wysunięcie z uchwytu</b>min. ${fx(Math.ceil(d.L+10))} mm (długość + 10 mm)</div><div><b>Limit obrotów</b>${I(S.maxRpm)} obr/min</div>
+   <div><b>Czas cyklu</b>${fmtT(d.total)} min:s (bez przyspieszeń osi)</div><div><b>Operacje / narzędzia</b>${d.ops.length} / ${d.tools.length}</div></div>
+  <h2>Narzędzia</h2><table><thead><tr><th>T</th><th>Korektor</th><th>Narzędzie</th><th>Operacje</th><th>Czas</th><th>Zmierzone</th></tr></thead><tbody>
+   ${d.tools.map(t=>row([`<b>T${p2(t.tool)}</b>`,p2(t.off),esc(t.desc),t.ops.join(', '),fmtT(t.t),'☐'])).join('')}</tbody></table>
+  <h2>Operacje</h2><table><thead><tr><th>#</th><th>Operacja</th><th>T</th><th>Vc</th><th>Posuw</th><th>Czas</th></tr></thead><tbody>
+   ${d.ops.map(o=>row([o.i+1,esc(o.name),o.raw?'—':'T'+p2(o.tool),o.vc>0?I(o.vc)+' m/min':'—',o.pitch>0?'skok '+fx(o.pitch)+' mm':o.fz>0?fx(o.fz)+' mm/ząb':o.f>0?fx(o.f)+' mm/obr':'—',fmtT(o.t)])).join('')}</tbody></table>
+  ${bad.length||wr.length?`<h2>Uwagi z programu</h2><ul>${bad.map(w=>`<li class="bad">${w.op>=0?`Op. ${w.op+1}: `:''}${esc(w.m)}</li>`).join('')}${wr.map(w=>`<li>${w.op>=0?`Op. ${w.op+1}: `:''}${esc(w.m)}</li>`).join('')}</ul>`:''}
+  <h2>Przed startem</h2><table class="chk"><tbody>
+   ${['Narzędzia w głowicy na pozycjach z tabeli, płytki sprawdzone','Korektory zmierzone i wpisane (X, Z, promień naroża i kierunek ostrza, jeśli używasz G41/G42)','Punkt zerowy ustawiony na czole detalu','Program sprawdzony w grafice sterowania','Pierwsze uruchomienie: Dry Run / Single Block, obniżony posuw szybki','Pierwsza sztuka zmierzona'].map(x=>row(['☐',x])).join('')}</tbody></table>
+  <p class="foot">Program przygotowany w LatheLAB. Za uruchomienie programu na maszynie odpowiada operator. Podpis: ............................................</p>
+  </body></html>`; }
+function sheetOpen(){ let h; try{ h=sheetHTML(); }catch(e){ toast('Nie udało się przygotować karty: '+e.message); return; }
+  const url=URL.createObjectURL(new Blob([h],{type:'text/html'})), w=inFrame?null:window.open(url,'_blank');
+  if(!w){ saveFile(`karta-${(clean(S.progName)||'DETAL').replace(/[^A-Z0-9_]/g,'_')}.html`,h); toast('Zapisano kartę ustawienia jako plik HTML – otwórz go i wydrukuj'); }
+  setTimeout(()=>URL.revokeObjectURL(url),60000); }
 const ncName=()=>{ const c=ctrlOf(); if(c==='siemens') return `${(clean(S.progName)||'DETAL').replace(/[^A-Z0-9_]/g,'_')}.MPF`; return `O${String(Math.round(S.progNum)).padStart(c==='haas'?5:4,'0')}.${c==='haas'?'nc':'NC'}`; };
+$('#sheetBtn').addEventListener('click',sheetOpen);
 $('#dlBtn').addEventListener('click',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
 $('#offBtn').addEventListener('click',async()=>{ if(!OFFLINE_SRC){ toast('Nie mogę przygotować kopii offline'); return; }
   saveFile('Lynx-generator-offline.html',OFFLINE_SRC); });
@@ -6699,10 +6866,45 @@ try{ if(localStorage.getItem('lathelab.mbar')==='1') $('#machBar').classList.add
 if(!load()){ loadDemo(false); } else if(S.demoLang&&S.demoLang!==UI_LANG&&S.demoSig===demoSig()){ loadDemo(false); } /* przykład tylko przy pierwszym uruchomieniu – pusty program zostaje pusty po odświeżeniu */
 onSetChange.ms={material:S.material,hard:S.hard};
 setView(VIEW);
+histInit();
+$('#projBtn').addEventListener('click',projOpen);
+document.addEventListener('change',e=>{ if($('#welDlg').hidden) return; const t=e.target;
+  if(t.id==='welCs'){ const c=CSEL[t.value]; $('#welEq').innerHTML=c.eq.map(x=>`<option value="${x}">${esc(EQ[x].n)}</option>`).join(''); $('#welEx').textContent=c.ex||''; }
+  if(t.id==='welOk'){ ['#welEmpty','#welDemo','#welKeep'].forEach(q=>{ const b=$(q); if(b) b.disabled=!t.checked; }); } });
+document.addEventListener('click',e=>{ if($('#welDlg').hidden) return; const t=e.target;
+  if(t.closest('#welDemo')){ welApply('demo'); return; } if(t.closest('#welEmpty')){ welApply('empty'); return; } if(t.closest('#welKeep')){ welApply('keep'); return; } if(t.closest('#welLang')) $('#langBtn').click(); });
+try{ const o=localStorage.getItem('lathelab.v1old'); if(o){ const d=JSON.parse(o); if(d&&Array.isArray(d.OPS)&&d.OPS.length){ const s0={...DEF_S,...(d.S||{})}, a=projList(); a.unshift({id:'p'+Date.now().toString(36),name:`O${String(Math.round(num(s0.progNum))).padStart(4,'0')} ${s0.progName||''}`.trim(),n:d.OPS.length,date:new Date().toISOString(),S:s0,OPS:d.OPS}); projStore(a); } localStorage.removeItem('lathelab.v1old'); } }catch(e){} /* program ze starego zapisu, który nie zmieścił się w migracji – w „Projekty” */
+if(welNeeded()) welOpen();
+$('#palBtn').addEventListener('click',palOpen); $('#palIn').addEventListener('input',()=>{ PAL.sel=0; palFilter(); });
+$('#palIn').addEventListener('keydown',e=>{ const n=PAL.items.length; if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(!n) return; let j=PAL.sel; for(let k=0;k<n;k++){ j=(j+(e.key==='ArrowDown'?1:-1)+n)%n; if(!PAL.items[j].dis) break; } PAL.sel=j; palDraw(); }
+  else if(e.key==='Enter'){ e.preventDefault(); palRun(PAL.sel); } else if(e.key==='Escape'){ e.preventDefault(); palClose(); } });
+$('#palList').addEventListener('click',e=>{ const li=e.target.closest('li[data-i]'); if(li) palRun(+li.dataset.i); });
+$('#palDlg').addEventListener('click',e=>{ if(e.target===$('#palDlg')) palClose(); });
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){ e.preventDefault(); if($('#palDlg').hidden) palOpen(); else palClose(); } });
+document.addEventListener('click',e=>{ if($('#projDlg').hidden) return; const t=e.target;
+  if(t.closest('#projX')||t===$('#projDlg')){ projClose(); return; }
+  if(t.closest('#projNew')){ projKeep(); const keep={...S}; delete keep.projId; S={...keep,progName:'DETAL',progNum:Math.min(9999,Math.round(S.progNum)+1)}; delete S.demoSig; OPS=[]; SEL=0; NEWOP=null; projClose(); setView('prog'); renderAll(); toast('Nowy, pusty program. Poprzedni jest w „Projekty”.'); return; }
+  if(t.closest('#projSave')){ projKeep(); saveFile(`${(clean(S.progName)||'DETAL').replace(/[^A-Z0-9_]/g,'_')}.lathelab`,projFile()); projRender(); return; }
+  const o=t.closest('[data-popen]'); if(o){ const x=projList().find(q=>q.id===o.dataset.popen); if(!x) return; projKeep(); projLoad({S:{...x.S,projId:x.id},OPS:x.OPS},`Otwarto: ${x.name}`); return; }
+  const dl=t.closest('[data-pdel]'); if(dl){ const a=projList(), x=a.find(q=>q.id===dl.dataset.pdel); projStore(a.filter(q=>q.id!==dl.dataset.pdel)); projRender(); if(x) toast(`Usunięto z listy: ${x.name}`,'Cofnij',()=>{ const b=projList(); b.unshift(x); projStore(b); if(!$('#projDlg').hidden) projRender(); }); return; } });
+document.addEventListener('change',async e=>{ if(e.target.id!=='projFileIn') return; const f=e.target.files&&e.target.files[0]; if(!f) return;
+  try{ const d=JSON.parse(await f.text()); if(d.app!=='lathelab'&&d.app!=='lynx-generator') throw new Error('to nie jest plik programu LatheLAB'); if(!Array.isArray(d.OPS)) throw new Error('brak operacji w pliku');
+    projKeep(); const S2={...(d.S||{})}; delete S2.projId; { const nm=`O${String(Math.round(num(S2.progNum)||0)).padStart(4,'0')} ${S2.progName||''}`.trim(), ex=projList().find(q=>q.name===nm); if(ex) S2.projId=ex.id; } projLoad({S:S2,OPS:d.OPS},`Otwarto plik: ${f.name} (${d.OPS.length} op.)`); }
+  catch(err){ toast('Nie można otworzyć pliku: '+(err.message||err)); } e.target.value=''; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#projDlg').hidden){ e.preventDefault(); projClose(); } });
+$('#aboutVer').textContent='v'+APP_VER; $('#aboutBtn').addEventListener('click',aboutOpen);
+document.addEventListener('click',e=>{ if($('#aboutDlg').hidden) return; if(e.target.closest('#aboutX')||e.target===$('#aboutDlg')) aboutClose(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#aboutDlg').hidden){ e.preventDefault(); aboutClose(); } });
+$('#undoBtn').addEventListener('click',()=>histGo(-1)); $('#redoBtn').addEventListener('click',()=>histGo(1));
+document.addEventListener('keydown',e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey) return; const k=e.key.toLowerCase(); if(k!=='z'&&k!=='y') return;
+  const t=e.target; if(t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!['checkbox','radio','button'].includes(t.type))||t.isContentEditable)) return; /* w polu tekstowym – zwykłe cofanie przeglądarki */
+  if(document.querySelector('.modal:not([hidden]),[role="dialog"]:not([hidden])')&&!PM.open) return;
+  e.preventDefault(); histGo(k==='y'||e.shiftKey?1:-1); });
 </script>
 </template>
 <template id="lt-en"><header class="top">
   <div class="brand"><svg class="bmark" viewBox="100 100 320 320" aria-hidden="true"><defs><linearGradient id="abmG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--lab1)"/><stop offset="1" stop-color="var(--lab2)"/></linearGradient></defs><path d="M110 110H180V340H320V410H110Z" fill="currentColor"/><path d="M220 110H290V250H410V320H220Z" fill="url(#abmG)"/></svg><div class="bwrap"><h1><span class="wm">Lathe<span class="lab">LAB</span></span></h1><span class="by">Created by Łukasz Tomczyk</span></div><span class="sub">Fanuc · Haas · Siemens · ISO</span></div>
+  <button class="thbtn" id="palBtn" type="button" title="Find a command (Ctrl+K)" aria-label="Find a command"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
   <button class="thbtn" id="thBtn" type="button" title="Light / dark mode" aria-label="Toggle light / dark mode">☾</button>
   <button class="thbtn langbtn" id="langBtn" type="button" title="Wersja polska" aria-label="Przełącz na polski">PL</button>
   <nav class="tabs" role="tablist">
@@ -6724,12 +6926,12 @@ setView(VIEW);
           <div class="hero-stage" id="heroStage" role="img" aria-label="Finished part after running the program"></div>
         </div>
       <div class="card ops-col">
-        <div class="hd"><h2>Operations</h2><span class="stat" id="opCount"></span></div>
+        <div class="hd"><h2>Operations</h2><span class="stat" id="opCount"></span><span class="sp"></span><button type="button" class="btn sm icob" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button><button type="button" class="btn sm icob" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button></div>
         <div class="add">
           <label class="eyebrow" for="addSel">Add operation</label>
           <select id="addSel"></select>
           <button class="btn pri" id="addBtn">+ Add to program</button>
-          <div class="row"><button class="btn sm" id="impBtn" title="Read an existing G-code program: tools, cycles, contours">📂 Load G-code</button><button class="btn sm" id="demoBtn">Load example</button><button class="btn sm" id="clearBtn">Clear</button></div>
+          <div class="row"><button class="btn sm" id="projBtn" title="New program, save to file, open, recent programs">🗂 Projects</button><button class="btn sm" id="impBtn" title="Read an existing G-code program: tools, cycles, contours">📂 Load G-code</button><button class="btn sm" id="demoBtn">Load example</button><button class="btn sm" id="clearBtn">Clear</button></div>
         </div>
         <ul class="ops" id="opList"></ul>
       </div>
@@ -6737,7 +6939,7 @@ setView(VIEW);
       <div class="card out-col">
         <div class="hd ghd"><h2>G-code</h2><span class="stat" id="lineCount"></span>
           <div class="seg" id="styleSeg" role="group" aria-label="Code type"><button type="button" data-style="iso" title="Expanded code (G00/G01/G02/G03) – each move separately">Expanded</button><button type="button" data-style="fanuc" title="Code with cycles (G71, G76…) – short">Cycles</button></div>
-          <div class="gact"><button class="btn sm wbtn" id="wBtn" aria-expanded="false" title="Warnings – click to expand"></button><button class="btn pri sm" id="copyBtn" title="Copy G-code to clipboard">Copy</button><button class="btn sm ico" id="dlBtn" hidden title="Download .NC file" aria-label="Download file">⇩</button></div></div>
+          <div class="gact"><button class="btn sm wbtn" id="wBtn" aria-expanded="false" title="Warnings – click to expand"></button><button class="btn pri sm" id="copyBtn" title="Copy G-code to clipboard">Copy</button><button class="btn sm ico" id="dlBtn" hidden title="Download .NC file" aria-label="Download file">⇩</button><button class="btn sm ico" id="sheetBtn" title="Setup sheet: tools, offsets, times – to print or save as PDF" aria-label="Setup sheet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></button></div></div>
         <div class="wwrap"><div class="warns" id="warns" role="region" aria-label="Warnings"></div></div>
         <div class="bd"><pre class="gcode" id="out"></pre></div>
       </div>
@@ -6812,7 +7014,7 @@ setView(VIEW);
       </div>
     </div>
   </section>
-  <footer class="copy">© 2026 Łukasz Tomczyk · LatheLAB · All rights reserved · copying and distribution without the author's permission is prohibited</footer>
+  <footer class="copy">© 2026 Łukasz Tomczyk · LatheLAB · All rights reserved · copying and distribution without the author’s consent prohibited · <button type="button" class="lnk" id="aboutBtn">About <span id="aboutVer"></span></button></footer>
 </main>
 <div class="modal" id="profModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
   <div class="mbox">
@@ -6825,6 +7027,10 @@ setView(VIEW);
 </div>
 <div class="modal" id="phDlg" hidden role="dialog" aria-modal="true" aria-labelledby="phTitle"><div class="mbox mdlg phbox" id="phBox"></div></div>
 <div class="modal" id="machDlg" hidden role="dialog" aria-modal="true" aria-labelledby="mdTitle"><div class="mbox mdlg" id="mdBox"></div></div>
+<div class="modal" id="aboutDlg" hidden role="dialog" aria-modal="true" aria-labelledby="aboutTitle"><div class="mbox abox" id="aboutBox"></div></div>
+<div class="modal" id="projDlg" hidden role="dialog" aria-modal="true" aria-labelledby="projTitle"><div class="mbox abox" id="projBox"></div></div>
+<div class="modal pal" id="palDlg" hidden role="dialog" aria-modal="true" aria-label="Find a command"><div class="mbox pbox"><input id="palIn" type="search" autocomplete="off" spellcheck="false" placeholder="Type a command: thread, download, Siemens, simulator…" aria-controls="palList"><ul id="palList" role="listbox"></ul><p class="note palh">↑ ↓ select · Enter run · Esc close</p></div></div>
+<div class="modal" id="welDlg" hidden role="dialog" aria-modal="true" aria-labelledby="welTitle"><div class="mbox abox wbox" id="welBox"></div></div>
 <div class="modal" id="impDlg" hidden role="dialog" aria-modal="true" aria-labelledby="impTitle"><div class="mbox mdlg impbox" id="impBox"></div></div>
 <div class="botnav" id="botnav"><button data-go="opList">Operations</button><button data-go="editor">Parameters</button><button data-go="out">G-code</button><button data-go="copy" class="pri">Copy</button></div>
 <div class="toast" id="toast" hidden></div>
@@ -9007,6 +9213,7 @@ function generate(S,ops){
   // NAGŁÓWEK
   out.push({t:'%',fix:true});
   out.push({t:`O${String(Math.round(S.progNum)).padStart(4,'0')}${cm(S.progName)}`,fix:true});
+  c.C('LATHELAB '+APP_VER);
   c.C('CONTROL: '+CSEL[mach.cs].n.split(' (')[0]); c.C('MACHINE: '+EQ[mach.eq].n); c.C(`MATERIAL: ${MAT[S.material].n}${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''}`); c.C(`STOCK DIA ${F(S.stockD)} MM`);
   if(c.iso) c.C('EXPANDED ISO CODE - NO CANNED CYCLES');
   out.push({t:'G18 G21 G40 G80 G97 G99'+ex('ZX, MM, NO COMP., FEED MM/REV')});
@@ -9136,7 +9343,101 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
-function save(){ try{localStorage.setItem('lathelab.v1',JSON.stringify({S,OPS,SEL,VIEW,iso1:1}))}catch(e){} }
+/* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
+const APP_VER='1.1', APP_DATE='2026-12-05';
+const CHANGES=[
+ {v:'1.1',d:'2026-12-05',it:['Field checks: empty or zero Vc, feed and depth are errors (instead of S0/F0 in the program), values many times the recommended ones – warning','The simulator detects a thread in solid material (before the diameter is turned or without a hole)','Undo / Redo for all changes (Ctrl+Z / Ctrl+Shift+Z)','Projects: new program, list of recent programs, saving and opening a .lathelab file','Setup sheet to print / PDF: tools, offsets, operation times, checklist','Find a command (Ctrl+K or the magnifier in the header)','Welcome screen on first start: machine, material, bar and safety rules','“Clear” without a prompt, with an Undo button; an empty program stays empty after a reload','G-code import shows which settings will change and lets you keep yours','Operations not available on the selected machine are greyed out with the reason','Machine rapid rate in the settings (cycle time)','Calculator: correct Ra and Rz roughness formula, nose radius as a field','Program version in the G-code header']},
+ {v:'1.0',d:'2026-11',it:['English version (language from the browser, PL/EN button)','G-code import with comments in both languages']}];
+/* PROJEKTY: ostatnie programy w przeglądarce + plik .lathelab; przy otwarciu innego programu obecny zapisuje się sam */
+const PROJ_KEY='lathelab.recent', PROJ_MAX=12;
+function projList(){ try{ const a=JSON.parse(localStorage.getItem(PROJ_KEY)||'[]'); return Array.isArray(a)?a.filter(x=>x&&x.id&&Array.isArray(x.OPS)):[]; }catch(e){ return []; } }
+function projStore(a){ try{ localStorage.setItem(PROJ_KEY,JSON.stringify(a.slice(0,PROJ_MAX))); return true; }catch(e){ toast('Browser storage is full – save the project to a file'); return false; } }
+function projName(){ return `O${String(Math.round(S.progNum)).padStart(4,'0')} ${S.progName||''}`.trim(); }
+function projKeep(){ if(!OPS.length) return; if(!S.projId) S.projId='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const {demoSig,demoLang,...s2}=S, a=projList().filter(x=>x.id!==S.projId); a.unshift({id:S.projId,name:projName(),n:OPS.length,date:new Date().toISOString(),S:s2,OPS:JSON.parse(JSON.stringify(OPS))}); projStore(a); }
+function projLoad(d,msg){ const old=S.machine; S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?JSON.parse(JSON.stringify(d.OPS)):[]; SEL=0; NEWOP=null;
+  if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard};
+  projClose(); setView('prog'); renderAll(); if(old!==S.machine) updateBrand(); toast(msg); }
+function projFile(){ return JSON.stringify({app:'lathelab',type:'project',ver:1,appVer:APP_VER,S:(({demoSig,demoLang,...x})=>x)(S),OPS},null,1); }
+function projOpen(){ projOpen.last=document.activeElement; projRender(); $('#projDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const x=$('#projX'); if(x) x.focus(); },30); }
+function projClose(){ $('#projDlg').hidden=true; document.body.classList.remove('modal-open'); if(projOpen.last&&document.contains(projOpen.last)) projOpen.last.focus(); }
+function projRender(){ const a=projList(), d=v=>{ try{ return new Date(v).toLocaleString(document.documentElement.lang,{dateStyle:'short',timeStyle:'short'}); }catch(e){ return ''; } };
+  $('#projBox').innerHTML=`<div class="mhd"><h2 id="projTitle">Projects</h2><button class="btn sm" id="projX">✕ Close</button></div><div class="mdbody">
+   <p class="note">Current program: <b>${esc(projName())}</b> · ${OPS.length} op. Changes are saved in the browser automatically. A .lathelab file can be moved to another computer or kept for later.</p>
+   <div class="pacts"><button class="btn pri" id="projNew">+ New program</button><button class="btn" id="projSave">⇩ Save to file</button><label class="btn" for="projFileIn">📂 Open file…</label><input type="file" id="projFileIn" accept=".lathelab,.json,application/json" hidden></div>
+   <h3>Recent programs</h3>${a.length?`<ul class="plist">${a.map(x=>`<li${x.id===S.projId?' class="cur"':''}><div class="pn"><b>${esc(x.name)}</b><span>${x.n} op. · ${esc(MACH[x.S&&x.S.machine]?MACH[x.S.machine].n:'')} · ${esc(d(x.date))}${x.id===S.projId?' · open':''}</span></div>${x.id===S.projId?'':`<button class="btn sm" data-popen="${esc(x.id)}">Open</button>`}<button class="btn sm" data-pdel="${esc(x.id)}" title="Remove from the list" aria-label="Remove from the list">✕</button></li>`).join('')}</ul>`:'<p class="note">The list is empty. A program is added here automatically when you start a new one or open another.</p>'}
+  </div>`; }
+/* PALETA POLECEŃ (Ctrl+K): wszystko, co da się zrobić z menu, w jednym wyszukiwaniu */
+const PAL={items:[],sel:0};
+function palCmds(){ const L=[], add=(g,t,run,dis)=>L.push({g,t,run,dis}), m=machOf();
+  ORDER.filter(k=>!CY[k].hidden&&k!=='raw').forEach(k=>{ const why=opUnavail(k,m); add('Add',CY[k].name+(why?' – '+why:''),()=>{ setView('prog'); startNewOp(k); },!!why); });
+  add('Add',CY.raw.name,()=>{ setView('prog'); startNewOp('raw'); });
+  [['prog','Program'],['sim','Simulator'],['draw','Drawing'],['set','Settings'],['ref','Cheat sheet and calculator']].forEach(([v,n])=>add('View',n,()=>setView(v)));
+  add('Program','Copy G-code',()=>$('#copyBtn').click()); add('Program','Download the program file',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
+  add('Program','Setup sheet (print / PDF)',sheetOpen); add('Program','Projects: new, save, open',projOpen); add('Program','Load G-code',impOpen);
+  add('Program','Load example',()=>loadDemo(true)); add('Program','Clear the program',()=>$('#clearBtn').click());
+  add('Program','Undo',()=>histGo(-1),HIST.i<=0); add('Program','Redo',()=>histGo(1),HIST.i>=HIST.list.length-1);
+  if(!CTRL[m.ctrl].isoOnly){ add('Format','Expanded code (no cycles)',()=>{ S.style='iso'; renderAll(); }); add('Format','Code with cycles',()=>{ S.style='fanuc'; renderAll(); }); }
+  Object.keys(MACH).filter(k=>!MACH[k].alias&&k!==S.machine).forEach(k=>add('Machine',MACH[k].n,()=>{ const old=S.machine; S.machine=k; onMachineChange(old); renderAll(); if(VIEW==='set') renderSettings(); }));
+  add('Appearance','Light / dark mode',()=>$('#thBtn').click()); add('Appearance','Polish version',()=>$('#langBtn').click()); add('Help','About, shortcuts, what\'s new',aboutOpen);
+  return L; }
+const palNorm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+function palFilter(){ const q=palNorm($('#palIn').value).split(/\s+/).filter(Boolean), all=palCmds();
+  PAL.items=all.filter(c=>{ const h=palNorm(c.g+' '+c.t); return q.every(w=>h.includes(w)); }).sort((a,b)=>(a.dis?1:0)-(b.dis?1:0)).slice(0,60); PAL.sel=Math.min(PAL.sel,Math.max(0,PAL.items.length-1)); if(PAL.items[PAL.sel]&&PAL.items[PAL.sel].dis) PAL.sel=0; palDraw(); }
+function palDraw(){ $('#palList').innerHTML=PAL.items.length?PAL.items.map((c,i)=>`<li role="option" id="palO${i}" data-i="${i}" aria-selected="${i===PAL.sel}"${c.dis?' class="dis" aria-disabled="true"':''}><span class="g">${esc(c.g)}</span><span>${esc(c.t)}</span></li>`).join(''):'<li aria-disabled="true"><span>No results</span></li>';
+  const el=document.getElementById('palO'+PAL.sel); if(el){ el.scrollIntoView({block:'nearest'}); $('#palIn').setAttribute('aria-activedescendant',el.id); } }
+function palOpen(){ if(!$('#palDlg').hidden||!$('#welDlg').hidden) return; palOpen.last=document.activeElement; $('#palDlg').hidden=false; document.body.classList.add('modal-open'); $('#palIn').value=''; PAL.sel=0; palFilter(); $('#palIn').focus(); }
+function palClose(){ $('#palDlg').hidden=true; document.body.classList.remove('modal-open'); if(palOpen.last&&document.contains(palOpen.last)) palOpen.last.focus(); }
+function palRun(i){ const c=PAL.items[i]; if(!c||c.dis) return; palClose(); try{ c.run(); }catch(e){ toast('Failed: '+e.message); } }
+/* PIERWSZE URUCHOMIENIE: maszyna, materiał, pręt + akceptacja zasad bezpieczeństwa; potem przykład albo pusty program */
+const WEL_KEY='lathelab.welcome';
+function welNeeded(){ try{ return !localStorage.getItem(WEL_KEY); }catch(e){ return false; } }
+function welOpen(){ const own=OPS.length>0&&S.demoSig!==demoSig(), m=machOf(), cs=m.cs||'fanuc', eqs=(CSEL[cs]||CSEL.fanuc).eq, opt=(v,l,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(l)}</option>`;
+  $('#welBox').innerHTML=`<div class="mhd"><h2 id="welTitle">Welcome to LatheLAB</h2><button type="button" class="btn sm" id="welLang">Polski</button></div><div class="mdbody">
+   <p>The program writes G-code for CNC lathes from simple operations: turning, grooves, threads, drilling, live tools. First tell us what you work on – you can change everything later in Settings.</p>
+   <div class="fields">
+    <div class="fld wide"><label for="welCs">Control</label><select id="welCs">${Object.entries(CSEL).map(([k,c])=>opt(k,c.n,k===cs)).join('')}</select><span class="h" id="welEx">${esc((CSEL[cs]||{}).ex||'')}</span></div>
+    <div class="fld wide"><label for="welEq">Equipment</label><select id="welEq">${eqs.map(e=>opt(e,EQ[e].n,e===m.eq)).join('')}</select></div>
+    <div class="fld"><label for="welMat">Material</label><select id="welMat">${['P','M','K','N','S','H'].flatMap(g=>Object.entries(MAT).filter(([k,v])=>v.iso===g).map(([k,v])=>opt(k,`${v.iso} · ${v.n}`,k===S.material))).join('')}</select></div>
+    <div class="fld"><label for="welD">Bar Ø</label><div class="in"><input id="welD" type="number" step="any" inputmode="decimal" value="${esc(S.stockD)}"><span class="u">mm</span></div></div>
+   </div>
+   <label class="acc"><input type="checkbox" id="welOk"><span><b>I understand:</b> the program helps write G-code, but it does not know my machine, workholding or tools. I will check every new program in the control graphics and run it dry (Dry Run) and block by block (Single Block).</span></label>
+   <div class="wfoot">${own?`<button type="button" class="btn" id="welDemo" disabled>Open the example</button><button type="button" class="btn pri" id="welKeep" disabled>Continue – my current program</button>`:`<button type="button" class="btn" id="welEmpty" disabled>Start an empty program</button><button type="button" class="btn pri" id="welDemo" disabled>Open the example</button>`}</div>
+  </div>`;
+  $('#welDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const c=$('#welCs'); if(c) c.focus(); },30); }
+function welApply(mode){ const demo=mode==='demo'; const cs=$('#welCs').value, eq=$('#welEq').value, d=num($('#welD').value), mat=$('#welMat').value, old=S.machine;
+  if(MAT[mat]&&mat!==S.material){ S.material=mat; if(HB[mat]) S.hard=HB[mat][2]; onSetChange.ms={material:S.material,hard:S.hard}; }
+  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; if(old!==S.machine) onMachineChange(old);
+  try{ localStorage.setItem(WEL_KEY,JSON.stringify({v:APP_VER,t:new Date().toISOString()})); }catch(e){}
+  $('#welDlg').hidden=true; document.body.classList.remove('modal-open');
+  if(demo){ const D=S.stockD; loadDemo(false); if(S.stockD!==D) toast('The example (M30×1.5 bushing) is for a Ø50 bar. You can change your bar Ø in Settings.'); }
+  else if(mode==='empty'){ OPS=[]; SEL=0; S.progName='PART'; delete S.demoSig; toast('Empty program – choose an operation in “Add operation”.'); }
+  renderAll(); updateBrand(); histInit(); }
+function aboutOpen(){ const b=$('#aboutBox'); aboutOpen.last=document.activeElement;
+  b.innerHTML=`<div class="mhd"><h2 id="aboutTitle">LatheLAB</h2><button class="btn sm" id="aboutX">✕ Close</button></div><div class="mdbody">
+   <p class="ver">Version ${APP_VER} · ${APP_DATE}</p>
+   <p>G-code programming for CNC lathes: Fanuc, Haas, Siemens, Mazak, Mitsubishi, DMG MORI MAPPS and ISO. Author: Łukasz Tomczyk.</p>
+   <div class="w" style="margin-top:12px"><b>Safety.</b> The program helps you write G-code, but it does not know your machine, workholding or tools. Check every new program in the control graphics, run it dry (Dry Run) and block by block (Single Block) with reduced rapid. The operator is responsible for running the program on the machine.</div>
+   <h3>Keyboard shortcuts</h3><table><tbody>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Redo</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Find a command (add an operation, download the program, change the control…)</td></tr><tr><td><kbd>Esc</kbd></td><td>Close the window</td></tr></tbody></table>
+   <h3>Your data</h3><p>The program runs in the browser, also without internet. Programs and settings stay on this device – nothing is sent to a server.</p>
+   <h3>What's new</h3>${CHANGES.map(c=>`<p class="ver" style="margin-top:10px">${c.v} · ${c.d}</p><ul>${c.it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
+  </div>`;
+  $('#aboutDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const x=$('#aboutX'); if(x) x.focus(); },30); }
+function aboutClose(){ $('#aboutDlg').hidden=true; document.body.classList.remove('modal-open'); if(aboutOpen.last&&document.contains(aboutOpen.last)) aboutOpen.last.focus(); }
+function save(){ try{localStorage.setItem('lathelab.v1',JSON.stringify({S,OPS,SEL,VIEW,iso1:1}))}catch(e){} histPush(); }
+/* COFNIJ / PONÓW: migawki programu i ustawień (bez widoku); szybkie kolejne zmiany (wpisywanie) łączone w jeden krok */
+const HIST={list:[],i:-1,t:0,off:false,ready:false};
+function histSnap(){ return JSON.stringify({S,OPS,SEL}); }
+function histPush(){ if(HIST.off||!HIST.ready) return; const sn=histSnap(); if(HIST.list[HIST.i]===sn) return; const now=Date.now();
+  if(HIST.i>0&&now-HIST.t<700&&HIST.i===HIST.list.length-1) HIST.list[HIST.i]=sn; else { HIST.list=HIST.list.slice(0,HIST.i+1); HIST.list.push(sn); if(HIST.list.length>150) HIST.list.shift(); HIST.i=HIST.list.length-1; }
+  HIST.t=now; histBtns(); }
+function histBtns(){ const u=document.getElementById('undoBtn'), r=document.getElementById('redoBtn'); if(u) u.disabled=HIST.i<=0; if(r) r.disabled=HIST.i>=HIST.list.length-1; }
+function histGo(d){ const j=HIST.i+d; if(j<0||j>=HIST.list.length) return false; const cur=JSON.parse(HIST.list[j]), oldM=S.machine; HIST.i=j; HIST.t=0; HIST.off=true;
+  try{ S=cur.S; OPS=cur.OPS; SEL=Math.min(cur.SEL||0,Math.max(0,OPS.length-1)); NEWOP=null; renderAll(); if(VIEW==='set') renderSettings(); if(oldM!==S.machine) updateBrand(); } finally { HIST.off=false; }
+  histBtns(); toast(d<0?'Undone':'Redone'); return true; }
+function histInit(){ HIST.list=[histSnap()]; HIST.i=0; HIST.ready=true; histBtns(); }
 function load(){ try{const d=JSON.parse(localStorage.getItem('lathelab.v1')||'null'); if(d){S={...DEF_S,...d.S}; if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
 let uid=1;
 function freeTool(){ const used=new Set(OPS.filter(o=>CY[o.type]&&CY[o.type].kind!=='raw').map(o=>+o.tool)); for(let t=1;t<=12;t++) if(!used.has(t)) return t; return 12; }
@@ -10174,7 +10475,46 @@ async function saveFile(name,text){
   if(DL){ try{ const r=await DL.save({filename:name,data:text}); if(r&&r.status==='saved') toast('Saved '+name); return; }catch(e){ if(e&&e.code==='cancelled') return; toast('Could not save the file ('+(e&&e.code||'error')+')'); return; } }
   const b=new Blob([text],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
+/* KARTA USTAWIENIA: dane do przygotowania maszyny – narzędzia, korektory, czasy, punkt zerowy, lista kontrolna */
+function sheetData(){ const r=generate(S,OPS), sb=simBuild(r.canon.join('\n'),toolInfoFromOps()), t={}; let zmin=0;
+  sb.segs.forEach(sg=>{ const i=r.cops[sg.line]; const d=sg.t1-sg.t0; if(i>=0&&d>0) t[i]=(t[i]||0)+d; if(sg.k!=='r'&&!sg.sub&&sg.P) sg.P.forEach(q=>{ if(q.z<zmin) zmin=q.z; }); });
+  const ops=OPS.map((op,i)=>{ const cy=CY[op.type], p=resolveParams(op,S), fin=stageOf(op)==='f', thr=['g76','g92','tapz','g84','g88'].includes(op.type), vc=num(fin?(p.vcF||p.vc||p.vcR):(p.vcR||p.vc||p.vcF)||0), f=thr?0:num(fin?(p.fF||p.f||p.fR):(p.fR||p.f||p.fF)||0), fz=num(p.fz||0), pitch=thr?num(p.P||p.p||0):0;
+    return {i,raw:cy.kind==='raw',name:cy.name+stageTag(op),tool:+op.tool,off:+op.off||+op.tool,desc:op.tdesc||insName(op)||'',vc,f,fz,pitch,live:cy.kind==='live',t:t[i]||0}; });
+  const tools={}; ops.filter(o=>!o.raw).forEach(o=>{ const k=o.tool+'|'+o.off; (tools[k]=tools[k]||{tool:o.tool,off:o.off,desc:o.desc,ops:[],t:0}).ops.push(o.i+1); tools[k].t+=o.t; });
+  return {r,ops,tools:Object.values(tools).sort((a,b)=>a.tool-b.tool||a.off-b.off),total:sb.total,L:Math.ceil(-zmin*10)/10}; }
+function sheetHTML(){ const d=sheetData(), m=machOf(), fx=v=>String(+(+v).toFixed(3)).replace('.','.'), mat=MAT[S.material];
+  const bad=d.r.warns.filter(w=>w.lvl==='bad'), wr=d.r.warns.filter(w=>w.lvl!=='bad');
+  const row=a=>`<tr>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+  return `<!doctype html><html lang="${document.documentElement.lang}"><head><meta charset="utf-8"><title>Setup sheet – ${esc(S.progName||'')}</title><style>
+  body{font:12px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;margin:18mm 14mm;font-variant-numeric:tabular-nums}
+  h1{font-size:19px;margin:0 0 2px}h2{font-size:13px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+  .sub{color:#555;margin:0 0 12px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eee;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 18px}.grid div b{display:block;font-size:10.5px;color:#555;font-weight:600;text-transform:uppercase}
+  .bad{color:#a40000}.chk td:first-child{width:22px;font-size:15px}.foot{margin-top:24px;color:#666;font-size:10.5px}
+  .bar{position:sticky;top:0;background:#fff;padding:8px 0;margin-bottom:8px;border-bottom:1px solid #ddd}.bar button{font:600 13px system-ui;padding:7px 14px;border-radius:8px;border:1px solid #888;background:#f4f4f4;cursor:pointer}
+  @media print{.bar{display:none}body{margin:0}}</style></head><body>
+  <div class="bar"><button onclick="print()">Print / save PDF</button></div>
+  <h1>Setup sheet – O${String(Math.round(S.progNum)).padStart(4,'0')} ${esc(S.progName||'')}</h1>
+  <p class="sub">${esc(new Date().toLocaleDateString(document.documentElement.lang))} · LatheLAB ${APP_VER}</p>
+  <div class="grid"><div><b>Machine / control</b>${esc(m.n)}</div><div><b>Program format</b>${S.style==='iso'||CTRL[m.ctrl].isoOnly?'expanded':'with cycles'}</div><div><b>File</b>${esc(ncName())}</div>
+   <div><b>Material</b>${esc(mat.n)}${HB[S.material]?` · ${S.hard} ${HB[S.material][3]}`:''}</div><div><b>Bar</b>Ø${fx(S.stockD)} mm</div><div><b>Machined length</b>${fx(d.L)} mm from the face</div>
+   <div><b>Work zero</b>${esc(S.wcs||'tool offsets')} · X0 = axis, Z0 = face of the finished part</div><div><b>Stick-out from the chuck</b>min. ${fx(Math.ceil(d.L+10))} mm (length + 10 mm)</div><div><b>Speed limit</b>${I(S.maxRpm)} rpm</div>
+   <div><b>Cycle time</b>${fmtT(d.total)} min:s (without axis acceleration)</div><div><b>Operations / tools</b>${d.ops.length} / ${d.tools.length}</div></div>
+  <h2>Tools</h2><table><thead><tr><th>T</th><th>Offset</th><th>Tool</th><th>Operations</th><th>Time</th><th>Measured</th></tr></thead><tbody>
+   ${d.tools.map(t=>row([`<b>T${p2(t.tool)}</b>`,p2(t.off),esc(t.desc),t.ops.join(', '),fmtT(t.t),'☐'])).join('')}</tbody></table>
+  <h2>Operations</h2><table><thead><tr><th>#</th><th>Operation</th><th>T</th><th>Vc</th><th>Feed</th><th>Time</th></tr></thead><tbody>
+   ${d.ops.map(o=>row([o.i+1,esc(o.name),o.raw?'—':'T'+p2(o.tool),o.vc>0?I(o.vc)+' m/min':'—',o.pitch>0?'pitch '+fx(o.pitch)+' mm':o.fz>0?fx(o.fz)+' mm/tooth':o.f>0?fx(o.f)+' mm/rev':'—',fmtT(o.t)])).join('')}</tbody></table>
+  ${bad.length||wr.length?`<h2>Program notes</h2><ul>${bad.map(w=>`<li class="bad">${w.op>=0?`Op. ${w.op+1}: `:''}${esc(w.m)}</li>`).join('')}${wr.map(w=>`<li>${w.op>=0?`Op. ${w.op+1}: `:''}${esc(w.m)}</li>`).join('')}</ul>`:''}
+  <h2>Before start</h2><table class="chk"><tbody>
+   ${['Tools in the turret at the positions in the table, inserts checked','Offsets measured and entered (X, Z, nose radius and tip direction if you use G41/G42)','Work zero set on the part face','Program checked in the control graphics','First run: Dry Run / Single Block, reduced rapid','First part measured'].map(x=>row(['☐',x])).join('')}</tbody></table>
+  <p class="foot">Program prepared in LatheLAB. The operator is responsible for running the program on the machine. Signature: ............................................</p>
+  </body></html>`; }
+function sheetOpen(){ let h; try{ h=sheetHTML(); }catch(e){ toast('Could not prepare the sheet: '+e.message); return; }
+  const url=URL.createObjectURL(new Blob([h],{type:'text/html'})), w=inFrame?null:window.open(url,'_blank');
+  if(!w){ saveFile(`setup-sheet-${(clean(S.progName)||'PART').replace(/[^A-Z0-9_]/g,'_')}.html`,h); toast('The setup sheet was saved as an HTML file – open it and print'); }
+  setTimeout(()=>URL.revokeObjectURL(url),60000); }
 const ncName=()=>{ const c=ctrlOf(); if(c==='siemens') return `${(clean(S.progName)||'PART').replace(/[^A-Z0-9_]/g,'_')}.MPF`; return `O${String(Math.round(S.progNum)).padStart(c==='haas'?5:4,'0')}.${c==='haas'?'nc':'NC'}`; };
+$('#sheetBtn').addEventListener('click',sheetOpen);
 $('#dlBtn').addEventListener('click',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
 $('#offBtn').addEventListener('click',async()=>{ if(!OFFLINE_SRC){ toast('Cannot prepare the offline copy'); return; }
   saveFile('Lynx-generator-offline.html',OFFLINE_SRC); });
@@ -12664,6 +13004,40 @@ try{ if(localStorage.getItem('lathelab.mbar')==='1') $('#machBar').classList.add
 if(!load()){ loadDemo(false); } else if(S.demoLang&&S.demoLang!==UI_LANG&&S.demoSig===demoSig()){ loadDemo(false); } /* przykład tylko przy pierwszym uruchomieniu – pusty program zostaje pusty po odświeżeniu */
 onSetChange.ms={material:S.material,hard:S.hard};
 setView(VIEW);
+histInit();
+$('#projBtn').addEventListener('click',projOpen);
+document.addEventListener('change',e=>{ if($('#welDlg').hidden) return; const t=e.target;
+  if(t.id==='welCs'){ const c=CSEL[t.value]; $('#welEq').innerHTML=c.eq.map(x=>`<option value="${x}">${esc(EQ[x].n)}</option>`).join(''); $('#welEx').textContent=c.ex||''; }
+  if(t.id==='welOk'){ ['#welEmpty','#welDemo','#welKeep'].forEach(q=>{ const b=$(q); if(b) b.disabled=!t.checked; }); } });
+document.addEventListener('click',e=>{ if($('#welDlg').hidden) return; const t=e.target;
+  if(t.closest('#welDemo')){ welApply('demo'); return; } if(t.closest('#welEmpty')){ welApply('empty'); return; } if(t.closest('#welKeep')){ welApply('keep'); return; } if(t.closest('#welLang')) $('#langBtn').click(); });
+try{ const o=localStorage.getItem('lathelab.v1old'); if(o){ const d=JSON.parse(o); if(d&&Array.isArray(d.OPS)&&d.OPS.length){ const s0={...DEF_S,...(d.S||{})}, a=projList(); a.unshift({id:'p'+Date.now().toString(36),name:`O${String(Math.round(num(s0.progNum))).padStart(4,'0')} ${s0.progName||''}`.trim(),n:d.OPS.length,date:new Date().toISOString(),S:s0,OPS:d.OPS}); projStore(a); } localStorage.removeItem('lathelab.v1old'); } }catch(e){} /* program ze starego zapisu, który nie zmieścił się w migracji – w „Projekty” */
+if(welNeeded()) welOpen();
+$('#palBtn').addEventListener('click',palOpen); $('#palIn').addEventListener('input',()=>{ PAL.sel=0; palFilter(); });
+$('#palIn').addEventListener('keydown',e=>{ const n=PAL.items.length; if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(!n) return; let j=PAL.sel; for(let k=0;k<n;k++){ j=(j+(e.key==='ArrowDown'?1:-1)+n)%n; if(!PAL.items[j].dis) break; } PAL.sel=j; palDraw(); }
+  else if(e.key==='Enter'){ e.preventDefault(); palRun(PAL.sel); } else if(e.key==='Escape'){ e.preventDefault(); palClose(); } });
+$('#palList').addEventListener('click',e=>{ const li=e.target.closest('li[data-i]'); if(li) palRun(+li.dataset.i); });
+$('#palDlg').addEventListener('click',e=>{ if(e.target===$('#palDlg')) palClose(); });
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){ e.preventDefault(); if($('#palDlg').hidden) palOpen(); else palClose(); } });
+document.addEventListener('click',e=>{ if($('#projDlg').hidden) return; const t=e.target;
+  if(t.closest('#projX')||t===$('#projDlg')){ projClose(); return; }
+  if(t.closest('#projNew')){ projKeep(); const keep={...S}; delete keep.projId; S={...keep,progName:'PART',progNum:Math.min(9999,Math.round(S.progNum)+1)}; delete S.demoSig; OPS=[]; SEL=0; NEWOP=null; projClose(); setView('prog'); renderAll(); toast('New, empty program. The previous one is in “Projects”.'); return; }
+  if(t.closest('#projSave')){ projKeep(); saveFile(`${(clean(S.progName)||'PART').replace(/[^A-Z0-9_]/g,'_')}.lathelab`,projFile()); projRender(); return; }
+  const o=t.closest('[data-popen]'); if(o){ const x=projList().find(q=>q.id===o.dataset.popen); if(!x) return; projKeep(); projLoad({S:{...x.S,projId:x.id},OPS:x.OPS},`Opened: ${x.name}`); return; }
+  const dl=t.closest('[data-pdel]'); if(dl){ const a=projList(), x=a.find(q=>q.id===dl.dataset.pdel); projStore(a.filter(q=>q.id!==dl.dataset.pdel)); projRender(); if(x) toast(`Removed from the list: ${x.name}`,'Undo',()=>{ const b=projList(); b.unshift(x); projStore(b); if(!$('#projDlg').hidden) projRender(); }); return; } });
+document.addEventListener('change',async e=>{ if(e.target.id!=='projFileIn') return; const f=e.target.files&&e.target.files[0]; if(!f) return;
+  try{ const d=JSON.parse(await f.text()); if(d.app!=='lathelab'&&d.app!=='lynx-generator') throw new Error('this is not a LatheLAB program file'); if(!Array.isArray(d.OPS)) throw new Error('no operations in the file');
+    projKeep(); const S2={...(d.S||{})}; delete S2.projId; { const nm=`O${String(Math.round(num(S2.progNum)||0)).padStart(4,'0')} ${S2.progName||''}`.trim(), ex=projList().find(q=>q.name===nm); if(ex) S2.projId=ex.id; } projLoad({S:S2,OPS:d.OPS},`Opened file: ${f.name} (${d.OPS.length} op.)`); }
+  catch(err){ toast('Cannot open the file: '+(err.message||err)); } e.target.value=''; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#projDlg').hidden){ e.preventDefault(); projClose(); } });
+$('#aboutVer').textContent='v'+APP_VER; $('#aboutBtn').addEventListener('click',aboutOpen);
+document.addEventListener('click',e=>{ if($('#aboutDlg').hidden) return; if(e.target.closest('#aboutX')||e.target===$('#aboutDlg')) aboutClose(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#aboutDlg').hidden){ e.preventDefault(); aboutClose(); } });
+$('#undoBtn').addEventListener('click',()=>histGo(-1)); $('#redoBtn').addEventListener('click',()=>histGo(1));
+document.addEventListener('keydown',e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey) return; const k=e.key.toLowerCase(); if(k!=='z'&&k!=='y') return;
+  const t=e.target; if(t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!['checkbox','radio','button'].includes(t.type))||t.isContentEditable)) return; /* w polu tekstowym – zwykłe cofanie przeglądarki */
+  if(document.querySelector('.modal:not([hidden]),[role="dialog"]:not([hidden])')&&!PM.open) return;
+  e.preventDefault(); histGo(k==='y'||e.shiftKey?1:-1); });
 </script>
 </template>
 <script>(function(){var l=null;try{l=localStorage.getItem("lathelab.lang")}catch(e){}if(l!=="pl"&&l!=="en"){l="en";var a=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""];for(var i=0;i<a.length;i++){if(/^pl(-|$)/i.test(a[i])){l="pl";break}}}document.documentElement.lang=l;if(l==="en")document.title="LatheLAB – G-code for CNC lathes";document.write(document.getElementById("lt-"+l).innerHTML)})()</script>
