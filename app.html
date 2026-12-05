@@ -256,7 +256,7 @@ pre.gcode{position:relative;margin:0;background:var(--code-bg);color:var(--code-
 .tres{position:absolute;left:0;right:0;top:100%;z-index:8;max-height:340px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 26px rgba(0,0,0,.3);margin-top:4px}
 .tres .tr{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:7px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;cursor:pointer}
 .tres .tr:hover,.tres .tr:focus{background:var(--accent-soft);outline:none} .tres .tr span{font-size:12px;color:var(--mute)} .tres .tr.nofit b{opacity:.7}
-.wfix{display:flex;gap:6px;margin-top:6px} .wfixall{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 4px} .fixlog ul{margin:4px 0 4px 18px;padding:0} .fixlog li{margin:2px 0}
+.wfix{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .wfixall{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 4px} .fixlog ul{margin:4px 0 4px 18px;padding:0} .fixlog li{margin:2px 0}
 .opwarn{display:flex;flex-direction:column;gap:6px;margin-bottom:12px} .opwarn:empty{display:none}
 .w{font-size:12.5px;padding:6px 9px;border-radius:5px;border-left:3px solid var(--warn);background:var(--warn-bg)}
 .w.bad{border-color:var(--bad);background:var(--bad-bg)}
@@ -910,6 +910,7 @@ try{var th=localStorage.getItem('lathelab.theme');if(th==='light'||th==='dark')d
 <div class="modal" id="projDlg" hidden role="dialog" aria-modal="true" aria-labelledby="projTitle"><div class="mbox abox" id="projBox"></div></div>
 <div class="modal pal" id="palDlg" hidden role="dialog" aria-modal="true" aria-label="Szukaj polecenia"><div class="mbox pbox"><input id="palIn" type="search" autocomplete="off" spellcheck="false" placeholder="Wpisz polecenie: gwint, pobierz, Siemens, symulator…" aria-controls="palList"><ul id="palList" role="listbox"></ul><p class="note palh">↑ ↓ wybór · Enter wykonaj · Esc zamknij</p></div></div>
 <div class="modal" id="welDlg" hidden role="dialog" aria-modal="true" aria-labelledby="welTitle"><div class="mbox abox wbox" id="welBox"></div></div>
+<div class="modal" id="mlDlg" hidden role="dialog" aria-modal="true" aria-labelledby="mlTitle"><div class="mbox mdlg" id="mlBox"></div></div>
 <div class="modal" id="impDlg" hidden role="dialog" aria-modal="true" aria-labelledby="impTitle"><div class="mbox mdlg impbox" id="impBox"></div></div>
 <div class="botnav" id="botnav"><button data-go="opList">Operacje</button><button data-go="editor">Parametry</button><button data-go="out">G-kod</button><button data-go="copy" class="pri">Kopiuj</button></div>
 <div class="toast" id="toast" hidden></div>
@@ -990,7 +991,7 @@ const CTRL={
 };
 // kody M dla osi C, narzędzi napędzanych i chwytaka – ustawiane przy wyborze maszyny (do sprawdzenia w instrukcji)
 /* UWAGA: na Doosan, Hwacheon i Takisawa M68/M69 to zacisk/zwolnienie UCHWYTU – hamulec osi C to inne kody (Doosan M89/M90, postprocesor Autodesk Fusion) */
-const MC_DOOSAN={cOn:'M35',cOff:'M34',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M89',clampOff:'M90',catchOn:'M73',catchOff:'M74'};
+const MC_DOOSAN={cOn:'M35',cOff:'M34',cHome:true,liveCW:'M03 P12',liveCCW:'M04 P12',liveStop:'M05 P12',liveTpl:'{M} S{S}',rigid:'M29 P12',clampOn:'M89',clampOff:'M90',catchOn:'M10',catchOff:'M11'}; /* Autodesk „doosan mill-turn fanuc” rev 43194/44210 (Puma, Lynx): P12 = narzędzie napędzane, M10/M11 = chwytak, M68/M69 = UCHWYT, M14/M15 = nadmuch powietrza */
 /* DMG MORI / Mori Seiki NL–NLX z MAPPS (Mitsubishi M730BM): M45/M245 – oś C wrzeciona 1/2, M46 – koniec osi C (instrukcja NL), SB= – obroty narzędzia napędzanego. Pozostałe kody do potwierdzenia na maszynie. */
 const MC_MORI={cOn:'M45',cOff:'M46',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'SB={S} {M}',rigid:'M29',clampOn:'M68',clampOff:'M69',catchOn:'M73',catchOff:'M74'};
 const MC_HAAS={cOn:'M154',cOff:'M155',cHome:false,liveCW:'M133',liveCCW:'M134',liveStop:'M135',liveTpl:'{M} P{S}',rigid:'',clampOn:'M14',clampOff:'M15',catchOn:'M36',catchOff:'M37'};
@@ -1004,13 +1005,16 @@ const CSEL={fanuc:{n:'Fanuc (0i, 16i / 18i / 21i, 31i) i zgodne',s:'Fanuc',ctrl:
   iso:{n:'Inne – czysty ISO bez cykli',s:'ISO',ctrl:'iso',eq:['t'],verify:'ISO',ex:'G00/G01/G02/G03/G32. Dla sterowań spoza listy: Okuma OSP, Fagor, Heidenhain, starsze i nieznane.'}};
 const csShort=k=>(CSEL[k]||CSEL.fanuc).s;
 /* PRODUCENT MASZYNY → typowe kody M (z postprocesorów Autodesk Fusion dla danej marki; różnią się między modelami – zawsze do sprawdzenia) */
-const BLD={gen:{n:'Inny / nie wiem – typowe kody',cs:['fanuc','mitsu'],def:['fanuc'],mc:MC_DOOSAN},
-  doosan:{n:'Doosan / DN Solutions (Puma, Lynx)',cs:['fanuc'],mc:MC_DOOSAN},
-  hwacheon:{n:'Hwacheon (Hi-Tech)',cs:['fanuc'],mc:{...MC_DOOSAN,cOn:'M28',cOff:'M29',liveCW:'M03',liveCCW:'M04',liveStop:'M05',rigid:'M79',clampOn:'M38',clampOff:'M39',catchOn:'M73',catchOff:'M74'}},
-  takisawa:{n:'Takisawa',cs:['fanuc'],mc:{...MC_DOOSAN,cOn:'M76',cOff:'M75',liveCW:'M70',liveCCW:'M71',liveStop:'M72',rigid:'M29',clampOn:'M73',clampOff:'M74',catchOn:'M82',catchOff:'M93'}},
-  dmg:{n:'DMG MORI / Mori Seiki (NL, NLX)',cs:['mitsu','fanuc'],def:['mitsu'],mc:MC_MORI},
-  mazak:{n:'Mazak (QT, Integrex)',cs:['mazak'],def:['mazak'],mc:{cOn:'M200',cOff:'M202',cHome:true,liveCW:'M203',liveCCW:'M204',liveStop:'M205',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M210',clampOff:'M212',catchOn:'M48',catchOff:'M49'}},
-  haas:{n:'Haas',cs:['haas'],def:['haas'],mc:MC_HAAS}};
+const BLD={gen:{n:'Nie wiem / inny – kody M nieznane',cs:['fanuc','mitsu'],def:['fanuc'],mc:{}},
+  doosan:{n:'Doosan / DN Solutions (Puma, Lynx)',cs:['fanuc'],mc:MC_DOOSAN,src:'Autodesk Fusion „doosan mill-turn fanuc” (2026), Puma i Lynx'},
+  hwacheon:{n:'Hwacheon (Hi-Tech)',cs:['fanuc'],mc:{cOn:'M28',cOff:'M29',cHome:true,liveCW:'M03',liveCCW:'M04',liveStop:'M05',liveTpl:'{M} S{S}',rigid:'M79',clampOn:'M38',clampOff:'M39',catchOn:'M73',catchOff:'M74'},src:'Autodesk Fusion „hwacheon hi-tech 230al mill-turn fanuc” (2020) – M03/M04 obracają narzędzie tylko przy włączonej osi C (M28)'},
+  nakamura:{n:'Nakamura-Tome',cs:['fanuc'],mc:{cOn:'M91',cOff:'M41',cHome:true,liveCW:'M89',liveCCW:'M88',liveStop:'M90',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M86',clampOff:'M87',catchOn:'M68',catchOff:'M69'},src:'Autodesk Fusion „nakamura mill-turn fanuc” – uwaga: M68/M69 to tu chwytak, M89/M90 – narzędzie napędzane'},
+  samsung:{n:'Samsung / SMEC',cs:['fanuc'],mc:{cOn:'M45',cOff:'M46',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M68',clampOff:'M67',catchOn:'M73',catchOff:'M74'},src:'Autodesk Fusion „samsung mill-turn fanuc”'},
+  takisawa:{n:'Takisawa',cs:['fanuc'],mc:{cOn:'M76',cOff:'M75',cHome:true,liveCW:'M70 P12',liveCCW:'M71 P12',liveStop:'M72',liveTpl:'{M} S{S}',rigid:'M29 P12',clampOn:'M73',clampOff:'M74',catchOn:'M82',catchOff:'M93'},src:'Autodesk Fusion „takisawa mill-turn fanuc”; M75/M76 potwierdzone w instrukcji Takisawa'},
+  tsugami:{n:'Tsugami (MO8SY, MO6SY)',cs:['fanuc'],mc:{cOn:'M25',cOff:'M26',cHome:true,liveCW:'M204',liveCCW:'M203',liveStop:'M205',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M78',clampOff:'M79',catchOn:'M17',catchOff:'M18'},src:'Autodesk Fusion „tsugami mo8sy mill-turn fanuc” – obroty w prawo to M204, w lewo M203'},
+  dmg:{n:'DMG MORI / Mori Seiki (NL, NLX)',cs:['mitsu','fanuc'],def:['mitsu'],mc:MC_MORI,src:'instrukcja Mori Seiki NL (M45/M46, M68/M69 – hamulec) i Autodesk Fusion „dmg mori nlx mill-turn”'},
+  mazak:{n:'Mazak (QT, QTU, Integrex)',cs:['mazak'],def:['mazak'],mc:{cOn:'M200',cOff:'M202',cHome:true,liveCW:'M203',liveCCW:'M204',liveStop:'M205',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M210',clampOff:'M212',catchOn:'M48',catchOff:'M49'},src:'Autodesk Fusion „mazak qt250my” / „mazak qtu 250-my” (tryb EIA/ISO)'},
+  haas:{n:'Haas',cs:['haas'],def:['haas'],mc:MC_HAAS,src:'Autodesk Fusion „haas st-20” / „haas ds-30ssy”'}};
 const bldFor=cs=>Object.keys(BLD).filter(b=>BLD[b].cs.includes(cs)), bldDef=cs=>Object.keys(BLD).find(b=>(BLD[b].def||[]).includes(cs))||bldFor(cs)[0]||'';
 const eqLow=e=>{ const n=(EQ[e]||EQ.t).n; return n.charAt(0).toLowerCase()+n.slice(1); };
 const EQ={t:{n:'Tylko toczenie',live:false,y:false},c:{n:'Oś C + narzędzia napędzane',live:true,y:false},y:{n:'Oś Y + oś C + narzędzia napędzane',live:true,y:true},
@@ -1021,14 +1025,24 @@ const MACH_OLD={mapps_t:'mitsu_t',mapps_c:'mitsu_c',mapps_y:'mitsu_y',mapps_sc:'
 Object.entries(MACH_OLD).forEach(([o,n])=>{ MACH[o]={...MACH[n],alias:n,...(/^mapps_/.test(o)?{bld:'dmg'}:{})}; }); // zgodność ze starymi zapisami
 /* MASZYNY OPERATORA: sterowanie + wyposażenie + kody M, które różnią się między maszynami (zapis w przeglądarce) */
 const MCK=['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff'], LIMK=['maxRpm','liveMax','yLim','threadMaxF','rapid'];
-const umMig=u=>{ if(u&&u.cs==='mapps'){ u.cs='mitsu'; u.bld=u.bld||'dmg'; } return u; }; /* dawne „sterowanie” DMG MORI MAPPS = Mitsubishi + producent DMG MORI */
+/* KODY M: kiedy są znane? producent z bazy, maszyna własna, Haas – tak; producent „nie wiem” – tylko kody odczytane z programu operatora albo wpisane (S.mcKnow) */
+const SUBK=['sp2CW','sp2CCW','sp2Stop','c2On','ch2Close','ch2Open','bHome'], MC_EMIT=['catchOn','catchOff','cOn','cOff','liveCW','liveCCW','liveStop','rigid','clampOn','clampOff',...SUBK];
+const MC_STD=new Set(['M00','M01','M02','M03','M04','M05','M08','M09','M30','M98','M99']);
+const MC_GRP={catchOn:'chwytak detali',catchOff:'chwytak detali',cOn:'oś C',cOff:'oś C',liveCW:'narzędzia napędzane',liveCCW:'narzędzia napędzane',liveStop:'narzędzia napędzane',rigid:'gwintowanie sztywne',clampOn:'hamulec osi C',clampOff:'hamulec osi C',sp2CW:'przeciwwrzeciono',sp2CCW:'przeciwwrzeciono',sp2Stop:'przeciwwrzeciono',c2On:'przeciwwrzeciono',ch2Close:'przeciwwrzeciono',ch2Open:'przeciwwrzeciono',bHome:'przeciwwrzeciono'};
+function mcKnown(S,mach,k){ return !!(mach.user||mach.ctrl==='haas'||(BLD[S.bld]&&S.bld!=='gen')||(S.mcKnow&&S.mcKnow[k])); }
+function setBld(b){ S.bld=b; if(BLD[b]) Object.assign(S,BLD[b].mc); S.mcKnow={}; }
+/* KODY SPRZED 1.4: dawne ustawienia fabryczne Doosan/Takisawa były niezgodne z postprocesorami producentów (Doosan M14/M15 = nadmuch powietrza, M73/M74 – nie chwytak).
+   Kod równy dawnej wartości fabrycznej → poprawna wartość; kod wpisany przez operatora zostaje. */
+const MC_OLD={doosan:{liveCW:'M13',liveCCW:'M14',liveStop:'M15',catchOn:'M73',catchOff:'M74',rigid:'M29'},takisawa:{liveCW:'M70',liveCCW:'M71',rigid:'M29'}};
+function mcFixOld(mc,bld){ const o=MC_OLD[bld], n=[]; if(!o||!mc||!BLD[bld]) return n; Object.keys(o).forEach(k=>{ if(mc[k]===o[k]&&BLD[bld].mc[k]!==o[k]){ mc[k]=BLD[bld].mc[k]; n.push(k); } }); return n; }
+const umMig=u=>{ if(u&&u.cs==='mapps'){ u.cs='mitsu'; u.bld=u.bld||'dmg'; } if(u&&u.mc&&u.bld) mcFixOld(u.mc,u.bld); return u; }; /* dawne „sterowanie” DMG MORI MAPPS = Mitsubishi + producent DMG MORI */
 let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lathelab.mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.map(umMig).filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
 function regUMach(){ Object.keys(MACH).forEach(k=>{ if(k.startsWith('u_')) delete MACH[k]; });
   UMACH.forEach(u=>{ const c=CSEL[u.cs]; if(!c) return; const eq=c.eq.includes(u.eq)?u.eq:'t'; MACH['u_'+u.id]={n:u.n,cs:u.cs,eq,ctrl:c.ctrl,live:EQ[eq].live,y:EQ[eq].y,sub:!!EQ[eq].sub,mc:u.mc||{},mcCheck:false,verify:c.verify,user:true,uid:u.id,lim:u.lim||{}}; }); }
 function saveUMach(){ try{ localStorage.setItem('lathelab.mach',JSON.stringify(UMACH)); }catch(e){} regUMach(); }
 regUMach();
 /* zapis sprzed wersji 1.3: maszyny „mapps_*” → Mitsubishi + producent DMG MORI; brak producenta → domyślny dla sterowania (kody M zostają jak były) */
-function sMig(){ if(/^mapps_/.test(S.machine)) S.bld='dmg'; /* identyfikator mapps_* istniał tylko przed 1.3 (bez pola bld) */ if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t';
+function sMig(){ mcFixOld(S,S.bld); if(/^mapps_/.test(S.machine)) S.bld='dmg'; /* identyfikator mapps_* istniał tylko przed 1.3 (bez pola bld) */ if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t';
   const m=MACH[S.machine]; if(m.user){ const u=UMACH.find(x=>x.id===m.uid); S.bld=u&&u.bld||bldDef(m.cs); } else if(!bldFor(m.cs).includes(S.bld)) S.bld=bldDef(m.cs); }
 const ctrlOf=()=>(MACH[S.machine]||MACH.fanuc_t).ctrl;
 const machOf=()=>MACH[S.machine]||MACH.fanuc_t;
@@ -1037,7 +1051,7 @@ const opSp2=(op,Sx,m)=>{ Sx=Sx||S; m=m||MACH[Sx.machine]||MACH.fanuc_t; return !
 
 const DEF_S = {
   machine:'fanuc_t', hard:200, siHomeX:'G75 FP=1 X1=0', siHomeZ:'G75 FP=1 Z1=0', progNum:1001, progName:'DETAL', material:'c45', stockD:50, maxRpm:3500, liveMax:5000, yLim:52.5,
-  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, cyc1:false, bld:'gen',
+  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, cyc1:false, bld:'gen', mcKnow:{},
   cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', clampOn:'M89', clampOff:'M90', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
   // przeciwwrzeciono (DMG MORI NL/NLX SY – MAPPS): kody do potwierdzenia na maszynie
   sp2CW:'M203', sp2CCW:'M204', sp2Stop:'M205', c2On:'M245', ch2Close:'M210', ch2Open:'M211', syncOn:'G114.1 H1 D-2', syncOff:'G113', bHome:'G330', subWcs:'G55', spindle:'1', bWork:-200, bAtZ0:-720, subFz:0.5, bFeed:1000, subChuckD:210, subEnd:'m00'
@@ -3147,8 +3161,15 @@ function generate(S,ops){
     if(has(S.liveCW)||has(S.liveCCW)) used.push(`${S.liveCW}/${S.liveCCW}/${S.liveStop} – narzędzia napędzane`);
     if(has(S.clampOn)) used.push(`${S.clampOn}/${S.clampOff} – hamulec osi C`);
     if(mach.sub&&ops.some(o=>o.type==='xfer'||opSp2(o,S,mach))) used.push(`${S.sp2CW}/${S.sp2CCW}/${S.sp2Stop} – wrzeciono 2, ${S.ch2Close}/${S.ch2Open} – uchwyt wrzeciona 2, ${S.syncOn} / ${S.syncOff} – synchronizacja, ${S.bHome} – wrzeciono 2 na bazę`);
+    /* KODY NIEZNANE (producent „nie wiem”, kod ani odczytany z programu operatora, ani wpisany): nie zgadujemy – w programie „M??”, kopiowanie zablokowane */
+    const known=new Set(), unk=new Map(); MC_EMIT.forEach(k=>{ const t=String(S[k]||'').match(/\bM\d+\b/g)||[]; if(mcKnown(S,mach,k)) t.forEach(x=>known.add(x)); });
+    MC_EMIT.forEach(k=>{ if(mcKnown(S,mach,k)) return; (String(S[k]||'').match(/\bM\d+\b/g)||[]).forEach(x=>{ if(!MC_STD.has(x)&&!known.has(x)) unk.set(x,k); }); });
+    const hit=new Set(); if(unk.size){ const re=new RegExp('\\b('+[...unk.keys()].join('|')+')\\b','g'); out.forEach(l=>{ if(l.cmt||l.fix) return; const [cd,cm2]=splitC(l.t); const nc=cd.replace(re,x=>{ hit.add(unk.get(x)); return 'M??'; }); if(nc!==cd) l.t=nc+(cm2?' '+cm2.trim():''); }); }
+    if(hit.size){ const nm=[...new Set([...hit].map(k=>MC_GRP[k]))].join(', ');
+      warns.push({op:-1,lvl:'bad',mc:true,cat:[...hit].some(k=>k==='catchOn'||k==='catchOff'),m:`Program potrzebuje kodów M, których nie znam: ${nm}. Te kody są inne u każdego producenta, a nawet w różnych modelach, dlatego w programie stoi „M??” i nie da się go skopiować ani pobrać. Wybierz producenta maszyny, wczytaj dowolny program, który już działa na tej maszynie (odczytam z niego kody), albo wpisz kody z instrukcji maszyny.`}); }
+    else { const src=MC_EMIT.filter(k=>S.mcKnow&&S.mcKnow[k]&&!(BLD[S.bld]&&S.bld!=='gen')), lrn=src.some(k=>S.mcKnow[k]==='learn');
     const mcKey=S.machine+'|'+(S.bld||'')+'|'+used.join(';'); /* operator potwierdził te kody – ostrzeżenie wraca dopiero, gdy zmieni się maszyna albo kody */
-    if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`Program używa kodów M: ${used.join('; ')}. ${S.bld==='dmg'?'Kody dla DMG MORI przyjęto z dostępnych opisów (M45/M245/M46 – z instrukcji NL), reszta wymaga potwierdzenia na Twojej maszynie.':BLD[S.bld]&&S.bld!=='gen'?`Kody to typowe dla marki ${BLD[S.bld].n.split(' (')[0]} (z postprocesorów CAM) – różnią się między modelami.`:'To typowe kody (np. Doosan) – na Twojej maszynie mogą być inne.'} Sprawdź je w instrukcji maszyny (lista kodów M) i w razie potrzeby popraw w Ustawienia → Kody M.${has(S.catchOn)?' Jeśli maszyna nie ma chwytacza, wyłącz opcję chwytaka w operacji przecinania.':''}`,lvl:'warn'}); }
+    if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`Program używa kodów M: ${used.join('; ')}. ${src.length?(lrn?'Kody odczytano z Twojego programu – sprawdź, czy dobrze rozpoznałem ich znaczenie.':'Kody wpisane przez Ciebie w Ustawieniach.'):S.bld==='dmg'?'Kody dla DMG MORI przyjęto z dostępnych opisów (M45/M245/M46 – z instrukcji NL), reszta wymaga potwierdzenia na Twojej maszynie.':`Kody to typowe dla marki ${(BLD[S.bld]||BLD.gen).n.split(' (')[0]} (z postprocesorów CAM) – różnią się między modelami.`} Sprawdź je w instrukcji maszyny (lista kodów M) i w razie potrzeby popraw w Ustawienia → Kody M.${has(S.catchOn)?' Jeśli maszyna nie ma chwytacza, wyłącz opcję chwytaka w operacji przecinania.':''}`,lvl:'warn'}); } }
   threadChamferCheck(ops).forEach(w=>warns.push(w));
   if(mach.verify) warns.push({op:-1,m:mach.ctrl==='iso'?'Kod ISO bez cykli: same ruchy G00/G01/G02/G03/G32. Pierwszy program uruchom w trybie graficznym sterowania albo na sucho.':`${mach.verify}: program jest zapisany w formacie Fanuc (cykle G71, G76 itd.). To sterowanie zwykle go przyjmuje, ale nie zostało to sprawdzone na maszynie. Pierwszy program uruchom w trybie graficznym sterowania albo na sucho (Dry Run).`,lvl:'warn'});
   // WRZECIONO 2: detal odwrócony – lustro Z (Z+ w materiał), G02↔G03, G41↔G42
@@ -3253,8 +3274,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.3', APP_DATE='2026-12-05';
+const APP_VER='1.4', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.4',d:'2026-12-05',it:['Program nie zgaduje kodów M: gdy producent maszyny jest nieznany, w programie stoi „M??” i nie da się go skopiować, dopóki kody nie zostaną ustalone','Odczyt kodów M z programu operatora: wczytaj dowolny program z maszyny – program znajdzie kody osi C, narzędzi napędzanych, hamulca i chwytaka, pokaże linie, z których je wziął, i rozpozna producenta','Baza producentów ze źródłami (postprocesory Autodesk Fusion): Doosan, Hwacheon, Nakamura-Tome, Samsung, Takisawa, Tsugami, DMG MORI, Mazak, Haas','Poprawione kody Doosan wg postprocesora producenta: narzędzie napędzane M03/M04/M05 P12, chwytak M10/M11 (M14/M15 to na Doosanie nadmuch powietrza)']},
  {v:'1.3',d:'2026-12-05',it:['Wybór maszyny: najpierw sterowanie (Fanuc, Mitsubishi, Mazak, Haas, Siemens, inne ISO), potem producent maszyny – od niego zależą kody M (oś C, narzędzia napędzane, hamulec, odbieracz)','Producenci: Doosan, Hwacheon, Takisawa, DMG MORI, Mazak, Haas albo typowe kody','Bezpieczeństwo: hamulec osi C na Doosan to M89/M90 (M68/M69 to tam zaciśnięcie/zwolnienie uchwytu)','Starsze Fanuc (0-T, 0i-TA, 18T): opcja cykli G71/G72/G73 w jednej linii','Wczytywanie G-kodu rozpoznaje stary format cykli i producenta DMG MORI']},
  {v:'1.2',d:'2026-12-05',it:['Kalkulatory w zakładce Ściąga: obroty i posuw, chropowatość → posuw, gwinty (M, MF, UNC, UNF, G, Tr – średnice, głębokość, wiertło, pomiar 3 drutami, dodanie gwintu do programu), tolerancje ISO 286 z korekcją zużycia, stożek i faza, moc skrawania, czas i wycena, twardość','Telefon: zakładki w jednym rzędzie, poprawki dla ekranów 320 px']},
  {v:'1.1',d:'2026-12-05',it:['Sprawdzanie pól: puste lub zerowe Vc, posuw i głębokość są błędem (zamiast S0/F0 w programie), wartości wielokrotnie większe od zalecanych – ostrzeżenie','Symulator wykrywa gwint w pełnym materiale (przed stoczeniem średnicy albo bez otworu)','Cofnij / Ponów dla wszystkich zmian (Ctrl+Z / Ctrl+Shift+Z)','Projekty: nowy program, lista ostatnich programów, zapis i otwieranie pliku .lathelab','Karta ustawienia do druku / PDF: narzędzia, korektory, czasy operacji, lista kontrolna','Szukaj polecenia (Ctrl+K albo lupa w nagłówku)','Ekran powitalny przy pierwszym uruchomieniu: maszyna, materiał, pręt i zasady bezpieczeństwa','„Wyczyść” bez pytania, z przyciskiem Cofnij; pusty program zostaje pusty po odświeżeniu','Wczytywanie G-kodu pokazuje, jakie ustawienia się zmienią, i pozwala ich nie przyjmować','Operacje niedostępne na wybranej maszynie są wyszarzone z podanym powodem','Posuw szybki maszyny w ustawieniach (czas cyklu)','Kalkulator: poprawny wzór chropowatości Ra i Rz, promień naroża jako pole','Wersja programu w nagłówku G-kodu']},
@@ -3284,7 +3306,7 @@ function palCmds(){ const L=[], add=(g,t,run,dis)=>L.push({g,t,run,dis}), m=mach
   ORDER.filter(k=>!CY[k].hidden&&k!=='raw').forEach(k=>{ const why=opUnavail(k,m); add('Dodaj',CY[k].name+(why?' – '+why:''),()=>{ setView('prog'); startNewOp(k); },!!why); });
   add('Dodaj',CY.raw.name,()=>{ setView('prog'); startNewOp('raw'); });
   [['prog','Program'],['sim','Symulator'],['draw','Rysunek'],['set','Ustawienia'],['ref','Ściąga i kalkulatory']].forEach(([v,n])=>add('Widok',n,()=>setView(v)));
-  add('Program','Kopiuj G-kod',()=>$('#copyBtn').click()); add('Program','Pobierz plik z programem',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
+  add('Program','Kopiuj G-kod',()=>$('#copyBtn').click()); add('Program','Pobierz plik z programem',()=>!mcBlocked()&&saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
   add('Program','Karta ustawienia (druk / PDF)',sheetOpen); add('Program','Projekty: nowy, zapisz, otwórz',projOpen); add('Program','Wczytaj G-kod',impOpen);
   add('Program','Wczytaj przykład',()=>loadDemo(true)); add('Program','Wyczyść program',()=>$('#clearBtn').click());
   add('Program','Cofnij',()=>histGo(-1),HIST.i<=0); add('Program','Ponów',()=>histGo(1),HIST.i>=HIST.list.length-1);
@@ -3319,7 +3341,7 @@ function welOpen(){ const own=OPS.length>0&&S.demoSig!==demoSig(), m=machOf(), c
   $('#welDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const c=$('#welCs'); if(c) c.focus(); },30); }
 function welApply(mode){ const demo=mode==='demo'; const cs=$('#welCs').value, eq=$('#welEq').value, d=num($('#welD').value), mat=$('#welMat').value, old=S.machine;
   if(MAT[mat]&&mat!==S.material){ S.material=mat; if(HB[mat]) S.hard=HB[mat][2]; onSetChange.ms={material:S.material,hard:S.hard}; }
-  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; const bl=($('#welBld')||{}).value; if(bl&&BLD[bl]&&BLD[bl].cs.includes(cs)&&bl!==S.bld){ S.bld=bl; Object.assign(S,BLD[bl].mc); } if(old!==S.machine) onMachineChange(old);
+  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; const bl=($('#welBld')||{}).value; if(bl&&BLD[bl]&&BLD[bl].cs.includes(cs)&&bl!==S.bld){ setBld(bl); } if(old!==S.machine) onMachineChange(old);
   try{ localStorage.setItem(WEL_KEY,JSON.stringify({v:APP_VER,t:new Date().toISOString()})); }catch(e){}
   $('#welDlg').hidden=true; document.body.classList.remove('modal-open');
   if(demo){ const D=S.stockD; loadDemo(false); if(S.stockD!==D) toast('Przykład (tuleja M30×1,5) jest na pręt Ø50. Swój Ø pręta zmienisz w Ustawieniach.'); }
@@ -3643,7 +3665,7 @@ function renderOut(){
   const wo={}; r.warns.forEach(x=>{ if(x.op>=0) wo[x.op]=wo[x.op]==='bad'||x.lvl==='bad'?'bad':'warn'; });
   document.querySelectorAll('#opList li[data-i]').forEach(li=>{ const i=+li.dataset.i; let bd=li.querySelector('.wbadge'); if(!wo[i]){ if(bd) bd.remove(); return; }
     if(!bd){ bd=document.createElement('span'); li.querySelector('.num').append(bd); } bd.className='wbadge '+wo[i]; bd.title=wo[i]==='bad'?'Błąd w tej operacji – szczegóły po wybraniu operacji':'Ostrzeżenie w tej operacji – szczegóły po wybraniu operacji'; });
-  const w=r.warns.map((x,i)=>`<div class="w ${x.lvl==='bad'?'bad':''}">${x.op>=0?`<b>Op. ${x.op+1}:</b> `:''}${esc(x.m)}${x.fix?`<div class="wfix"><button class="btn sm" data-fix="${i}">🔧 Napraw</button></div>`:''}${x.ack?`<div class="wfix"><button class="btn sm" data-ack="${i}">✓ Sprawdziłem – kody się zgadzają, nie pokazuj więcej</button></div>`:''}</div>`);
+  const w=r.warns.map((x,i)=>`<div class="w ${x.lvl==='bad'?'bad':''}">${x.op>=0?`<b>Op. ${x.op+1}:</b> `:''}${esc(x.m)}${x.fix?`<div class="wfix"><button class="btn sm" data-fix="${i}">🔧 Napraw</button></div>`:''}${x.ack?`<div class="wfix"><button class="btn sm" data-ack="${i}">✓ Sprawdziłem – kody się zgadzają, nie pokazuj więcej</button></div>`:''}${x.mc?mcBtns(x):''}</div>`);
   const nf=r.warns.filter(x=>x.fix).length;
   if(FIXLOG) w.unshift(`<div class="w ok fixlog"><b>${FIXLOG.done.length?'Naprawiono:':'Nic nie zostało zmienione.'}</b>${FIXLOG.done.length?`<ul>${FIXLOG.done.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:''}${r.warns.length?`<div class="note">Pozostałe ostrzeżenia (poniżej) wymagają Twojej decyzji albo sprawdzenia na maszynie.</div>`:''}<div class="wfix"><button class="btn sm" id="fixUndo">Cofnij naprawy</button><button class="btn sm" id="fixClose">Zamknij raport</button></div></div>`);
   if(nf>1) w.unshift(`<div class="wfixall"><button class="btn pri sm" id="fixAll">🔧 Napraw wszystko, co się da (${nf})</button><span class="note">Program pokaże, co zmienił. Można cofnąć.</span></div>`);
@@ -3666,7 +3688,7 @@ const SET_DEF={
  machine:{l:'Maszyna (wewnętrzne)',t:'s',o:Object.keys(MACH).map(k=>[k,MACH[k].n])},
  csel:{l:'Sterowanie',t:'s',o:Object.entries(CSEL).map(([k,c])=>[k,c.n]),hFn:()=>'Od sterowania zależy format programu. '+(CSEL[machOf().cs].ex||'')},
  umach:{l:'Moja maszyna',t:'s',oFn:()=>[['','— ogólna: wybierz sterowanie —'],...UMACH.map(u=>['u_'+u.id,u.n]),['__new','+ Dodaj swoją maszynę…']],h:'Własna maszyna pod Twoją nazwą: sterowanie, wyposażenie, limity i kody M (np. chwytak), które różnią się między maszynami.'},
- bld:{l:'Producent maszyny',t:'s',show:()=>!machOf().user&&bldFor(machOf().cs).length>1,oFn:()=>bldFor(machOf().cs).map(b=>[b,BLD[b].n]),h:'Wpisuje kody M typowe dla tej marki: oś C, narzędzia napędzane, hamulec osi C, chwytak. Kody różnią się między modelami – sprawdź je w instrukcji maszyny (Ustawienia → Kody M).'},
+ bld:{l:'Producent maszyny',t:'s',show:()=>!machOf().user&&bldFor(machOf().cs).length>1,oFn:()=>bldFor(machOf().cs).map(b=>[b,BLD[b].n]),hFn:()=>BLD[S.bld]&&BLD[S.bld].src?'Kody M z bazy programu. Źródło: '+BLD[S.bld].src+'. Mogą się różnić w starszych i nowszych modelach – sprawdź w instrukcji maszyny.':'Nie znasz producenta? Program nie wstawi zgadniętych kodów M – odczyta je z dowolnego programu z Twojej maszyny (Ustawienia → Kody M).'},
  equip:{l:'Wyposażenie tokarki',t:'s',oFn:()=>CSEL[machOf().cs].eq.map(e=>[e,EQ[e].n]),h:'Narzędzia napędzane (oś C) i oś Y odblokowują wiercenie i frezowanie poza osią.'},
  maxRpm:{l:'Limit obrotów wrzeciona',u:'obr/min',h:'Fanuc i Haas: G50 S, Siemens: LIMS. Nie więcej niż dopuszcza uchwyt i wrzeciono – ustaw wg uchwytu i wysięgu pręta.'},
  siHomeX:{l:'Siemens – odjazd X na bazę',t:'t',show:()=>ctrlOf()==='siemens',h:'Domyślnie punkt stały 1 (G75 FP=1). Możesz wpisać np. „G0 SUPA X200” – wg instrukcji maszyny.'},
@@ -3690,7 +3712,7 @@ const SET_DEF={
  cOn:{l:'Oś C – włącz',t:'t',show:()=>machOf().live},cOff:{l:'Oś C – wyłącz',t:'t',show:()=>machOf().live},cHome:{l:'Bazowanie C (G28 H0.) po włączeniu',t:'c',show:()=>machOf().live},
  liveCW:{l:'Narzędzie napędzane – prawe',t:'t',show:()=>machOf().live},liveCCW:{l:'Narzędzie napędzane – lewe',t:'t',show:()=>machOf().live},liveStop:{l:'Narzędzie napędzane – stop',t:'t',show:()=>machOf().live},
  liveTpl:{l:'Zapis obrotów narz. napędzanych',t:'t',show:()=>machOf().live,h:'{M} = kod kierunku, {S} = obroty. Np. „{M} S{S}” albo „S{S} {M}”.'},
- rigid:{l:'Gwintowanie sztywne (kod przed G84)',t:'t',h:'Doosan / Fanuc: M29. Haas: puste – Haas nie potrzebuje kodu.'},clampOn:{l:'Hamulec osi C – zaciśnij',t:'t',show:()=>machOf().live},clampOff:{l:'Hamulec osi C – zwolnij',t:'t',show:()=>machOf().live},useClamp:{l:'Używaj hamulca C przy frezowaniu',t:'c',show:()=>machOf().live},
+ rigid:{l:'Gwintowanie sztywne (kod przed G84)',t:'t',h:'Np. Doosan: M29 P12, Mazak: M29, Hwacheon: M79. Haas: puste – Haas nie potrzebuje kodu.'},clampOn:{l:'Hamulec osi C – zaciśnij',t:'t',show:()=>machOf().live},clampOff:{l:'Hamulec osi C – zwolnij',t:'t',show:()=>machOf().live},useClamp:{l:'Używaj hamulca C przy frezowaniu',t:'c',show:()=>machOf().live},
  catcher:{l:'Maszyna ma chwytak detali',t:'c'},catchOn:{l:'Chwytak detali – wysuń',t:'t'},catchOff:{l:'Chwytak detali – schowaj',t:'t'},
  sp2CW:{l:'Wrzeciono 2 – obroty prawe',t:'t',h:'Np. M203 (wg opisów Mori NL; w instrukcji bywa też M1203).'},sp2CCW:{l:'Wrzeciono 2 – obroty lewe',t:'t',h:'Np. M204.'},sp2Stop:{l:'Wrzeciono 2 – stop',t:'t',h:'Np. M205.'},
  c2On:{l:'Oś C wrzeciona 2 – włącz',t:'t',show:()=>machOf().live,h:'Mori NL: M245 (M45 – wrzeciono 1, M46 – wyłączenie).'},
@@ -3711,7 +3733,7 @@ const SET_GROUPS=[
  {id:'code',t:'Wygląd G-kodu',d:'Format i komentarze w generowanym programie.',k:['comments','explain','optStop','nums','step']},
  {id:'backup',t:'Kopia zapasowa',d:'Program pamięta ustawienia i operacje w tej przeglądarce. Zrób kopię do pliku, żeby przenieść je na inny komputer albo zabezpieczyć przed wyczyszczeniem przeglądarki.',k:[],extra:'<div class="row"><button class="btn" id="bkSave">Zapisz kopię do pliku</button><label class="btn" for="bkFile">Wczytaj kopię z pliku</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div><p class="note" id="tuState" style="margin-top:8px"></p>'},
  {id:'sub',t:'Przeciwwrzeciono (oś B)',show:()=>machOf().sub,d:'Kody i wymiary przeciwwrzeciona. Domyślne wartości dla DMG MORI NL/NLX SY (MAPPS, Mitsubishi M730BM) przyjęto z dostępnych opisów i instrukcji Mitsubishi – potwierdź je na maszynie przed pierwszym przechwytem.',warn:true,k:['sp2CW','sp2CCW','sp2Stop','c2On','ch2Close','ch2Open','syncOn','syncOff','bHome','bAtZ0','bFeed','subFz','subChuckD','subEnd']},
- {id:'mcode',t:'Kody M – oś C, narzędzia napędzane, chwytak',tFn:()=>machOf().live?'Kody M – oś C, narzędzia napędzane, chwytak':'Kody M – chwytak detali',dFn:()=>machOf().user?`Kody M maszyny „${esc(machOf().n)}”. Zmiany tutaj zapisują się w tej maszynie.`:'Te kody różnią się między wersjami maszyn. Najwygodniej: dodaj swoją maszynę (pasek „Maszyna i materiał” → „+ Dodaj swoją maszynę”) – program zapyta o te kody raz i zapamięta je.',d:'Te kody różnią się między wersjami maszyn. Porównaj je z listą M-kodów w instrukcji swojej maszyny (rozdział „M code list”) i popraw, jeśli są inne.',warn:true,k:['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff']}
+ {id:'mcode',t:'Kody M – oś C, narzędzia napędzane, chwytak',tFn:()=>machOf().live?'Kody M – oś C, narzędzia napędzane, chwytak':'Kody M – chwytak detali',extraFn:mcSetExtra,dFn:()=>machOf().user?`Kody M maszyny „${esc(machOf().n)}”. Zmiany tutaj zapisują się w tej maszynie.`:'Te kody różnią się między wersjami maszyn. Najwygodniej: dodaj swoją maszynę (pasek „Maszyna i materiał” → „+ Dodaj swoją maszynę”) – program zapyta o te kody raz i zapamięta je.',d:'Te kody różnią się między wersjami maszyn. Porównaj je z listą M-kodów w instrukcji swojej maszyny (rozdział „M code list”) i popraw, jeśli są inne.',warn:true,k:['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff']}
 ];
 const BAR_L={umach:'Maszyna',csel:'Sterowanie',equip:'Wyposażenie',style:'Format programu',material:'Materiał',hard:()=>{ const h=HB[S.material]; return h?`Twardość ${h[0]}–${h[1]}`:'Twardość'; },stockD:'Ø materiału',maxRpm:'Limit obrotów',wcs:()=>machOf().sub?'Układ wrz. 1':'Układ',spindle:'Program na wrzeciono',subWcs:'Układ wrz. 2'};
 const virtVal=k=>k==='umach'?(machOf().user?S.machine:''):k==='csel'?machOf().cs:k==='equip'?machOf().eq:S[k];
@@ -3729,7 +3751,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-theme-pic
 function renderSettings(){
   $('#setWrap').innerHTML=skinHTML()+`<div class="danger"><b>Przed pierwszym uruchomieniem programu:</b> sprawdź go w trybie graficznym sterowania, potem z Dry Run, w trybie Single Block i z posuwem szybkim 25%.</div>`+
    SET_GROUPS.filter(g=>!g.show||g.show()).map(g=>`<section class="card setcard ${g.warn?'warn':''}" aria-labelledby="sg_${g.id}"><div class="hd"><h2 id="sg_${g.id}">${g.tFn?g.tFn():g.t}</h2>${g.warn?'<span class="tag">sprawdź w instrukcji</span>':''}</div>
-     <div class="bd"><p class="note setdesc">${g.dFn?g.dFn():g.d}</p>${g.k.length?`<div class="fields">${setFields(g.k,'s_')}</div>`:''}${g.extra||''}</div></section>`).join('');
+     <div class="bd"><p class="note setdesc">${g.dFn?g.dFn():g.d}</p>${g.k.length?`<div class="fields">${setFields(g.k,'s_')}</div>`:''}${g.extraFn?g.extraFn():g.extra||''}</div></section>`).join('');
   tuState(); }
 function renderMachBar(){ const m=machOf();
   $('#machBar').innerHTML=`<div class="mbar-in"><div class="mbar-t"><span class="eyebrow">Maszyna i materiał</span><button class="btn sm mbar-tog" id="mbarTog" aria-expanded="${$('#machBar').classList.contains('open')}">${$('#machBar').classList.contains('open')?'Zwiń ▴':'Zmień ▾'}</button><span class="mbar-sum" title="Maszyna i materiał – kliknij, aby zmienić">${m.user?`<b>${esc(m.n)}</b> · `:''}<b>${esc(csShort(m.cs))}</b> · ${esc(eqLow(m.eq))}${CTRL[m.ctrl].isoOnly?' · kod rozpisany':S.style==='iso'?' · rozpisany':' · z cyklami'}${$('#machBar').classList.contains('open')?'':` · <b>${esc(MAT[S.material].n.split('(')[0].trim())}</b>${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''} · Ø${F(S.stockD).replace(/\.$/,'')} · max ${S.maxRpm} obr/min · ${m.sub&&S.spindle==='2'?`wrzeciono 2 · ${S.subWcs}`:(S.wcs||'bez G54')}`}</span></div>
@@ -3740,17 +3762,18 @@ function applySet(k,t){ const d=SET_DEF[k]; if(!d) return;
   if(k==='umach'){ const old=S.machine, m=machOf(); if(t.value==='__new'){ setTimeout(()=>mdOpen(null),0); return; }
     if(t.value===''){ if(m.user){ S.machine=m.cs+'_'+m.eq; onMachineChange(old); } return; }
     if(MACH[t.value]){ S.machine=t.value; if(old!==S.machine) onMachineChange(old); } return; }
-  if(k==='bld'){ if(!BLD[t.value]||machOf().user) return; S.bld=t.value; Object.assign(S,BLD[S.bld].mc); toast(`Ustawiono kody M: ${BLD[S.bld].n} – sprawdź je w instrukcji maszyny (Ustawienia → Kody M).`); return; }
+  if(k==='bld'){ if(!BLD[t.value]||machOf().user) return; setBld(t.value); toast(`Ustawiono kody M: ${BLD[S.bld].n} – sprawdź je w instrukcji maszyny (Ustawienia → Kody M).`); return; }
   if(k==='csel'||k==='equip'){ if(machOf().user) return; const old=S.machine, cs=k==='csel'?t.value:machOf().cs, eqs=CSEL[cs].eq; let eq=k==='equip'?t.value:machOf().eq; if(!eqs.includes(eq)){ const dn={sy:'y',sc:'c',y:'c'}; while(eq&&!eqs.includes(eq)) eq=dn[eq]; if(!eq) eq='t'; }
     S.machine=cs+'_'+eq; if(old!==S.machine) onMachineChange(old); return; }
   const old=S[k]; S[k]=d.t==='c'?t.checked:(d.t==='s'||d.t==='t')?t.value:num(t.value);
   if(k==='machine'&&old!==S[k]) onMachineChange(old);
   if(k==='material'&&old!==S[k]&&HB[S[k]]) S.hard=HB[S[k]][2];
+  if(!machOf().user&&(MC_EMIT.includes(k)||k==='liveTpl')&&old!==S[k]){ S.mcKnow={...(S.mcKnow||{}),[k]:'user'}; if(k==='liveCW') S.mcKnow.liveTpl='user'; }
   { const m=machOf(), u=m.user&&UMACH.find(x=>x.id===m.uid); if(u&&(MCK.includes(k)||LIMK.includes(k))){ if(MCK.includes(k)) (u.mc=u.mc||{})[k]=S[k]; else (u.lim=u.lim||{})[k]=S[k]; saveUMach(); } }
   if(k==='hard'){ const h=HB[S.material]; if(h&&(S.hard<h[0]*0.7||S.hard>h[1]*1.3)) toast(`Twardość ${S.hard} ${h[3]} jest daleko poza typowym zakresem ${h[0]}–${h[1]} – sprawdź, czy to dobry materiał.`); } }
 function onMachineChange(oldKey){ const m=machOf(), om=MACH[oldKey]||{}; const msg=[];
   if(m.user){ const u=UMACH.find(x=>x.id===m.uid); S.bld=u&&u.bld||bldDef(m.cs); Object.assign(S,m.mc||{}); Object.keys(m.lim||{}).forEach(k=>{ if(num(m.lim[k])>0) S[k]=num(m.lim[k]); }); msg.push(`kody M i limity maszyny „${m.n}”`); }
-  else if(!BLD[S.bld]||!BLD[S.bld].cs.includes(m.cs)||(m.bld&&m.bld!==S.bld)){ S.bld=m.bld||bldDef(m.cs); if(BLD[S.bld]){ Object.assign(S,BLD[S.bld].mc); msg.push('kody M ('+BLD[S.bld].n+')'); } }
+  else if(!BLD[S.bld]||!BLD[S.bld].cs.includes(m.cs)||(m.bld&&m.bld!==S.bld)){ setBld(m.bld||bldDef(m.cs)); if(BLD[S.bld]){ msg.push('kody M ('+BLD[S.bld].n+')'); } }
   if(CTRL[m.ctrl].isoOnly&&S.style!=='iso'){ S.style='iso'; }
   if(m.ctrl!==om.ctrl) msg.unshift('format '+CTRL[m.ctrl].short);
   updateBrand(); if(m.user) toast(`Wybrano maszynę „${m.n}”: ustawiono jej kody M i limity.`); else if(msg.length) toast('Ustawiono: '+msg.join(', ')+' – sprawdź kody M w Ustawieniach'); }
@@ -4249,7 +4272,8 @@ document.addEventListener('change',e=>{ if(e.target.id!=='k_tsel'||!e.target.val
 document.addEventListener('change',e=>{ if(e.target.id==='k_tkind'){ const c=CALCS.find(x=>x.id==='thr'); c.run(); } });
 function renderRef(){
   const G=[['G00','Ruch szybki (pozycjonowanie)'],['G01','Interpolacja liniowa z posuwem F'],['G02 / G03','Łuk zgodnie / przeciwnie do wskazówek zegara (R lub I K)'],['G04','Postój: G04 X1.0 (s) lub P1000 (ms)'],['G18 / G17 / G19','Płaszczyzna ZX (toczenie) / XY / YZ'],['G20 / G21','Wymiary w calach / mm'],['G28','Powrót na punkt referencyjny przez punkt pośredni (U0. W0. = bez punktu pośredniego)'],['G30','Powrót na 2. punkt referencyjny (pozycja wymiany)'],['G32','Gwintowanie pojedynczym ruchem'],['G40 / G41 / G42','Kompensacja promienia ostrza: wył. / lewa / prawa'],['G50 S..','Limit obrotów przy G96. UWAGA: G50 X.. Z.. ustawia układ współrzędnych!'],['G53','Ruch w układzie maszyny'],['G54–G59','Układy współrzędnych przedmiotu'],['G70','Cykl wykańczający'],['G71','Cykl zgrubny wzdłużny'],['G72','Cykl zgrubny poprzeczny'],['G73','Cykl powtarzania kształtu'],['G74','Wiercenie / rowek czołowy z łamaniem wióra'],['G75','Rowek / przecinanie z łamaniem wióra'],['G76','Wieloprzejściowy cykl gwintowania'],['G80','Odwołanie cyklu wiercenia'],['G83 / G84 / G85','Wiercenie / gwintowanie / rozwiercanie czołowe (narz. napędzane)'],['G87 / G88 / G89','Wiercenie / gwintowanie / rozwiercanie promieniowe'],['G90','Prosty cykl toczenia wzdłużnego'],['G92','Prosty cykl gwintowania'],['G94','Prosty cykl planowania'],['G96 / G97','Stała prędkość skrawania m/min / stałe obroty obr/min'],['G98 / G99','Posuw mm/min / mm/obr'],['G12.1 / G13.1','Interpolacja we współrzędnych biegunowych wł. / wył. (opcja)'],['G7.1','Interpolacja cylindryczna (opcja)']];
-  const M=[['M00','Stop programu'],['M01','Stop warunkowy (przycisk Optional Stop)'],['M03 / M04 / M05','Wrzeciono prawe / lewe / stop'],['M08 / M09','Chłodziwo wł. / wył.'],['M10 / M11','Zacisk / zwolnienie uchwytu (typowo – sprawdź)'],['M19','Orientacja wrzeciona'],['M30','Koniec programu z powrotem na początek'],['M98 / M99','Wywołanie podprogramu / powrót'],[S.liveCW+' / '+S.liveCCW+' / '+S.liveStop,'Narzędzie napędzane prawe / lewe / stop (z ustawień)'],[S.cOn+' / '+S.cOff,'Tryb osi C wł. / wył. (z ustawień)'],[S.rigid,'Gwintowanie sztywne (z ustawień)'],[S.clampOn+' / '+S.clampOff,'Hamulec osi C (z ustawień)']];
+  const mq=k=>mcKnown(S,machOf(),k)?S[k]:'? (nieznany)';
+  const M=[['M00','Stop programu'],['M01','Stop warunkowy (przycisk Optional Stop)'],['M03 / M04 / M05','Wrzeciono prawe / lewe / stop'],['M08 / M09','Chłodziwo wł. / wył.'],['M10 / M11','Zależnie od producenta: uchwyt (Haas, DMG MORI, Nakamura), chwytak detali (Doosan), konik (Takisawa) – sprawdź w instrukcji'],['M19','Orientacja wrzeciona'],['M30','Koniec programu z powrotem na początek'],['M98 / M99','Wywołanie podprogramu / powrót'],[mq('liveCW')+' / '+mq('liveCCW')+' / '+mq('liveStop'),'Narzędzie napędzane prawe / lewe / stop (z ustawień)'],[mq('cOn')+' / '+mq('cOff'),'Tryb osi C wł. / wył. (z ustawień)'],[mq('rigid'),'Gwintowanie sztywne (z ustawień)'],[mq('clampOn')+' / '+mq('clampOff'),'Hamulec osi C (z ustawień)'],[mq('catchOn')+' / '+mq('catchOff'),'Chwytak detali (z ustawień)']];
   const tb=(rows)=>`<div class="tbl-wrap"><table class="ref"><thead><tr><th>Kod</th><th>Znaczenie</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`;
   const m=matEff();
   $('#refSheet').innerHTML=`
@@ -4293,10 +4317,104 @@ $('#addBtn').addEventListener('click',()=>{ const t=$('#addSel').value; if(!t) r
   cv.addEventListener('dblclick',()=>{ V3.az=-35; V3.el=22; V3.zoom=1; V3.ox=0; V3.oy=0; sim3dDraw(true); });
   window.addEventListener('resize',()=>{ if(SIMV.mode3d) sim3dDraw(true); });
 })();
+/* KODY M: ostrzeżenie „nie znam kodów” – przyciski, blokada kopiowania, odczyt kodów z programu operatora */
+function mcBtns(x){ return `<div class="wfix"><button class="btn sm pri" data-mcgo="learn">📄 Odczytaj kody z mojego programu</button><button class="btn sm" data-mcgo="bld">Wybierz producenta</button><button class="btn sm" data-mcgo="codes">Wpisz kody</button>${x.cat?'<button class="btn sm" data-mcgo="nocat">Maszyna nie ma chwytaka</button>':''}</div>`; }
+function mcBlocked(){ if(!(LASTW&&LASTW.some(w=>w.mc))) return false; wToggle(true); toast('Program nie jest gotowy: brakuje kodów M Twojej maszyny (linie „M??”). Wybierz rozwiązanie w ostrzeżeniu.'); return true; }
+function mcGo(k){ if(k==='learn') return mlOpen();
+  if(k==='nocat'){ S.catcher=false; OPS.forEach(o=>{ if(o.p&&o.p.cat) o.p.cat=false; }); renderAll(); toast('Chwytak wyłączony w ustawieniach i we wszystkich operacjach przecinania.'); return; }
+  setView('set'); setTimeout(()=>{ const el=k==='bld'?$('#s_bld'):$('#sg_mcode'); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); if(k==='bld') el.focus(); } },60); }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-mcgo]'); if(b&&!b.closest('#warns')) mcGo(b.dataset.mcgo); });
+function mcSetExtra(){ const m=machOf(); if(m.user||m.ctrl==='haas') return '';
+  const kn=BLD[S.bld]&&S.bld!=='gen', got=MC_EMIT.filter(k=>S.mcKnow&&S.mcKnow[k]), grp=[...new Set(got.map(k=>MC_GRP[k]))];
+  return `<div class="w ${kn||got.length?'ok':'bad'}" style="margin-top:10px">${kn?`Kody z bazy programu dla producenta: <b>${esc(BLD[S.bld].n)}</b>.`:got.length?`Znane kody (odczytane z Twojego programu albo wpisane): ${esc(grp.join(', '))}. Pozostałe są nieznane – w programie pojawi się „M??”.`:'Producent nieznany – kodów M nie znam. Program nie wstawi zgadniętych kodów: tam, gdzie są potrzebne, pojawi się „M??”.'}</div>
+   <div class="row" style="margin-top:8px"><button class="btn" data-mcgo="learn">📄 Odczytaj kody z mojego programu</button></div><p class="note">Wczytaj dowolny program, który już działa na tej maszynie (z CAM-a albo ze sterowania). Program sam znajdzie w nim kody osi C, narzędzi napędzanych, hamulca i chwytaka i pokaże, skąd je wziął.</p>`; }
+
+/* ODCZYT KODÓW M Z PROGRAMU OPERATORA: kontekst (przed ruchami osi C, z obrotami narzędzia, przy przecinaniu) + porównanie z bazą producentów */
+function mcLearn(text){
+  const L=String(text||'').replace(/\r\n?/g,'\n').split('\n').map((raw,i)=>{ const code=raw.replace(/\([^()]*\)/g,' ').replace(/;.*$/,'').toUpperCase(), w={}, M=[], G=[]; let mt; const re=/([A-Z]{1,2})\s*=?\s*([+-]?\d*\.?\d+)/g;
+    while((mt=re.exec(code))){ const a=mt[1], v=mt[2]; if(a==='M') M.push('M'+String(parseInt(v,10)).padStart(2,'0')); else if(a==='G') G.push(parseFloat(v)); else if(w[a]===undefined) w[a]=parseFloat(v); }
+    return {i,raw:raw.trim(),code,w,M,G,cm:(raw.match(/\(([^()]*)\)/g)||[]).join(' ').toUpperCase()}; });
+  const ns=l=>l.M.filter(m=>!MC_STD.has(m)), spd=l=>l.w.S!==undefined||l.w.SB!==undefined||l.w.P!==undefined;
+  const home=l=>(l.G.includes(28)||l.G.includes(30))&&(l.w.U!==undefined||l.w.X!==undefined||l.w.W!==undefined||l.w.Z!==undefined);
+  const cLine=l=>(l.w.C!==undefined||l.w.H!==undefined)&&!l.G.some(g=>g===50||g===96||g===97);
+  const motion=l=>!home(l)&&(l.w.X!==undefined||l.w.Z!==undefined||l.w.U!==undefined||l.w.W!==undefined)&&!cLine(l);
+  const mainSp=l=>l.M.some(m=>m==='M03'||m==='M04')&&l.w.S!==undefined;
+  const bound=l=>home(l)||l.M.some(m=>m==='M00'||m==='M01'||m==='M30')||mainSp(l);
+  const tapAfter=i=>{ for(let j=i;j<Math.min(L.length,i+4);j++) if(L[j].G.some(g=>g===84||g===88||g===84.2||g===88.2)) return true; return false; };
+  const V={}, vote=(k,v,i)=>{ const a=(V[k]=V[k]||{}); (a[v]=a[v]||{n:0,i}).n++; };
+  // przebiegi osi C
+  const runs=[]; let cur=null; L.forEach((l,i)=>{ if(cur&&(bound(l)||l.M.includes('M30'))){ cur.e=i; runs.push(cur); cur=null; } if(!cur&&cLine(l)&&!l.M.includes('M30')) cur={a:i,b:i}; if(cur&&(cLine(l)||motion(l))) cur.b=i; }); if(cur){ cur.e=L.length; runs.push(cur); }
+  let tplLine=null; const liveSeen=[], n=x=>parseInt(String(x).slice(1),10);
+  runs.forEach(r=>{ const pre=[]; for(let j=r.a-1;j>=0&&j>=r.a-10;j--){ const l=L[j]; if(motion(l)||mainSp(l)||l.M.some(m=>m==='M05'||m==='M30'||m==='M01'||m==='M00')||cLine(l)) break; pre.unshift(j); }
+    const post=[]; for(let j=r.b+1;j<r.e;j++) post.push(j); for(let j=r.e;j<L.length&&j<r.e+6;j++){ const l=L[j]; if(l.w.T!==undefined||mainSp(l)||motion(l)||cLine(l)||l.M.some(m=>m==='M30'||m==='M01'||m==='M00')) break; post.push(j); }
+    const all=[...pre,...Array.from({length:r.b-r.a+1},(_,k)=>r.a+k),...post];
+    if(all.some(j=>L[j].G.includes(28)&&L[j].w.H!==undefined)) vote('cHome','1',r.a);
+    const live=[]; all.forEach(j=>{ const l=L[j]; if(!spd(l)) return; ns(l).forEach(m=>{ if(tapAfter(j)) vote('rigid',m,j); else { live.push(m); liveSeen.push(m); if(!tplLine) tplLine={l,m}; } }); });
+    const used=new Set(live); Object.keys(V.rigid||{}).forEach(m=>used.add(m));
+    const preC=pre.flatMap(j=>spd(L[j])?[]:ns(L[j]).map(m=>({m,j}))).filter(x=>!used.has(x.m)); let con=null; if(preC.length){ con=preC[0].m; vote('cOn',con,preC[0].j); used.add(con); }
+    const inC=[]; for(let j=r.a;j<=r.b;j++) if(!spd(L[j])) ns(L[j]).forEach(m=>{ if(!used.has(m)&&!inC.some(x=>x.m===m)) inC.push({m,j}); });
+    const pc=[]; post.forEach(j=>{ if(!spd(L[j])) ns(L[j]).forEach(m=>{ if(!used.has(m)&&!pc.some(x=>x.m===m)&&!inC.some(x=>x.m===m)) pc.push({m,j}); }); });
+    /* hamulec: kod między ustawieniem osi C a obróbką; zwolnienie – drugi taki kod albo pierwszy kod po obróbce (sąsiedni numer, np. M89/M90, M68/M69) */
+    if(inC.length){ vote('clampOn',inC[0].m,inC[0].j); let off=inC[1]; if(!off){ off=pc.find(x=>n(x.m)===n(inC[0].m)+1)||(pc.length>=3?pc[0]:null); if(off) pc.splice(pc.indexOf(off),1); } if(off) vote('clampOff',off.m,off.j); }
+    /* po obróbce: stop narzędzia napędzanego (często kod obrotów +2: M13→M15, M133→M135, M203→M205) i wyłączenie osi C (często sąsiad kodu włączenia: M35/M34, M45/M46) */
+    const lv=live.length?Math.min(...live.map(n)):null; let st=lv!=null?pc.find(x=>n(x.m)===lv+2):null, co=con?pc.find(x=>x!==st&&Math.abs(n(x.m)-n(con))===1):null;
+    if(!st&&live.length){ st=pc.find(x=>x!==co)||null; } if(st){ vote('liveStop',st.m,st.j); }
+    if(!co) co=pc.find(x=>x!==st)||null; if(co) vote('cOff',co.m,co.j); });
+  const ls=[...new Set(liveSeen)].sort((a,b)=>parseInt(a.slice(1))-parseInt(b.slice(1))); if(ls[0]) vote('liveCW',ls[0],L.findIndex(l=>l.M.includes(ls[0]))); if(ls[1]) vote('liveCCW',ls[1],L.findIndex(l=>l.M.includes(ls[1])));
+  // chwytak: kody przy przecinaniu (ruch roboczy do osi detalu), poza osią C
+  const knownC=new Set(Object.values(V).flatMap(o=>Object.keys(o)));
+  const tl=[]; L.forEach((l,i)=>{ if(l.w.T!==undefined) tl.push(i); }); tl.push(L.length);
+  for(let k=0;k+1<tl.length;k++){ const a=tl[k], b=tl[k+1]; let mx=-1; for(let j=a;j<b;j++){ const l=L[j]; if((l.G.includes(1)||l.code.match(/\bG0?1\b/))&&l.w.X!==undefined&&l.w.X<=1.0&&!cLine(l)) mx=j; } if(mx<0) continue;
+    let on=null, off=null; for(let j=Math.max(0,a-3);j<mx;j++) if(!spd(L[j])) ns(L[j]).forEach(m=>{ if(!knownC.has(m)) on={m,j}; });
+    for(let j=mx+1;j<b;j++){ if(off) break; if(!spd(L[j])) ns(L[j]).forEach(m=>{ if(!off&&!knownC.has(m)&&(!on||m!==on.m)) off={m,j}; }); }
+    if(on&&off){ vote('catchOn',on.m,on.j); vote('catchOff',off.m,off.j); } }
+  const res={}; Object.keys(V).forEach(k=>{ const e=Object.entries(V[k]).sort((a,b)=>b[1].n-a[1].n)[0]; res[k]={v:k==='cHome'?true:e[0],i:e[1].i,line:L[e[1].i]?L[e[1].i].raw:'',n:e[1].n}; });
+  if(tplLine){ const t=tplLine.l.code.trim(), mm=tplLine.m, sv=tplLine.l.w.SB!==undefined?'SB':tplLine.l.w.P!==undefined&&tplLine.l.w.S===undefined?'P':'S';
+    const im=t.search(new RegExp('\\bM0*'+parseInt(mm.slice(1))+'\\b')), is=t.search(new RegExp('\\b'+sv+'\\s*=?\\s*\\d')); res.liveTpl={v:sv==='SB'?(is<im?'SB={S} {M}':'{M} SB={S}'):(is>=0&&is<im?`${sv}{S} {M}`:`{M} ${sv}{S}`),i:tplLine.l.i,line:tplLine.l.raw}; }
+  const all=L.map(l=>l.code).join('\n'), fmt={};
+  if(/\bG7[12]\b[^\n]*\bP\d+[^\n]*\bQ\d+[^\n]*\bD\d{2,}(?![\d.])/.test(all)) fmt.cyc1=true; else if(/\bG71\s*U[\d.]+\s*R[\d.]+/.test(all)) fmt.cyc1=false;
+  if(/\bG30\s*U/.test(all)) fmt.home='g30'; else if(/\bG28\s*U0?\.?\s*W0?\.?/.test(all)) fmt.home='both'; else if(/\bG28\s*U/.test(all)&&/\bG28\s*W/.test(all)) fmt.home='sep';
+  const keys=Object.keys(res).filter(k=>k!=='cHome'&&k!=='liveTpl'), cs=machOf().cs, match=keys.length>=2?bldFor(cs).filter(b=>b!=='gen').filter(b=>{ const mc=BLD[b].mc; let ok=0; for(const k of keys){ if(((String(mc[k]||'').toUpperCase().match(/M\d+/)||[''])[0].replace(/^M(\d)$/,'M0$1'))!==res[k].v) return false; ok++; } return ok>=2; }):[];
+  return {res,fmt,match,lines:L.length}; }
+
+let ML=null;
+const ML_N={cOn:'Oś C – włącz',cOff:'Oś C – wyłącz',cHome:'Bazowanie osi C (G28 H0.)',liveCW:'Narzędzie napędzane – obroty w prawo',liveCCW:'Narzędzie napędzane – obroty w lewo',liveStop:'Narzędzie napędzane – stop',liveTpl:'Zapis obrotów narzędzia napędzanego',rigid:'Gwintowanie sztywne',clampOn:'Hamulec osi C – zaciśnij',clampOff:'Hamulec osi C – zwolnij',catchOn:'Chwytak detali – wysuń',catchOff:'Chwytak detali – schowaj'};
+const ML_WHY={cOn:'kod przed pierwszym ruchem osi C',cOff:'kod po ostatnim ruchu osi C',cHome:'G28 H0. po włączeniu osi C',liveCW:'kod podany razem z obrotami, gdy oś C jest włączona',liveCCW:'drugi kod podany z obrotami',liveStop:'kod po zakończeniu pracy narzędzia napędzanego',liveTpl:'kolejność kodu i obrotów w tej linii',rigid:'kod z obrotami tuż przed cyklem gwintowania',clampOn:'kod między ustawieniem osi C a obróbką',clampOff:'kod po obróbce, przed kolejnym obrotem osi C',catchOn:'kod przed przecięciem detalu',catchOff:'kod po przecięciu detalu'};
+function mlOpen(){ mlOpen.last=document.activeElement; ML={txt:'',r:null}; $('#mlDlg').hidden=false; document.body.classList.add('modal-open'); mlRender(); setTimeout(()=>{ const t=$('#mlTxt'); if(t) t.focus(); },30); }
+function mlClose(){ ML=null; $('#mlDlg').hidden=true; document.body.classList.remove('modal-open'); if(mlOpen.last&&document.contains(mlOpen.last)) mlOpen.last.focus(); }
+function mlRender(){ const b=$('#mlBox'); if(!ML) return; const r=ML.r;
+  let h=`<div class="mhd"><h2 id="mlTitle">Odczytaj kody M z mojego programu</h2><button class="btn sm" id="mlX">✕ Zamknij</button></div><div class="mdbody">`;
+  if(!r){ h+=`<p>Wklej albo wczytaj program, który <b>na pewno działa na tej maszynie</b> – z CAM-a albo ze sterowania. Najlepiej taki, w którym są narzędzia napędzane, oś C i przecinanie z chwytakiem. Nic się nie zmieni bez Twojego potwierdzenia.</p>
+    <div class="row"><label class="btn" for="mlFile">📂 Wczytaj plik</label><input type="file" id="mlFile" hidden accept=".nc,.txt,.tap,.mpf,.spf,.min,.eia,.ngc,.cnc,.prg,text/plain"></div>
+    <textarea id="mlTxt" rows="10" spellcheck="false" style="width:100%;margin-top:8px;font:12.5px/1.4 var(--mono,monospace)" placeholder="…albo wklej tutaj tekst programu">${esc(ML.txt)}</textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" id="mlGo">Odczytaj kody</button></div>`; }
+  else { const ks=Object.keys(ML_N).filter(k=>r.res[k]);
+    if(!ks.length&&!Object.keys(r.fmt).length) h+=`<div class="w bad">Nie znalazłem w tym programie kodów M osi C, narzędzi napędzanych ani chwytaka. Wczytaj program, który używa tych funkcji.</div>`;
+    else { h+=`<p>Znalazłem te kody. Sprawdź każdy – obok jest linia z Twojego programu, z której go wziąłem. Odznacz te, które się nie zgadzają.</p><div class="mltab"><table><thead><tr><th></th><th>Funkcja</th><th>Kod</th><th>Skąd (linia programu)</th></tr></thead><tbody>`+
+      ks.map(k=>{ const x=r.res[k]; return `<tr><td><input type="checkbox" data-ml="${k}" checked aria-label="${esc(ML_N[k])}"></td><td>${esc(ML_N[k])}</td><td><code>${esc(k==='cHome'?'G28 H0.':String(x.v))}</code></td><td><span class="note">${esc(ML_WHY[k])}${x.n>1?` (${x.n}×)`:''}</span><br><code>${x.i+1}: ${esc(String(x.line).slice(0,70))}</code></td></tr>`; }).join('')+
+      (r.fmt.cyc1!=null?`<tr><td><input type="checkbox" data-mlf="cyc1" checked aria-label="cykle"></td><td>Cykle G71/G72/G73</td><td>${r.fmt.cyc1?'w jednej linii':'w dwóch liniach'}</td><td class="note">format cyklu zgrubnego w programie</td></tr>`:'')+
+      (r.fmt.home?`<tr><td><input type="checkbox" data-mlf="home" checked aria-label="baza"></td><td>Dojazd na bazę</td><td>${r.fmt.home==='g30'?'G30 U0. W0.':r.fmt.home==='both'?'G28 U0. W0.':'G28 U0. / G28 W0.'}</td><td class="note">jak program wraca na bazę</td></tr>`:'')+`</tbody></table></div>`;
+      if(r.match.length) h+=`<label class="w ok" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="mlBld" checked> <span>Kody zgadzają się z bazą programu dla producenta <b>${esc(BLD[r.match[0]].n)}</b>. Ustaw tego producenta – program będzie znał też kody, których nie było w Twoim programie.</span></label>`;
+      const miss=['cOn','liveCW','catchOn'].filter(k=>!r.res[k]).map(k=>({cOn:'oś C',liveCW:'narzędzia napędzane',catchOn:'chwytak'})[k]);
+      if(miss.length&&!r.match.length) h+=`<p class="note" style="margin-top:8px">Nie znalazłem: ${esc(miss.join(', '))}. Te kody zostaną nieznane – możesz wczytać inny program albo wpisać je w Ustawieniach.</p>`; }
+    h+=`<div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn" id="mlBack">← Inny program</button>${ks.length||Object.keys(r.fmt).length?'<button class="btn pri" id="mlOk">Zastosuj zaznaczone</button>':''}</div>`; }
+  b.innerHTML=h+'</div>';
+  $('#mlX').onclick=mlClose; const go=$('#mlGo'); if(go) go.onclick=()=>{ ML.txt=$('#mlTxt').value; ML.r=mcLearn(ML.txt); mlRender(); };
+  const f=$('#mlFile'); if(f) f.onchange=()=>{ const fl=f.files&&f.files[0]; if(!fl) return; const rd=new FileReader(); rd.onload=()=>{ ML.txt=String(rd.result||''); ML.r=mcLearn(ML.txt); mlRender(); }; rd.readAsText(fl); };
+  const bk=$('#mlBack'); if(bk) bk.onclick=()=>{ ML.r=null; mlRender(); }; const ok=$('#mlOk'); if(ok) ok.onclick=mlApply; }
+function mlApply(){ const r=ML&&ML.r; if(!r) return; const m=machOf(), u=m.user&&UMACH.find(x=>x.id===m.uid), done=[];
+  const bl=$('#mlBld'), useB=!!(bl&&bl.checked&&!m.user); if(useB){ setBld(r.match[0]); done.push('producent '+BLD[r.match[0]].n); } /* producent z bazy: jego pełne kody (np. „M29 P12”) mają pierwszeństwo */
+  const kn={...(S.mcKnow||{})};
+  document.querySelectorAll('#mlBox [data-ml]').forEach(c=>{ if(!c.checked) return; const k=c.dataset.ml, v=r.res[k].v; if(useB&&BLD[S.bld].mc[k]!==undefined) return; S[k]=v; kn[k]='learn'; if(k==='clampOn'||k==='clampOff') S.useClamp=true; if(k==='catchOn') S.catcher=true; if(u) (u.mc=u.mc||{})[k]=v; done.push(ML_N[k]); });
+  if(r.res.cOn&&!r.res.cHome&&document.querySelector('#mlBox [data-ml="cOn"]:checked')){ S.cHome=false; if(u) u.mc.cHome=false; }
+  document.querySelectorAll('#mlBox [data-mlf]').forEach(c=>{ if(!c.checked) return; const k=c.dataset.mlf; S[k]=r.fmt[k]; if(k==='cyc1'&&r.fmt.cyc1&&S.style!=='fanuc'&&!CTRL[m.ctrl].isoOnly) S.style='fanuc'; done.push(k==='cyc1'?'format cykli':'dojazd na bazę'); });
+  S.mcKnow=kn; if(u) saveUMach(); mlClose(); renderAll(); if(VIEW==='set') renderSettings(); toast(done.length?'Zastosowano: '+done.join(', ')+'.':'Nic nie zostało zmienione.'); }
+document.addEventListener('keydown',e=>{ if(ML&&e.key==='Escape'){ e.preventDefault(); mlClose(); } });
 function wToggle(open){ const oc=document.querySelector('.out-col'); const o=open==null?!oc.classList.contains('wopen'):open; oc.classList.toggle('wopen',o); $('#wBtn').setAttribute('aria-expanded',o); }
 $('#wBtn').addEventListener('click',e=>{ e.stopPropagation(); wToggle(); });
 $('#warns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation();
   if(b.id==='fixAll'){ fixWarnings(LASTW); return; }
+  if(b.dataset.mcgo){ wToggle(false); mcGo(b.dataset.mcgo); return; }
   if(b.dataset.fix!==undefined){ const wv=LASTW[+b.dataset.fix]; if(wv) fixWarnings([wv]); return; }
   if(b.dataset.ack!==undefined){ const wv=LASTW[+b.dataset.ack]; if(wv&&wv.ack){ S.mcOk={...(S.mcOk||{}),[wv.ack]:1}; renderAll(); toast('Ostrzeżenie o kodach M ukryte. Pojawi się znowu, jeśli zmienisz maszynę albo kody M.'); } return; }
   if(b.id==='fixUndo'&&FIXLOG){ OPS=FIXLOG.old; FIXLOG=null; renderAll(); toast('Cofnięto naprawy'); return; }
@@ -4454,7 +4572,7 @@ ed.addEventListener('focusout',e=>{ if(e.target.matches('#pf input')) refreshChi
 
 function toast(m,act,fn){ const t=$('#toast'); t.textContent=m; if(act){ const b=document.createElement('button'); b.className='tact'; b.textContent=act; b.onclick=()=>{ t.hidden=true; fn(); }; t.append(' ',b); }
   t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,act?6000:1800); }
-$('#copyBtn').addEventListener('click',()=>{ const txt=LAST;
+$('#copyBtn').addEventListener('click',()=>{ if(mcBlocked()) return; const txt=LAST;
   const fb=()=>{const r=document.createRange();r.selectNodeContents($('#out'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Zaznaczono – skopiuj Ctrl+C / Kopiuj');};
   try{ navigator.clipboard.writeText(txt).then(()=>toast('Skopiowano G-kod'),fb); }catch(e){fb();} });
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
@@ -4503,7 +4621,7 @@ function sheetOpen(){ let h; try{ h=sheetHTML(); }catch(e){ toast('Nie udało si
   setTimeout(()=>URL.revokeObjectURL(url),60000); }
 const ncName=()=>{ const c=ctrlOf(); if(c==='siemens') return `${(clean(S.progName)||'DETAL').replace(/[^A-Z0-9_]/g,'_')}.MPF`; return `O${String(Math.round(S.progNum)).padStart(c==='haas'?5:4,'0')}.${c==='haas'?'nc':'NC'}`; };
 $('#sheetBtn').addEventListener('click',sheetOpen);
-$('#dlBtn').addEventListener('click',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
+$('#dlBtn').addEventListener('click',()=>!mcBlocked()&&saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
 $('#offBtn').addEventListener('click',async()=>{ if(!OFFLINE_SRC){ toast('Nie mogę przygotować kopii offline'); return; }
   saveFile('Lynx-generator-offline.html',OFFLINE_SRC); });
 if(!inFrame){ $('#dlBtn').hidden=false; }
@@ -4804,7 +4922,7 @@ function gcImport(text){
   const nmap={}; L.forEach((l,i)=>{ if(l.b.N!=null) (nmap[l.b.N]=nmap[l.b.N]||[]).push(i); });
   const nAt=(n,before)=>{ const a=nmap[n]; if(!a) return -1; let best=-1; a.forEach(i=>{ if(i>before&&best<0) best=i; }); if(best<0) a.forEach(i=>{ if(i<before) best=i; }); return best; };
   const done=new Set(), rough={};   // rough: klucz konturu → operacja zgrubna (do G70 innym narzędziem)
-  const mCodes=[S.cOn,S.cOff,S.liveCW,S.liveCCW,S.liveStop,'M133','M134','M135','M154','M155'].map(codeNum).filter(n=>isFinite(n));
+  const mCodes=[S.cOn,S.cOff,S.liveCW,S.liveCCW,S.liveStop,'M133','M134','M135','M154','M155'].map(codeNum).filter(n=>isFinite(n)&&![0,1,2,3,4,5,8,9,30].includes(n)); /* M03/M04 z P12 (Doosan) albo przy M28 (Hwacheon) – narzędzie rozpoznaje oś C / P12 */
   blocks.forEach((B,bi)=>{
     const Tl=L[B.t], tw=Tl.b.w, cmAll=[];
     for(let i=B.s;i<=B.t;i++) cmAll.push(...L[i].cm);
@@ -4825,7 +4943,7 @@ function gcImport(text){
     for(let i=B.s;i<B.e;i++){ const l=L[i], b=l.b; blk.lines.push(l.raw);
       if(l.cm.length&&!l.code) ev.push({k:'c',t:l.cm.join(' '),li:i});
       if(b.skip||l.home) continue; const w=b.w, G=b.G, hm=G.includes(28)||G.includes(30);
-      if((!hm&&!(isMori&&/G114\.1/.test(l.code))&&(w.C!==undefined||w.H!==undefined))||b.M.some(m=>mCodes.includes(m))) st.live=true;
+      if((!hm&&!(isMori&&/G114\.1/.test(l.code))&&(w.C!==undefined||w.H!==undefined))||b.M.some(m=>mCodes.includes(m))||(b.M.some(m=>m===3||m===4)&&w.P===12)) st.live=true;
       if(!hm&&(w.Y!==undefined||w.V!==undefined)){ st.live=true; st.y=true; }
       let motion=null, cyc=null;
       for(const g of G){ if([0,1,2,3,32].includes(g)){ motion=g; st.mode=g; } else if(g===96) st.css=true; else if(g===97) st.css=false; else if(g===98) st.fpr=false; else if(g===99) st.fpr=true;
@@ -5288,7 +5406,7 @@ function impApply(mode){ const r=IMP&&IMP.res; if(!r||!r.ops.length) return; con
   const ch=mode==='rep'?impChanges(r.set):[], useSet=IMP.useSet!==false;
   if(mode==='rep'){ const s=r.set; ['progNum','progName'].concat(useSet?['stockD','material','hard','spindle']:[]).forEach(k=>{ if(s[k]!==undefined&&s[k]!=='') S[k]=s[k]; });
     if(useSet&&s.machine&&MACH[s.machine]) S.machine=s.machine; if(useSet&&s.cyc1!==undefined) S.cyc1=!!s.cyc1;
-    if(useSet&&s.bld&&BLD[s.bld]&&s.bld!==S.bld&&!machOf().user&&BLD[s.bld].cs.includes(machOf().cs)){ S.bld=s.bld; Object.assign(S,BLD[s.bld].mc); } OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
+    if(useSet&&s.bld&&BLD[s.bld]&&s.bld!==S.bld&&!machOf().user&&BLD[s.bld].cs.includes(machOf().cs)){ setBld(s.bld); } OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
   else { OPS=OPS.concat(ops); SEL=OPS.length-n; }
   impClose(); setView('prog'); renderAll();
   toast(`Wczytano ${n} ${n===1?'operację':n<5?'operacje':'operacji'} z programu${ch.length?(useSet?` – zmieniono: ${ch.map(c=>c[0].toLowerCase()).join(', ')}`:' – ustawienia bez zmian'):''}. Sprawdź kontury i parametry.`,'Cofnij',()=>{ const d=JSON.parse(snap); const o=S.machine; S=d.S; OPS=d.OPS; SEL=d.SEL; if(o!==S.machine) updateBrand(); renderAll(); }); }
@@ -7165,6 +7283,7 @@ document.addEventListener('keydown',e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey) r
 <div class="modal" id="projDlg" hidden role="dialog" aria-modal="true" aria-labelledby="projTitle"><div class="mbox abox" id="projBox"></div></div>
 <div class="modal pal" id="palDlg" hidden role="dialog" aria-modal="true" aria-label="Find a command"><div class="mbox pbox"><input id="palIn" type="search" autocomplete="off" spellcheck="false" placeholder="Type a command: thread, download, Siemens, simulator…" aria-controls="palList"><ul id="palList" role="listbox"></ul><p class="note palh">↑ ↓ select · Enter run · Esc close</p></div></div>
 <div class="modal" id="welDlg" hidden role="dialog" aria-modal="true" aria-labelledby="welTitle"><div class="mbox abox wbox" id="welBox"></div></div>
+<div class="modal" id="mlDlg" hidden role="dialog" aria-modal="true" aria-labelledby="mlTitle"><div class="mbox mdlg" id="mlBox"></div></div>
 <div class="modal" id="impDlg" hidden role="dialog" aria-modal="true" aria-labelledby="impTitle"><div class="mbox mdlg impbox" id="impBox"></div></div>
 <div class="botnav" id="botnav"><button data-go="opList">Operations</button><button data-go="editor">Parameters</button><button data-go="out">G-code</button><button data-go="copy" class="pri">Copy</button></div>
 <div class="toast" id="toast" hidden></div>
@@ -7245,7 +7364,7 @@ const CTRL={
 };
 // kody M dla osi C, narzędzi napędzanych i chwytaka – ustawiane przy wyborze maszyny (do sprawdzenia w instrukcji)
 /* UWAGA: na Doosan, Hwacheon i Takisawa M68/M69 to zacisk/zwolnienie UCHWYTU – hamulec osi C to inne kody (Doosan M89/M90, postprocesor Autodesk Fusion) */
-const MC_DOOSAN={cOn:'M35',cOff:'M34',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M89',clampOff:'M90',catchOn:'M73',catchOff:'M74'};
+const MC_DOOSAN={cOn:'M35',cOff:'M34',cHome:true,liveCW:'M03 P12',liveCCW:'M04 P12',liveStop:'M05 P12',liveTpl:'{M} S{S}',rigid:'M29 P12',clampOn:'M89',clampOff:'M90',catchOn:'M10',catchOff:'M11'}; /* Autodesk „doosan mill-turn fanuc” rev 43194/44210 (Puma, Lynx): P12 = narzędzie napędzane, M10/M11 = chwytak, M68/M69 = UCHWYT, M14/M15 = nadmuch powietrza */
 /* DMG MORI / Mori Seiki NL–NLX z MAPPS (Mitsubishi M730BM): M45/M245 – oś C wrzeciona 1/2, M46 – koniec osi C (instrukcja NL), SB= – obroty narzędzia napędzanego. Pozostałe kody do potwierdzenia na maszynie. */
 const MC_MORI={cOn:'M45',cOff:'M46',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'SB={S} {M}',rigid:'M29',clampOn:'M68',clampOff:'M69',catchOn:'M73',catchOff:'M74'};
 const MC_HAAS={cOn:'M154',cOff:'M155',cHome:false,liveCW:'M133',liveCCW:'M134',liveStop:'M135',liveTpl:'{M} P{S}',rigid:'',clampOn:'M14',clampOff:'M15',catchOn:'M36',catchOff:'M37'};
@@ -7259,13 +7378,16 @@ const CSEL={fanuc:{n:'Fanuc (0i, 16i / 18i / 21i, 31i) and compatible',s:'Fanuc'
   iso:{n:'Other – plain ISO without cycles',s:'ISO',ctrl:'iso',eq:['t'],verify:'ISO',ex:'G00/G01/G02/G03/G32. For controls not on the list: Okuma OSP, Fagor, Heidenhain, older and unknown.'}};
 const csShort=k=>(CSEL[k]||CSEL.fanuc).s;
 /* PRODUCENT MASZYNY → typowe kody M (z postprocesorów Autodesk Fusion dla danej marki; różnią się między modelami – zawsze do sprawdzenia) */
-const BLD={gen:{n:'Other / not sure – typical codes',cs:['fanuc','mitsu'],def:['fanuc'],mc:MC_DOOSAN},
-  doosan:{n:'Doosan / DN Solutions (Puma, Lynx)',cs:['fanuc'],mc:MC_DOOSAN},
-  hwacheon:{n:'Hwacheon (Hi-Tech)',cs:['fanuc'],mc:{...MC_DOOSAN,cOn:'M28',cOff:'M29',liveCW:'M03',liveCCW:'M04',liveStop:'M05',rigid:'M79',clampOn:'M38',clampOff:'M39',catchOn:'M73',catchOff:'M74'}},
-  takisawa:{n:'Takisawa',cs:['fanuc'],mc:{...MC_DOOSAN,cOn:'M76',cOff:'M75',liveCW:'M70',liveCCW:'M71',liveStop:'M72',rigid:'M29',clampOn:'M73',clampOff:'M74',catchOn:'M82',catchOff:'M93'}},
-  dmg:{n:'DMG MORI / Mori Seiki (NL, NLX)',cs:['mitsu','fanuc'],def:['mitsu'],mc:MC_MORI},
-  mazak:{n:'Mazak (QT, Integrex)',cs:['mazak'],def:['mazak'],mc:{cOn:'M200',cOff:'M202',cHome:true,liveCW:'M203',liveCCW:'M204',liveStop:'M205',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M210',clampOff:'M212',catchOn:'M48',catchOff:'M49'}},
-  haas:{n:'Haas',cs:['haas'],def:['haas'],mc:MC_HAAS}};
+const BLD={gen:{n:'Don\'t know / other – M-codes unknown',cs:['fanuc','mitsu'],def:['fanuc'],mc:{}},
+  doosan:{n:'Doosan / DN Solutions (Puma, Lynx)',cs:['fanuc'],mc:MC_DOOSAN,src:'Autodesk Fusion “doosan mill-turn fanuc” (2026), Puma and Lynx'},
+  hwacheon:{n:'Hwacheon (Hi-Tech)',cs:['fanuc'],mc:{cOn:'M28',cOff:'M29',cHome:true,liveCW:'M03',liveCCW:'M04',liveStop:'M05',liveTpl:'{M} S{S}',rigid:'M79',clampOn:'M38',clampOff:'M39',catchOn:'M73',catchOff:'M74'},src:'Autodesk Fusion “hwacheon hi-tech 230al mill-turn fanuc” (2020) – M03/M04 turn the live tool only while the C axis is on (M28)'},
+  nakamura:{n:'Nakamura-Tome',cs:['fanuc'],mc:{cOn:'M91',cOff:'M41',cHome:true,liveCW:'M89',liveCCW:'M88',liveStop:'M90',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M86',clampOff:'M87',catchOn:'M68',catchOff:'M69'},src:'Autodesk Fusion “nakamura mill-turn fanuc” – note: here M68/M69 is the parts catcher, M89/M90 the live tool'},
+  samsung:{n:'Samsung / SMEC',cs:['fanuc'],mc:{cOn:'M45',cOff:'M46',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M68',clampOff:'M67',catchOn:'M73',catchOff:'M74'},src:'Autodesk Fusion “samsung mill-turn fanuc”'},
+  takisawa:{n:'Takisawa',cs:['fanuc'],mc:{cOn:'M76',cOff:'M75',cHome:true,liveCW:'M70 P12',liveCCW:'M71 P12',liveStop:'M72',liveTpl:'{M} S{S}',rigid:'M29 P12',clampOn:'M73',clampOff:'M74',catchOn:'M82',catchOff:'M93'},src:'Autodesk Fusion “takisawa mill-turn fanuc”; M75/M76 confirmed in the Takisawa manual'},
+  tsugami:{n:'Tsugami (MO8SY, MO6SY)',cs:['fanuc'],mc:{cOn:'M25',cOff:'M26',cHome:true,liveCW:'M204',liveCCW:'M203',liveStop:'M205',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M78',clampOff:'M79',catchOn:'M17',catchOff:'M18'},src:'Autodesk Fusion “tsugami mo8sy mill-turn fanuc” – clockwise is M204, counterclockwise M203'},
+  dmg:{n:'DMG MORI / Mori Seiki (NL, NLX)',cs:['mitsu','fanuc'],def:['mitsu'],mc:MC_MORI,src:'Mori Seiki NL manual (M45/M46, M68/M69 – brake) and Autodesk Fusion “dmg mori nlx mill-turn”'},
+  mazak:{n:'Mazak (QT, QTU, Integrex)',cs:['mazak'],def:['mazak'],mc:{cOn:'M200',cOff:'M202',cHome:true,liveCW:'M203',liveCCW:'M204',liveStop:'M205',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M210',clampOff:'M212',catchOn:'M48',catchOff:'M49'},src:'Autodesk Fusion “mazak qt250my” / “mazak qtu 250-my” (EIA/ISO mode)'},
+  haas:{n:'Haas',cs:['haas'],def:['haas'],mc:MC_HAAS,src:'Autodesk Fusion “haas st-20” / “haas ds-30ssy”'}};
 const bldFor=cs=>Object.keys(BLD).filter(b=>BLD[b].cs.includes(cs)), bldDef=cs=>Object.keys(BLD).find(b=>(BLD[b].def||[]).includes(cs))||bldFor(cs)[0]||'';
 const eqLow=e=>{ const n=(EQ[e]||EQ.t).n; return n; };
 const EQ={t:{n:'Turning only',live:false,y:false},c:{n:'C axis + live tools',live:true,y:false},y:{n:'Y axis + C axis + live tools',live:true,y:true},
@@ -7276,14 +7398,24 @@ const MACH_OLD={mapps_t:'mitsu_t',mapps_c:'mitsu_c',mapps_y:'mitsu_y',mapps_sc:'
 Object.entries(MACH_OLD).forEach(([o,n])=>{ MACH[o]={...MACH[n],alias:n,...(/^mapps_/.test(o)?{bld:'dmg'}:{})}; }); // zgodność ze starymi zapisami
 /* MASZYNY OPERATORA: sterowanie + wyposażenie + kody M, które różnią się między maszynami (zapis w przeglądarce) */
 const MCK=['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff'], LIMK=['maxRpm','liveMax','yLim','threadMaxF','rapid'];
-const umMig=u=>{ if(u&&u.cs==='mapps'){ u.cs='mitsu'; u.bld=u.bld||'dmg'; } return u; }; /* dawne „sterowanie” DMG MORI MAPPS = Mitsubishi + producent DMG MORI */
+/* KODY M: kiedy są znane? producent z bazy, maszyna własna, Haas – tak; producent „nie wiem” – tylko kody odczytane z programu operatora albo wpisane (S.mcKnow) */
+const SUBK=['sp2CW','sp2CCW','sp2Stop','c2On','ch2Close','ch2Open','bHome'], MC_EMIT=['catchOn','catchOff','cOn','cOff','liveCW','liveCCW','liveStop','rigid','clampOn','clampOff',...SUBK];
+const MC_STD=new Set(['M00','M01','M02','M03','M04','M05','M08','M09','M30','M98','M99']);
+const MC_GRP={catchOn:'parts catcher',catchOff:'parts catcher',cOn:'C axis',cOff:'C axis',liveCW:'live tools',liveCCW:'live tools',liveStop:'live tools',rigid:'rigid tapping',clampOn:'C-axis brake',clampOff:'C-axis brake',sp2CW:'sub-spindle',sp2CCW:'sub-spindle',sp2Stop:'sub-spindle',c2On:'sub-spindle',ch2Close:'sub-spindle',ch2Open:'sub-spindle',bHome:'sub-spindle'};
+function mcKnown(S,mach,k){ return !!(mach.user||mach.ctrl==='haas'||(BLD[S.bld]&&S.bld!=='gen')||(S.mcKnow&&S.mcKnow[k])); }
+function setBld(b){ S.bld=b; if(BLD[b]) Object.assign(S,BLD[b].mc); S.mcKnow={}; }
+/* KODY SPRZED 1.4: dawne ustawienia fabryczne Doosan/Takisawa były niezgodne z postprocesorami producentów (Doosan M14/M15 = nadmuch powietrza, M73/M74 – nie chwytak).
+   Kod równy dawnej wartości fabrycznej → poprawna wartość; kod wpisany przez operatora zostaje. */
+const MC_OLD={doosan:{liveCW:'M13',liveCCW:'M14',liveStop:'M15',catchOn:'M73',catchOff:'M74',rigid:'M29'},takisawa:{liveCW:'M70',liveCCW:'M71',rigid:'M29'}};
+function mcFixOld(mc,bld){ const o=MC_OLD[bld], n=[]; if(!o||!mc||!BLD[bld]) return n; Object.keys(o).forEach(k=>{ if(mc[k]===o[k]&&BLD[bld].mc[k]!==o[k]){ mc[k]=BLD[bld].mc[k]; n.push(k); } }); return n; }
+const umMig=u=>{ if(u&&u.cs==='mapps'){ u.cs='mitsu'; u.bld=u.bld||'dmg'; } if(u&&u.mc&&u.bld) mcFixOld(u.mc,u.bld); return u; }; /* dawne „sterowanie” DMG MORI MAPPS = Mitsubishi + producent DMG MORI */
 let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lathelab.mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.map(umMig).filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
 function regUMach(){ Object.keys(MACH).forEach(k=>{ if(k.startsWith('u_')) delete MACH[k]; });
   UMACH.forEach(u=>{ const c=CSEL[u.cs]; if(!c) return; const eq=c.eq.includes(u.eq)?u.eq:'t'; MACH['u_'+u.id]={n:u.n,cs:u.cs,eq,ctrl:c.ctrl,live:EQ[eq].live,y:EQ[eq].y,sub:!!EQ[eq].sub,mc:u.mc||{},mcCheck:false,verify:c.verify,user:true,uid:u.id,lim:u.lim||{}}; }); }
 function saveUMach(){ try{ localStorage.setItem('lathelab.mach',JSON.stringify(UMACH)); }catch(e){} regUMach(); }
 regUMach();
 /* zapis sprzed wersji 1.3: maszyny „mapps_*” → Mitsubishi + producent DMG MORI; brak producenta → domyślny dla sterowania (kody M zostają jak były) */
-function sMig(){ if(/^mapps_/.test(S.machine)) S.bld='dmg'; /* identyfikator mapps_* istniał tylko przed 1.3 (bez pola bld) */ if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t';
+function sMig(){ mcFixOld(S,S.bld); if(/^mapps_/.test(S.machine)) S.bld='dmg'; /* identyfikator mapps_* istniał tylko przed 1.3 (bez pola bld) */ if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t';
   const m=MACH[S.machine]; if(m.user){ const u=UMACH.find(x=>x.id===m.uid); S.bld=u&&u.bld||bldDef(m.cs); } else if(!bldFor(m.cs).includes(S.bld)) S.bld=bldDef(m.cs); }
 const ctrlOf=()=>(MACH[S.machine]||MACH.fanuc_t).ctrl;
 const machOf=()=>MACH[S.machine]||MACH.fanuc_t;
@@ -7292,7 +7424,7 @@ const opSp2=(op,Sx,m)=>{ Sx=Sx||S; m=m||MACH[Sx.machine]||MACH.fanuc_t; return !
 
 const DEF_S = {
   machine:'fanuc_t', hard:200, siHomeX:'G75 FP=1 X1=0', siHomeZ:'G75 FP=1 Z1=0', progNum:1001, progName:'PART', material:'c45', stockD:50, maxRpm:3500, liveMax:5000, yLim:52.5,
-  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, cyc1:false, bld:'gen',
+  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, cyc1:false, bld:'gen', mcKnow:{},
   cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', clampOn:'M89', clampOff:'M90', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
   // przeciwwrzeciono (DMG MORI NL/NLX SY – MAPPS): kody do potwierdzenia na maszynie
   sp2CW:'M203', sp2CCW:'M204', sp2Stop:'M205', c2On:'M245', ch2Close:'M210', ch2Open:'M211', syncOn:'G114.1 H1 D-2', syncOff:'G113', bHome:'G330', subWcs:'G55', spindle:'1', bWork:-200, bAtZ0:-720, subFz:0.5, bFeed:1000, subChuckD:210, subEnd:'m00'
@@ -9402,8 +9534,15 @@ function generate(S,ops){
     if(has(S.liveCW)||has(S.liveCCW)) used.push(`${S.liveCW}/${S.liveCCW}/${S.liveStop} – live tools`);
     if(has(S.clampOn)) used.push(`${S.clampOn}/${S.clampOff} – C-axis brake`);
     if(mach.sub&&ops.some(o=>o.type==='xfer'||opSp2(o,S,mach))) used.push(`${S.sp2CW}/${S.sp2CCW}/${S.sp2Stop} – spindle 2, ${S.ch2Close}/${S.ch2Open} – spindle 2 chuck, ${S.syncOn} / ${S.syncOff} – synchronization, ${S.bHome} – spindle 2 home`);
+    /* KODY NIEZNANE (producent „nie wiem”, kod ani odczytany z programu operatora, ani wpisany): nie zgadujemy – w programie „M??”, kopiowanie zablokowane */
+    const known=new Set(), unk=new Map(); MC_EMIT.forEach(k=>{ const t=String(S[k]||'').match(/\bM\d+\b/g)||[]; if(mcKnown(S,mach,k)) t.forEach(x=>known.add(x)); });
+    MC_EMIT.forEach(k=>{ if(mcKnown(S,mach,k)) return; (String(S[k]||'').match(/\bM\d+\b/g)||[]).forEach(x=>{ if(!MC_STD.has(x)&&!known.has(x)) unk.set(x,k); }); });
+    const hit=new Set(); if(unk.size){ const re=new RegExp('\\b('+[...unk.keys()].join('|')+')\\b','g'); out.forEach(l=>{ if(l.cmt||l.fix) return; const [cd,cm2]=splitC(l.t); const nc=cd.replace(re,x=>{ hit.add(unk.get(x)); return 'M??'; }); if(nc!==cd) l.t=nc+(cm2?' '+cm2.trim():''); }); }
+    if(hit.size){ const nm=[...new Set([...hit].map(k=>MC_GRP[k]))].join(', ');
+      warns.push({op:-1,lvl:'bad',mc:true,cat:[...hit].some(k=>k==='catchOn'||k==='catchOff'),m:`The program needs M-codes I don't know: ${nm}. These codes differ between builders and even between models, so the program shows “M??” and cannot be copied or downloaded. Choose the machine builder, load any program that already runs on this machine (I will read the codes from it), or enter the codes from the machine manual.`}); }
+    else { const src=MC_EMIT.filter(k=>S.mcKnow&&S.mcKnow[k]&&!(BLD[S.bld]&&S.bld!=='gen')), lrn=src.some(k=>S.mcKnow[k]==='learn');
     const mcKey=S.machine+'|'+(S.bld||'')+'|'+used.join(';'); /* operator potwierdził te kody – ostrzeżenie wraca dopiero, gdy zmieni się maszyna albo kody */
-    if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`The program uses M codes: ${used.join('; ')}. ${S.bld==='dmg'?'DMG MORI codes are taken from available descriptions (M45/M245/M46 – from the NL manual), the rest must be confirmed on your machine.':BLD[S.bld]&&S.bld!=='gen'?`These are typical codes for the brand ${BLD[S.bld].n.split(' (')[0]} (from CAM post-processors) – they differ between models.`:'These are typical codes (e.g. Doosan) – your machine may use different ones.'} Check them in the machine manual (M code list) and correct them in Settings → M codes if needed.${has(S.catchOn)?' If the machine has no parts catcher, switch off the catcher option in the parting operation.':''}`,lvl:'warn'}); }
+    if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`The program uses M codes: ${used.join('; ')}. ${src.length?(lrn?'The codes were read from your program – check that I recognized their meaning correctly.':'Codes entered by you in Settings.'):S.bld==='dmg'?'DMG MORI codes are taken from available descriptions (M45/M245/M46 – from the NL manual), the rest must be confirmed on your machine.':`These are typical codes for the brand ${(BLD[S.bld]||BLD.gen).n.split(' (')[0]} (from CAM post-processors) – they differ between models.`} Check them in the machine manual (M code list) and correct them in Settings → M codes if needed.${has(S.catchOn)?' If the machine has no parts catcher, switch off the catcher option in the parting operation.':''}`,lvl:'warn'}); } }
   threadChamferCheck(ops).forEach(w=>warns.push(w));
   if(mach.verify) warns.push({op:-1,m:mach.ctrl==='iso'?'ISO code without cycles: only G00/G01/G02/G03/G32 moves. Run the first program in the control\'s graphics mode or dry.':`${mach.verify}: the program is written in Fanuc format (G71, G76 cycles etc.). This control usually accepts it, but it has not been checked on a machine. Run the first program in the control's graphics mode or dry (Dry Run).`,lvl:'warn'});
   // WRZECIONO 2: detal odwrócony – lustro Z (Z+ w materiał), G02↔G03, G41↔G42
@@ -9508,8 +9647,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.3', APP_DATE='2026-12-05';
+const APP_VER='1.4', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.4',d:'2026-12-05',it:['The program does not guess M-codes: when the machine builder is unknown, the program shows “M??” and cannot be copied until the codes are set','Reading M-codes from the operator\'s program: load any program from the machine – the program finds the C-axis, live tool, brake and parts catcher codes, shows the lines it took them from and recognizes the builder','Builder database with sources (Autodesk Fusion post processors): Doosan, Hwacheon, Nakamura-Tome, Samsung, Takisawa, Tsugami, DMG MORI, Mazak, Haas','Doosan codes corrected per the builder\'s post processor: live tool M03/M04/M05 P12, parts catcher M10/M11 (on Doosan M14/M15 is air blast)']},
  {v:'1.3',d:'2026-12-05',it:['Machine selection: control first (Fanuc, Mitsubishi, Mazak, Haas, Siemens, other ISO), then the machine builder – it sets the M-codes (C axis, live tools, brake, parts catcher)','Builders: Doosan, Hwacheon, Takisawa, DMG MORI, Mazak, Haas or typical codes','Safety: the C-axis brake on Doosan is M89/M90 (there M68/M69 clamp/unclamp the chuck)','Older Fanuc (0-T, 0i-TA, 18T): option for one-block G71/G72/G73 cycles','G-code import recognizes the old cycle format and the DMG MORI builder']},
  {v:'1.2',d:'2026-12-05',it:['Calculators in the Cheat sheet tab: speed and feed, roughness → feed, threads (M, MF, UNC, UNF, G, Tr – diameters, depth, tap drill, 3-wire measurement, adding the thread to the program), ISO 286 tolerances with wear offset, taper and chamfer, cutting power, time and quote, hardness','Phone: tabs in one row, fixes for 320 px screens']},
  {v:'1.1',d:'2026-12-05',it:['Field checks: empty or zero Vc, feed and depth are errors (instead of S0/F0 in the program), values many times the recommended ones – warning','The simulator detects a thread in solid material (before the diameter is turned or without a hole)','Undo / Redo for all changes (Ctrl+Z / Ctrl+Shift+Z)','Projects: new program, list of recent programs, saving and opening a .lathelab file','Setup sheet to print / PDF: tools, offsets, operation times, checklist','Find a command (Ctrl+K or the magnifier in the header)','Welcome screen on first start: machine, material, bar and safety rules','“Clear” without a prompt, with an Undo button; an empty program stays empty after a reload','G-code import shows which settings will change and lets you keep yours','Operations not available on the selected machine are greyed out with the reason','Machine rapid rate in the settings (cycle time)','Calculator: correct Ra and Rz roughness formula, nose radius as a field','Program version in the G-code header']},
@@ -9539,7 +9679,7 @@ function palCmds(){ const L=[], add=(g,t,run,dis)=>L.push({g,t,run,dis}), m=mach
   ORDER.filter(k=>!CY[k].hidden&&k!=='raw').forEach(k=>{ const why=opUnavail(k,m); add('Add',CY[k].name+(why?' – '+why:''),()=>{ setView('prog'); startNewOp(k); },!!why); });
   add('Add',CY.raw.name,()=>{ setView('prog'); startNewOp('raw'); });
   [['prog','Program'],['sim','Simulator'],['draw','Drawing'],['set','Settings'],['ref','Cheat sheet and calculators']].forEach(([v,n])=>add('View',n,()=>setView(v)));
-  add('Program','Copy G-code',()=>$('#copyBtn').click()); add('Program','Download the program file',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
+  add('Program','Copy G-code',()=>$('#copyBtn').click()); add('Program','Download the program file',()=>!mcBlocked()&&saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
   add('Program','Setup sheet (print / PDF)',sheetOpen); add('Program','Projects: new, save, open',projOpen); add('Program','Load G-code',impOpen);
   add('Program','Load example',()=>loadDemo(true)); add('Program','Clear the program',()=>$('#clearBtn').click());
   add('Program','Undo',()=>histGo(-1),HIST.i<=0); add('Program','Redo',()=>histGo(1),HIST.i>=HIST.list.length-1);
@@ -9574,7 +9714,7 @@ function welOpen(){ const own=OPS.length>0&&S.demoSig!==demoSig(), m=machOf(), c
   $('#welDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const c=$('#welCs'); if(c) c.focus(); },30); }
 function welApply(mode){ const demo=mode==='demo'; const cs=$('#welCs').value, eq=$('#welEq').value, d=num($('#welD').value), mat=$('#welMat').value, old=S.machine;
   if(MAT[mat]&&mat!==S.material){ S.material=mat; if(HB[mat]) S.hard=HB[mat][2]; onSetChange.ms={material:S.material,hard:S.hard}; }
-  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; const bl=($('#welBld')||{}).value; if(bl&&BLD[bl]&&BLD[bl].cs.includes(cs)&&bl!==S.bld){ S.bld=bl; Object.assign(S,BLD[bl].mc); } if(old!==S.machine) onMachineChange(old);
+  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; const bl=($('#welBld')||{}).value; if(bl&&BLD[bl]&&BLD[bl].cs.includes(cs)&&bl!==S.bld){ setBld(bl); } if(old!==S.machine) onMachineChange(old);
   try{ localStorage.setItem(WEL_KEY,JSON.stringify({v:APP_VER,t:new Date().toISOString()})); }catch(e){}
   $('#welDlg').hidden=true; document.body.classList.remove('modal-open');
   if(demo){ const D=S.stockD; loadDemo(false); if(S.stockD!==D) toast('The example (M30×1.5 bushing) is for a Ø50 bar. You can change your bar Ø in Settings.'); }
@@ -9898,7 +10038,7 @@ function renderOut(){
   const wo={}; r.warns.forEach(x=>{ if(x.op>=0) wo[x.op]=wo[x.op]==='bad'||x.lvl==='bad'?'bad':'warn'; });
   document.querySelectorAll('#opList li[data-i]').forEach(li=>{ const i=+li.dataset.i; let bd=li.querySelector('.wbadge'); if(!wo[i]){ if(bd) bd.remove(); return; }
     if(!bd){ bd=document.createElement('span'); li.querySelector('.num').append(bd); } bd.className='wbadge '+wo[i]; bd.title=wo[i]==='bad'?'Error in this operation – details after selecting the operation':'Warning in this operation – details after selecting the operation'; });
-  const w=r.warns.map((x,i)=>`<div class="w ${x.lvl==='bad'?'bad':''}">${x.op>=0?`<b>Op. ${x.op+1}:</b> `:''}${esc(x.m)}${x.fix?`<div class="wfix"><button class="btn sm" data-fix="${i}">🔧 Fix</button></div>`:''}${x.ack?`<div class="wfix"><button class="btn sm" data-ack="${i}">✓ I have checked – the codes are correct, do not show again</button></div>`:''}</div>`);
+  const w=r.warns.map((x,i)=>`<div class="w ${x.lvl==='bad'?'bad':''}">${x.op>=0?`<b>Op. ${x.op+1}:</b> `:''}${esc(x.m)}${x.fix?`<div class="wfix"><button class="btn sm" data-fix="${i}">🔧 Fix</button></div>`:''}${x.ack?`<div class="wfix"><button class="btn sm" data-ack="${i}">✓ I have checked – the codes are correct, do not show again</button></div>`:''}${x.mc?mcBtns(x):''}</div>`);
   const nf=r.warns.filter(x=>x.fix).length;
   if(FIXLOG) w.unshift(`<div class="w ok fixlog"><b>${FIXLOG.done.length?'Fixed:':'Nothing was changed.'}</b>${FIXLOG.done.length?`<ul>${FIXLOG.done.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:''}${r.warns.length?`<div class="note">The remaining warnings (below) need your decision or checking on the machine.</div>`:''}<div class="wfix"><button class="btn sm" id="fixUndo">Undo fixes</button><button class="btn sm" id="fixClose">Close report</button></div></div>`);
   if(nf>1) w.unshift(`<div class="wfixall"><button class="btn pri sm" id="fixAll">🔧 Fix everything possible (${nf})</button><span class="note">The program will show what it changed. It can be undone.</span></div>`);
@@ -9921,7 +10061,7 @@ const SET_DEF={
  machine:{l:'Machine (internal)',t:'s',o:Object.keys(MACH).map(k=>[k,MACH[k].n])},
  csel:{l:'Control',t:'s',o:Object.entries(CSEL).map(([k,c])=>[k,c.n]),hFn:()=>'The control determines the program format. '+(CSEL[machOf().cs].ex||'')},
  umach:{l:'My machine',t:'s',oFn:()=>[['','— generic: choose a control —'],...UMACH.map(u=>['u_'+u.id,u.n]),['__new','+ Add your machine…']],h:'Your own machine under your name: control, equipment, limits and M codes (e.g. parts catcher) that differ between machines.'},
- bld:{l:'Machine builder',t:'s',show:()=>!machOf().user&&bldFor(machOf().cs).length>1,oFn:()=>bldFor(machOf().cs).map(b=>[b,BLD[b].n]),h:'Fills in the M-codes typical for this brand: C axis, live tools, C-axis brake, parts catcher. Codes differ between models – check them in the machine manual (Settings → M-codes).'},
+ bld:{l:'Machine builder',t:'s',show:()=>!machOf().user&&bldFor(machOf().cs).length>1,oFn:()=>bldFor(machOf().cs).map(b=>[b,BLD[b].n]),hFn:()=>BLD[S.bld]&&BLD[S.bld].src?'M-codes from the program\'s database. Source: '+BLD[S.bld].src+'. They may differ in older and newer models – check the machine manual.':'Don\'t know the builder? The program will not insert guessed M-codes – it will read them from any program from your machine (Settings → M-codes).'},
  equip:{l:'Lathe equipment',t:'s',oFn:()=>CSEL[machOf().cs].eq.map(e=>[e,EQ[e].n]),h:'Live tools (C axis) and a Y axis unlock off-axis drilling and milling.'},
  maxRpm:{l:'Spindle speed limit',u:'rpm',h:'Fanuc and Haas: G50 S, Siemens: LIMS. No more than the chuck and spindle allow – set it for the chuck and bar stickout.'},
  siHomeX:{l:'Siemens – X retract to home',t:'t',show:()=>ctrlOf()==='siemens',h:'Default fixed point 1 (G75 FP=1). You can enter e.g. “G0 SUPA X200” – per the machine manual.'},
@@ -9945,7 +10085,7 @@ const SET_DEF={
  cOn:{l:'C axis – on',t:'t',show:()=>machOf().live},cOff:{l:'C axis – off',t:'t',show:()=>machOf().live},cHome:{l:'C homing (G28 H0.) after switching on',t:'c',show:()=>machOf().live},
  liveCW:{l:'Live tool – clockwise',t:'t',show:()=>machOf().live},liveCCW:{l:'Live tool – counter-clockwise',t:'t',show:()=>machOf().live},liveStop:{l:'Live tool – stop',t:'t',show:()=>machOf().live},
  liveTpl:{l:'Live tool speed format',t:'t',show:()=>machOf().live,h:'{M} = direction code, {S} = speed. E.g. “{M} S{S}” or “S{S} {M}”.'},
- rigid:{l:'Rigid tapping (code before G84)',t:'t',h:'Doosan / Fanuc: M29. Haas: empty – Haas does not need a code.'},clampOn:{l:'C axis brake – clamp',t:'t',show:()=>machOf().live},clampOff:{l:'C-axis brake – release',t:'t',show:()=>machOf().live},useClamp:{l:'Use the C brake when milling',t:'c',show:()=>machOf().live},
+ rigid:{l:'Rigid tapping (code before G84)',t:'t',h:'e.g. Doosan: M29 P12, Mazak: M29, Hwacheon: M79. Haas: empty – Haas needs no code.'},clampOn:{l:'C axis brake – clamp',t:'t',show:()=>machOf().live},clampOff:{l:'C-axis brake – release',t:'t',show:()=>machOf().live},useClamp:{l:'Use the C brake when milling',t:'c',show:()=>machOf().live},
  catcher:{l:'The machine has a parts catcher',t:'c'},catchOn:{l:'Parts catcher – out',t:'t'},catchOff:{l:'Parts catcher – retract',t:'t'},
  sp2CW:{l:'Spindle 2 – clockwise',t:'t',h:'E.g. M203 (per Mori NL descriptions; the manual sometimes also says M1203).'},sp2CCW:{l:'Spindle 2 – counter-clockwise',t:'t',h:'Np. M204.'},sp2Stop:{l:'Spindle 2 – stop',t:'t',h:'Np. M205.'},
  c2On:{l:'Spindle 2 C axis – on',t:'t',show:()=>machOf().live,h:'Mori NL: M245 (M45 – spindle 1, M46 – off).'},
@@ -9966,7 +10106,7 @@ const SET_GROUPS=[
  {id:'code',t:'G-code appearance',d:'Format and comments in the generated program.',k:['comments','explain','optStop','nums','step']},
  {id:'backup',t:'Backup',d:'The program remembers settings and operations in this browser. Make a backup to a file to move them to another computer or protect them against clearing the browser.',k:[],extra:'<div class="row"><button class="btn" id="bkSave">Save backup to file</button><label class="btn" for="bkFile">Load backup from file</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div><p class="note" id="tuState" style="margin-top:8px"></p>'},
  {id:'sub',t:'Sub-spindle (B axis)',show:()=>machOf().sub,d:'Sub-spindle codes and dimensions. Default values for DMG MORI NL/NLX SY (MAPPS, Mitsubishi M730BM) were taken from available descriptions and Mitsubishi manuals – confirm them on the machine before the first transfer.',warn:true,k:['sp2CW','sp2CCW','sp2Stop','c2On','ch2Close','ch2Open','syncOn','syncOff','bHome','bAtZ0','bFeed','subFz','subChuckD','subEnd']},
- {id:'mcode',t:'M codes – C axis, live tools, parts catcher',tFn:()=>machOf().live?'M codes – C axis, live tools, parts catcher':'M codes – parts catcher',dFn:()=>machOf().user?`M codes of machine “${esc(machOf().n)}”. Changes here are saved in this machine.`:'These codes differ between machine versions. Easiest: add your machine (“Machine and material” bar → “+ Add your machine”) – the program asks for these codes once and remembers them.',d:'These codes differ between machine versions. Compare them with the M code list in your machine manual (“M code list” chapter) and correct them if they are different.',warn:true,k:['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff']}
+ {id:'mcode',t:'M codes – C axis, live tools, parts catcher',tFn:()=>machOf().live?'M codes – C axis, live tools, parts catcher':'M codes – parts catcher',extraFn:mcSetExtra,dFn:()=>machOf().user?`M codes of machine “${esc(machOf().n)}”. Changes here are saved in this machine.`:'These codes differ between machine versions. Easiest: add your machine (“Machine and material” bar → “+ Add your machine”) – the program asks for these codes once and remembers them.',d:'These codes differ between machine versions. Compare them with the M code list in your machine manual (“M code list” chapter) and correct them if they are different.',warn:true,k:['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff']}
 ];
 const BAR_L={umach:'Machine',csel:'Control',equip:'Equipment',style:'Program format',material:'Material',hard:()=>{ const h=HB[S.material]; return h?`Hardness ${h[0]}–${h[1]}`:'Hardness'; },stockD:'Stock Ø',maxRpm:'Speed limit',wcs:()=>machOf().sub?'Sp. 1 offset':'Offset',spindle:'Program for spindle',subWcs:'Sp. 2 offset'};
 const virtVal=k=>k==='umach'?(machOf().user?S.machine:''):k==='csel'?machOf().cs:k==='equip'?machOf().eq:S[k];
@@ -9984,7 +10124,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-theme-pic
 function renderSettings(){
   $('#setWrap').innerHTML=skinHTML()+`<div class="danger"><b>Before running the program for the first time:</b> check it in the control's graphics mode, then with Dry Run, in Single Block mode and with 25% rapid.</div>`+
    SET_GROUPS.filter(g=>!g.show||g.show()).map(g=>`<section class="card setcard ${g.warn?'warn':''}" aria-labelledby="sg_${g.id}"><div class="hd"><h2 id="sg_${g.id}">${g.tFn?g.tFn():g.t}</h2>${g.warn?'<span class="tag">check in the manual</span>':''}</div>
-     <div class="bd"><p class="note setdesc">${g.dFn?g.dFn():g.d}</p>${g.k.length?`<div class="fields">${setFields(g.k,'s_')}</div>`:''}${g.extra||''}</div></section>`).join('');
+     <div class="bd"><p class="note setdesc">${g.dFn?g.dFn():g.d}</p>${g.k.length?`<div class="fields">${setFields(g.k,'s_')}</div>`:''}${g.extraFn?g.extraFn():g.extra||''}</div></section>`).join('');
   tuState(); }
 function renderMachBar(){ const m=machOf();
   $('#machBar').innerHTML=`<div class="mbar-in"><div class="mbar-t"><span class="eyebrow">Machine and material</span><button class="btn sm mbar-tog" id="mbarTog" aria-expanded="${$('#machBar').classList.contains('open')}">${$('#machBar').classList.contains('open')?'Collapse ▴':'Change ▾'}</button><span class="mbar-sum" title="Machine and material – click to change">${m.user?`<b>${esc(m.n)}</b> · `:''}<b>${esc(csShort(m.cs))}</b> · ${esc(eqLow(m.eq))}${CTRL[m.ctrl].isoOnly?' · expanded code':S.style==='iso'?' · expanded':' · with cycles'}${$('#machBar').classList.contains('open')?'':` · <b>${esc(MAT[S.material].n.split('(')[0].trim())}</b>${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''} · Ø${F(S.stockD).replace(/\.$/,'')} · max ${S.maxRpm} rpm · ${m.sub&&S.spindle==='2'?`spindle 2 · ${S.subWcs}`:(S.wcs||'no G54')}`}</span></div>
@@ -9995,17 +10135,18 @@ function applySet(k,t){ const d=SET_DEF[k]; if(!d) return;
   if(k==='umach'){ const old=S.machine, m=machOf(); if(t.value==='__new'){ setTimeout(()=>mdOpen(null),0); return; }
     if(t.value===''){ if(m.user){ S.machine=m.cs+'_'+m.eq; onMachineChange(old); } return; }
     if(MACH[t.value]){ S.machine=t.value; if(old!==S.machine) onMachineChange(old); } return; }
-  if(k==='bld'){ if(!BLD[t.value]||machOf().user) return; S.bld=t.value; Object.assign(S,BLD[S.bld].mc); toast(`M-codes set: ${BLD[S.bld].n} – check them in the machine manual (Settings → M-codes).`); return; }
+  if(k==='bld'){ if(!BLD[t.value]||machOf().user) return; setBld(t.value); toast(`M-codes set: ${BLD[S.bld].n} – check them in the machine manual (Settings → M-codes).`); return; }
   if(k==='csel'||k==='equip'){ if(machOf().user) return; const old=S.machine, cs=k==='csel'?t.value:machOf().cs, eqs=CSEL[cs].eq; let eq=k==='equip'?t.value:machOf().eq; if(!eqs.includes(eq)){ const dn={sy:'y',sc:'c',y:'c'}; while(eq&&!eqs.includes(eq)) eq=dn[eq]; if(!eq) eq='t'; }
     S.machine=cs+'_'+eq; if(old!==S.machine) onMachineChange(old); return; }
   const old=S[k]; S[k]=d.t==='c'?t.checked:(d.t==='s'||d.t==='t')?t.value:num(t.value);
   if(k==='machine'&&old!==S[k]) onMachineChange(old);
   if(k==='material'&&old!==S[k]&&HB[S[k]]) S.hard=HB[S[k]][2];
+  if(!machOf().user&&(MC_EMIT.includes(k)||k==='liveTpl')&&old!==S[k]){ S.mcKnow={...(S.mcKnow||{}),[k]:'user'}; if(k==='liveCW') S.mcKnow.liveTpl='user'; }
   { const m=machOf(), u=m.user&&UMACH.find(x=>x.id===m.uid); if(u&&(MCK.includes(k)||LIMK.includes(k))){ if(MCK.includes(k)) (u.mc=u.mc||{})[k]=S[k]; else (u.lim=u.lim||{})[k]=S[k]; saveUMach(); } }
   if(k==='hard'){ const h=HB[S.material]; if(h&&(S.hard<h[0]*0.7||S.hard>h[1]*1.3)) toast(`Hardness ${S.hard} ${h[3]} is far outside the typical range ${h[0]}–${h[1]} – check that this is the right material.`); } }
 function onMachineChange(oldKey){ const m=machOf(), om=MACH[oldKey]||{}; const msg=[];
   if(m.user){ const u=UMACH.find(x=>x.id===m.uid); S.bld=u&&u.bld||bldDef(m.cs); Object.assign(S,m.mc||{}); Object.keys(m.lim||{}).forEach(k=>{ if(num(m.lim[k])>0) S[k]=num(m.lim[k]); }); msg.push(`M codes and limits of machine “${m.n}”`); }
-  else if(!BLD[S.bld]||!BLD[S.bld].cs.includes(m.cs)||(m.bld&&m.bld!==S.bld)){ S.bld=m.bld||bldDef(m.cs); if(BLD[S.bld]){ Object.assign(S,BLD[S.bld].mc); msg.push('M codes ('+BLD[S.bld].n+')'); } }
+  else if(!BLD[S.bld]||!BLD[S.bld].cs.includes(m.cs)||(m.bld&&m.bld!==S.bld)){ setBld(m.bld||bldDef(m.cs)); if(BLD[S.bld]){ msg.push('M codes ('+BLD[S.bld].n+')'); } }
   if(CTRL[m.ctrl].isoOnly&&S.style!=='iso'){ S.style='iso'; }
   if(m.ctrl!==om.ctrl) msg.unshift('format '+CTRL[m.ctrl].short);
   updateBrand(); if(m.user) toast(`Selected machine “${m.n}”: its M codes and limits have been set.`); else if(msg.length) toast('Set: '+msg.join(', ')+' – check the M codes in Settings'); }
@@ -10504,7 +10645,8 @@ document.addEventListener('change',e=>{ if(e.target.id!=='k_tsel'||!e.target.val
 document.addEventListener('change',e=>{ if(e.target.id==='k_tkind'){ const c=CALCS.find(x=>x.id==='thr'); c.run(); } });
 function renderRef(){
   const G=[['G00','Rapid move (positioning)'],['G01','Linear interpolation with feed F'],['G02 / G03','Arc clockwise / counter-clockwise (R or I K)'],['G04','Dwell: G04 X1.0 (s) or P1000 (ms)'],['G18 / G17 / G19','ZX plane (turning) / XY / YZ'],['G20 / G21','Dimensions in inches / mm'],['G28','Return to reference point via an intermediate point (U0. W0. = no intermediate point)'],['G30','Return to 2nd reference point (tool change position)'],['G32','Threading with a single move'],['G40 / G41 / G42','Tool nose radius compensation: off / left / right'],['G50 S..','Speed limit with G96. NOTE: G50 X.. Z.. sets the coordinate system!'],['G53','Move in machine coordinates'],['G54–G59','Work coordinate systems'],['G70','Finishing cycle'],['G71','Longitudinal roughing cycle'],['G72','Transverse roughing cycle'],['G73','Pattern repeating cycle'],['G74','Drilling / face groove with chip breaking'],['G75','Grooving / parting with chip breaking'],['G76','Multi-pass threading cycle'],['G80','Drilling cycle cancel'],['G83 / G84 / G85','Face drilling / tapping / reaming (live tools)'],['G87 / G88 / G89','Radial drilling / tapping / reaming'],['G90','Simple longitudinal turning cycle'],['G92','Simple threading cycle'],['G94','Simple facing cycle'],['G96 / G97','Constant surface speed m/min / constant speed rpm'],['G98 / G99','Feed mm/min / mm/rev'],['G12.1 / G13.1','Polar coordinate interpolation on / off (option)'],['G7.1','Cylindrical interpolation (option)']];
-  const M=[['M00','Program stop'],['M01','Optional stop (Optional Stop button)'],['M03 / M04 / M05','Spindle clockwise / counter-clockwise / stop'],['M08 / M09','Coolant on / off'],['M10 / M11','Chuck clamp / unclamp (typical – check)'],['M19','Spindle orientation'],['M30','End of program with return to start'],['M98 / M99','Subprogram call / return'],[S.liveCW+' / '+S.liveCCW+' / '+S.liveStop,'Live tool clockwise / counter-clockwise / stop (from settings)'],[S.cOn+' / '+S.cOff,'C axis mode on / off (from settings)'],[S.rigid,'Rigid tapping (from settings)'],[S.clampOn+' / '+S.clampOff,'C axis brake (from settings)']];
+  const mq=k=>mcKnown(S,machOf(),k)?S[k]:'? (unknown)';
+  const M=[['M00','Program stop'],['M01','Optional stop (Optional Stop button)'],['M03 / M04 / M05','Spindle clockwise / counter-clockwise / stop'],['M08 / M09','Coolant on / off'],['M10 / M11','Depends on the builder: chuck (Haas, DMG MORI, Nakamura), parts catcher (Doosan), tailstock (Takisawa) – check the manual'],['M19','Spindle orientation'],['M30','End of program with return to start'],['M98 / M99','Subprogram call / return'],[mq('liveCW')+' / '+mq('liveCCW')+' / '+mq('liveStop'),'Live tool clockwise / counter-clockwise / stop (from settings)'],[mq('cOn')+' / '+mq('cOff'),'C axis mode on / off (from settings)'],[mq('rigid'),'Rigid tapping (from settings)'],[mq('clampOn')+' / '+mq('clampOff'),'C axis brake (from settings)'],[mq('catchOn')+' / '+mq('catchOff'),'Parts catcher (from settings)']];
   const tb=(rows)=>`<div class="tbl-wrap"><table class="ref"><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`;
   const m=matEff();
   $('#refSheet').innerHTML=`
@@ -10548,10 +10690,104 @@ $('#addBtn').addEventListener('click',()=>{ const t=$('#addSel').value; if(!t) r
   cv.addEventListener('dblclick',()=>{ V3.az=-35; V3.el=22; V3.zoom=1; V3.ox=0; V3.oy=0; sim3dDraw(true); });
   window.addEventListener('resize',()=>{ if(SIMV.mode3d) sim3dDraw(true); });
 })();
+/* KODY M: ostrzeżenie „nie znam kodów” – przyciski, blokada kopiowania, odczyt kodów z programu operatora */
+function mcBtns(x){ return `<div class="wfix"><button class="btn sm pri" data-mcgo="learn">📄 Read the codes from my program</button><button class="btn sm" data-mcgo="bld">Choose the builder</button><button class="btn sm" data-mcgo="codes">Enter the codes</button>${x.cat?'<button class="btn sm" data-mcgo="nocat">The machine has no parts catcher</button>':''}</div>`; }
+function mcBlocked(){ if(!(LASTW&&LASTW.some(w=>w.mc))) return false; wToggle(true); toast('The program is not ready: your machine\'s M-codes are missing (“M??” lines). Choose a solution in the warning.'); return true; }
+function mcGo(k){ if(k==='learn') return mlOpen();
+  if(k==='nocat'){ S.catcher=false; OPS.forEach(o=>{ if(o.p&&o.p.cat) o.p.cat=false; }); renderAll(); toast('Parts catcher turned off in the settings and in all parting operations.'); return; }
+  setView('set'); setTimeout(()=>{ const el=k==='bld'?$('#s_bld'):$('#sg_mcode'); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); if(k==='bld') el.focus(); } },60); }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-mcgo]'); if(b&&!b.closest('#warns')) mcGo(b.dataset.mcgo); });
+function mcSetExtra(){ const m=machOf(); if(m.user||m.ctrl==='haas') return '';
+  const kn=BLD[S.bld]&&S.bld!=='gen', got=MC_EMIT.filter(k=>S.mcKnow&&S.mcKnow[k]), grp=[...new Set(got.map(k=>MC_GRP[k]))];
+  return `<div class="w ${kn||got.length?'ok':'bad'}" style="margin-top:10px">${kn?`Codes from the program's database for the builder: <b>${esc(BLD[S.bld].n)}</b>.`:got.length?`Known codes (read from your program or entered): ${esc(grp.join(', '))}. The others are unknown – the program will show “M??”.`:'Builder unknown – I don\'t know the M-codes. The program will not insert guessed codes: where they are needed, “M??” will appear.'}</div>
+   <div class="row" style="margin-top:8px"><button class="btn" data-mcgo="learn">📄 Read the codes from my program</button></div><p class="note">Load any program that already runs on this machine (from CAM or from the control). The program will find the C-axis, live tool, brake and parts catcher codes in it and show where it took them from.</p>`; }
+
+/* ODCZYT KODÓW M Z PROGRAMU OPERATORA: kontekst (przed ruchami osi C, z obrotami narzędzia, przy przecinaniu) + porównanie z bazą producentów */
+function mcLearn(text){
+  const L=String(text||'').replace(/\r\n?/g,'\n').split('\n').map((raw,i)=>{ const code=raw.replace(/\([^()]*\)/g,' ').replace(/;.*$/,'').toUpperCase(), w={}, M=[], G=[]; let mt; const re=/([A-Z]{1,2})\s*=?\s*([+-]?\d*\.?\d+)/g;
+    while((mt=re.exec(code))){ const a=mt[1], v=mt[2]; if(a==='M') M.push('M'+String(parseInt(v,10)).padStart(2,'0')); else if(a==='G') G.push(parseFloat(v)); else if(w[a]===undefined) w[a]=parseFloat(v); }
+    return {i,raw:raw.trim(),code,w,M,G,cm:(raw.match(/\(([^()]*)\)/g)||[]).join(' ').toUpperCase()}; });
+  const ns=l=>l.M.filter(m=>!MC_STD.has(m)), spd=l=>l.w.S!==undefined||l.w.SB!==undefined||l.w.P!==undefined;
+  const home=l=>(l.G.includes(28)||l.G.includes(30))&&(l.w.U!==undefined||l.w.X!==undefined||l.w.W!==undefined||l.w.Z!==undefined);
+  const cLine=l=>(l.w.C!==undefined||l.w.H!==undefined)&&!l.G.some(g=>g===50||g===96||g===97);
+  const motion=l=>!home(l)&&(l.w.X!==undefined||l.w.Z!==undefined||l.w.U!==undefined||l.w.W!==undefined)&&!cLine(l);
+  const mainSp=l=>l.M.some(m=>m==='M03'||m==='M04')&&l.w.S!==undefined;
+  const bound=l=>home(l)||l.M.some(m=>m==='M00'||m==='M01'||m==='M30')||mainSp(l);
+  const tapAfter=i=>{ for(let j=i;j<Math.min(L.length,i+4);j++) if(L[j].G.some(g=>g===84||g===88||g===84.2||g===88.2)) return true; return false; };
+  const V={}, vote=(k,v,i)=>{ const a=(V[k]=V[k]||{}); (a[v]=a[v]||{n:0,i}).n++; };
+  // przebiegi osi C
+  const runs=[]; let cur=null; L.forEach((l,i)=>{ if(cur&&(bound(l)||l.M.includes('M30'))){ cur.e=i; runs.push(cur); cur=null; } if(!cur&&cLine(l)&&!l.M.includes('M30')) cur={a:i,b:i}; if(cur&&(cLine(l)||motion(l))) cur.b=i; }); if(cur){ cur.e=L.length; runs.push(cur); }
+  let tplLine=null; const liveSeen=[], n=x=>parseInt(String(x).slice(1),10);
+  runs.forEach(r=>{ const pre=[]; for(let j=r.a-1;j>=0&&j>=r.a-10;j--){ const l=L[j]; if(motion(l)||mainSp(l)||l.M.some(m=>m==='M05'||m==='M30'||m==='M01'||m==='M00')||cLine(l)) break; pre.unshift(j); }
+    const post=[]; for(let j=r.b+1;j<r.e;j++) post.push(j); for(let j=r.e;j<L.length&&j<r.e+6;j++){ const l=L[j]; if(l.w.T!==undefined||mainSp(l)||motion(l)||cLine(l)||l.M.some(m=>m==='M30'||m==='M01'||m==='M00')) break; post.push(j); }
+    const all=[...pre,...Array.from({length:r.b-r.a+1},(_,k)=>r.a+k),...post];
+    if(all.some(j=>L[j].G.includes(28)&&L[j].w.H!==undefined)) vote('cHome','1',r.a);
+    const live=[]; all.forEach(j=>{ const l=L[j]; if(!spd(l)) return; ns(l).forEach(m=>{ if(tapAfter(j)) vote('rigid',m,j); else { live.push(m); liveSeen.push(m); if(!tplLine) tplLine={l,m}; } }); });
+    const used=new Set(live); Object.keys(V.rigid||{}).forEach(m=>used.add(m));
+    const preC=pre.flatMap(j=>spd(L[j])?[]:ns(L[j]).map(m=>({m,j}))).filter(x=>!used.has(x.m)); let con=null; if(preC.length){ con=preC[0].m; vote('cOn',con,preC[0].j); used.add(con); }
+    const inC=[]; for(let j=r.a;j<=r.b;j++) if(!spd(L[j])) ns(L[j]).forEach(m=>{ if(!used.has(m)&&!inC.some(x=>x.m===m)) inC.push({m,j}); });
+    const pc=[]; post.forEach(j=>{ if(!spd(L[j])) ns(L[j]).forEach(m=>{ if(!used.has(m)&&!pc.some(x=>x.m===m)&&!inC.some(x=>x.m===m)) pc.push({m,j}); }); });
+    /* hamulec: kod między ustawieniem osi C a obróbką; zwolnienie – drugi taki kod albo pierwszy kod po obróbce (sąsiedni numer, np. M89/M90, M68/M69) */
+    if(inC.length){ vote('clampOn',inC[0].m,inC[0].j); let off=inC[1]; if(!off){ off=pc.find(x=>n(x.m)===n(inC[0].m)+1)||(pc.length>=3?pc[0]:null); if(off) pc.splice(pc.indexOf(off),1); } if(off) vote('clampOff',off.m,off.j); }
+    /* po obróbce: stop narzędzia napędzanego (często kod obrotów +2: M13→M15, M133→M135, M203→M205) i wyłączenie osi C (często sąsiad kodu włączenia: M35/M34, M45/M46) */
+    const lv=live.length?Math.min(...live.map(n)):null; let st=lv!=null?pc.find(x=>n(x.m)===lv+2):null, co=con?pc.find(x=>x!==st&&Math.abs(n(x.m)-n(con))===1):null;
+    if(!st&&live.length){ st=pc.find(x=>x!==co)||null; } if(st){ vote('liveStop',st.m,st.j); }
+    if(!co) co=pc.find(x=>x!==st)||null; if(co) vote('cOff',co.m,co.j); });
+  const ls=[...new Set(liveSeen)].sort((a,b)=>parseInt(a.slice(1))-parseInt(b.slice(1))); if(ls[0]) vote('liveCW',ls[0],L.findIndex(l=>l.M.includes(ls[0]))); if(ls[1]) vote('liveCCW',ls[1],L.findIndex(l=>l.M.includes(ls[1])));
+  // chwytak: kody przy przecinaniu (ruch roboczy do osi detalu), poza osią C
+  const knownC=new Set(Object.values(V).flatMap(o=>Object.keys(o)));
+  const tl=[]; L.forEach((l,i)=>{ if(l.w.T!==undefined) tl.push(i); }); tl.push(L.length);
+  for(let k=0;k+1<tl.length;k++){ const a=tl[k], b=tl[k+1]; let mx=-1; for(let j=a;j<b;j++){ const l=L[j]; if((l.G.includes(1)||l.code.match(/\bG0?1\b/))&&l.w.X!==undefined&&l.w.X<=1.0&&!cLine(l)) mx=j; } if(mx<0) continue;
+    let on=null, off=null; for(let j=Math.max(0,a-3);j<mx;j++) if(!spd(L[j])) ns(L[j]).forEach(m=>{ if(!knownC.has(m)) on={m,j}; });
+    for(let j=mx+1;j<b;j++){ if(off) break; if(!spd(L[j])) ns(L[j]).forEach(m=>{ if(!off&&!knownC.has(m)&&(!on||m!==on.m)) off={m,j}; }); }
+    if(on&&off){ vote('catchOn',on.m,on.j); vote('catchOff',off.m,off.j); } }
+  const res={}; Object.keys(V).forEach(k=>{ const e=Object.entries(V[k]).sort((a,b)=>b[1].n-a[1].n)[0]; res[k]={v:k==='cHome'?true:e[0],i:e[1].i,line:L[e[1].i]?L[e[1].i].raw:'',n:e[1].n}; });
+  if(tplLine){ const t=tplLine.l.code.trim(), mm=tplLine.m, sv=tplLine.l.w.SB!==undefined?'SB':tplLine.l.w.P!==undefined&&tplLine.l.w.S===undefined?'P':'S';
+    const im=t.search(new RegExp('\\bM0*'+parseInt(mm.slice(1))+'\\b')), is=t.search(new RegExp('\\b'+sv+'\\s*=?\\s*\\d')); res.liveTpl={v:sv==='SB'?(is<im?'SB={S} {M}':'{M} SB={S}'):(is>=0&&is<im?`${sv}{S} {M}`:`{M} ${sv}{S}`),i:tplLine.l.i,line:tplLine.l.raw}; }
+  const all=L.map(l=>l.code).join('\n'), fmt={};
+  if(/\bG7[12]\b[^\n]*\bP\d+[^\n]*\bQ\d+[^\n]*\bD\d{2,}(?![\d.])/.test(all)) fmt.cyc1=true; else if(/\bG71\s*U[\d.]+\s*R[\d.]+/.test(all)) fmt.cyc1=false;
+  if(/\bG30\s*U/.test(all)) fmt.home='g30'; else if(/\bG28\s*U0?\.?\s*W0?\.?/.test(all)) fmt.home='both'; else if(/\bG28\s*U/.test(all)&&/\bG28\s*W/.test(all)) fmt.home='sep';
+  const keys=Object.keys(res).filter(k=>k!=='cHome'&&k!=='liveTpl'), cs=machOf().cs, match=keys.length>=2?bldFor(cs).filter(b=>b!=='gen').filter(b=>{ const mc=BLD[b].mc; let ok=0; for(const k of keys){ if(((String(mc[k]||'').toUpperCase().match(/M\d+/)||[''])[0].replace(/^M(\d)$/,'M0$1'))!==res[k].v) return false; ok++; } return ok>=2; }):[];
+  return {res,fmt,match,lines:L.length}; }
+
+let ML=null;
+const ML_N={cOn:'C axis – on',cOff:'C axis – off',cHome:'C-axis homing (G28 H0.)',liveCW:'Live tool – clockwise',liveCCW:'Live tool – counterclockwise',liveStop:'Live tool – stop',liveTpl:'Live tool speed format',rigid:'Rigid tapping',clampOn:'C axis brake – clamp',clampOff:'C-axis brake – release',catchOn:'Parts catcher – out',catchOff:'Parts catcher – retract'};
+const ML_WHY={cOn:'code before the first C-axis move',cOff:'code after the last C-axis move',cHome:'G28 H0. after the C axis is enabled',liveCW:'code given with a speed while the C axis is on',liveCCW:'second code given with a speed',liveStop:'code after the live tool finishes',liveTpl:'order of the code and speed in this line',rigid:'code with a speed just before the tapping cycle',clampOn:'code between C-axis positioning and machining',clampOff:'code after machining, before the next C-axis move',catchOn:'code before the part is cut off',catchOff:'code after the part is cut off'};
+function mlOpen(){ mlOpen.last=document.activeElement; ML={txt:'',r:null}; $('#mlDlg').hidden=false; document.body.classList.add('modal-open'); mlRender(); setTimeout(()=>{ const t=$('#mlTxt'); if(t) t.focus(); },30); }
+function mlClose(){ ML=null; $('#mlDlg').hidden=true; document.body.classList.remove('modal-open'); if(mlOpen.last&&document.contains(mlOpen.last)) mlOpen.last.focus(); }
+function mlRender(){ const b=$('#mlBox'); if(!ML) return; const r=ML.r;
+  let h=`<div class="mhd"><h2 id="mlTitle">Read the M-codes from my program</h2><button class="btn sm" id="mlX">✕ Close</button></div><div class="mdbody">`;
+  if(!r){ h+=`<p>Paste or load a program that <b>surely runs on this machine</b> – from CAM or from the control. Best one with live tools, the C axis and parting with a parts catcher. Nothing changes without your confirmation.</p>
+    <div class="row"><label class="btn" for="mlFile">📂 Load file</label><input type="file" id="mlFile" hidden accept=".nc,.txt,.tap,.mpf,.spf,.min,.eia,.ngc,.cnc,.prg,text/plain"></div>
+    <textarea id="mlTxt" rows="10" spellcheck="false" style="width:100%;margin-top:8px;font:12.5px/1.4 var(--mono,monospace)" placeholder="…or paste the program text here">${esc(ML.txt)}</textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" id="mlGo">Read the codes</button></div>`; }
+  else { const ks=Object.keys(ML_N).filter(k=>r.res[k]);
+    if(!ks.length&&!Object.keys(r.fmt).length) h+=`<div class="w bad">I found no C-axis, live tool or parts catcher M-codes in this program. Load a program that uses these functions.</div>`;
+    else { h+=`<p>I found these codes. Check each one – next to it is the line of your program I took it from. Untick the ones that are wrong.</p><div class="mltab"><table><thead><tr><th></th><th>Function</th><th>Code</th><th>Source (program line)</th></tr></thead><tbody>`+
+      ks.map(k=>{ const x=r.res[k]; return `<tr><td><input type="checkbox" data-ml="${k}" checked aria-label="${esc(ML_N[k])}"></td><td>${esc(ML_N[k])}</td><td><code>${esc(k==='cHome'?'G28 H0.':String(x.v))}</code></td><td><span class="note">${esc(ML_WHY[k])}${x.n>1?` (${x.n}×)`:''}</span><br><code>${x.i+1}: ${esc(String(x.line).slice(0,70))}</code></td></tr>`; }).join('')+
+      (r.fmt.cyc1!=null?`<tr><td><input type="checkbox" data-mlf="cyc1" checked aria-label="cycles"></td><td>G71/G72/G73 cycles</td><td>${r.fmt.cyc1?'in one line':'in two lines'}</td><td class="note">roughing cycle format in the program</td></tr>`:'')+
+      (r.fmt.home?`<tr><td><input type="checkbox" data-mlf="home" checked aria-label="home"></td><td>Return to home</td><td>${r.fmt.home==='g30'?'G30 U0. W0.':r.fmt.home==='both'?'G28 U0. W0.':'G28 U0. / G28 W0.'}</td><td class="note">how the program returns to home</td></tr>`:'')+`</tbody></table></div>`;
+      if(r.match.length) h+=`<label class="w ok" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="mlBld" checked> <span>The codes match the program's database for the builder <b>${esc(BLD[r.match[0]].n)}</b>. Set this builder – the program will also know the codes that were not in your program.</span></label>`;
+      const miss=['cOn','liveCW','catchOn'].filter(k=>!r.res[k]).map(k=>({cOn:'C axis',liveCW:'live tools',catchOn:'parts catcher'})[k]);
+      if(miss.length&&!r.match.length) h+=`<p class="note" style="margin-top:8px">Not found: ${esc(miss.join(', '))}. These codes stay unknown – you can load another program or enter them in Settings.</p>`; }
+    h+=`<div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn" id="mlBack">← Another program</button>${ks.length||Object.keys(r.fmt).length?'<button class="btn pri" id="mlOk">Apply selected</button>':''}</div>`; }
+  b.innerHTML=h+'</div>';
+  $('#mlX').onclick=mlClose; const go=$('#mlGo'); if(go) go.onclick=()=>{ ML.txt=$('#mlTxt').value; ML.r=mcLearn(ML.txt); mlRender(); };
+  const f=$('#mlFile'); if(f) f.onchange=()=>{ const fl=f.files&&f.files[0]; if(!fl) return; const rd=new FileReader(); rd.onload=()=>{ ML.txt=String(rd.result||''); ML.r=mcLearn(ML.txt); mlRender(); }; rd.readAsText(fl); };
+  const bk=$('#mlBack'); if(bk) bk.onclick=()=>{ ML.r=null; mlRender(); }; const ok=$('#mlOk'); if(ok) ok.onclick=mlApply; }
+function mlApply(){ const r=ML&&ML.r; if(!r) return; const m=machOf(), u=m.user&&UMACH.find(x=>x.id===m.uid), done=[];
+  const bl=$('#mlBld'), useB=!!(bl&&bl.checked&&!m.user); if(useB){ setBld(r.match[0]); done.push('builder '+BLD[r.match[0]].n); } /* producent z bazy: jego pełne kody (np. „M29 P12”) mają pierwszeństwo */
+  const kn={...(S.mcKnow||{})};
+  document.querySelectorAll('#mlBox [data-ml]').forEach(c=>{ if(!c.checked) return; const k=c.dataset.ml, v=r.res[k].v; if(useB&&BLD[S.bld].mc[k]!==undefined) return; S[k]=v; kn[k]='learn'; if(k==='clampOn'||k==='clampOff') S.useClamp=true; if(k==='catchOn') S.catcher=true; if(u) (u.mc=u.mc||{})[k]=v; done.push(ML_N[k]); });
+  if(r.res.cOn&&!r.res.cHome&&document.querySelector('#mlBox [data-ml="cOn"]:checked')){ S.cHome=false; if(u) u.mc.cHome=false; }
+  document.querySelectorAll('#mlBox [data-mlf]').forEach(c=>{ if(!c.checked) return; const k=c.dataset.mlf; S[k]=r.fmt[k]; if(k==='cyc1'&&r.fmt.cyc1&&S.style!=='fanuc'&&!CTRL[m.ctrl].isoOnly) S.style='fanuc'; done.push(k==='cyc1'?'cycle format':'return to home'); });
+  S.mcKnow=kn; if(u) saveUMach(); mlClose(); renderAll(); if(VIEW==='set') renderSettings(); toast(done.length?'Applied: '+done.join(', ')+'.':'Nothing was changed.'); }
+document.addEventListener('keydown',e=>{ if(ML&&e.key==='Escape'){ e.preventDefault(); mlClose(); } });
 function wToggle(open){ const oc=document.querySelector('.out-col'); const o=open==null?!oc.classList.contains('wopen'):open; oc.classList.toggle('wopen',o); $('#wBtn').setAttribute('aria-expanded',o); }
 $('#wBtn').addEventListener('click',e=>{ e.stopPropagation(); wToggle(); });
 $('#warns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation();
   if(b.id==='fixAll'){ fixWarnings(LASTW); return; }
+  if(b.dataset.mcgo){ wToggle(false); mcGo(b.dataset.mcgo); return; }
   if(b.dataset.fix!==undefined){ const wv=LASTW[+b.dataset.fix]; if(wv) fixWarnings([wv]); return; }
   if(b.dataset.ack!==undefined){ const wv=LASTW[+b.dataset.ack]; if(wv&&wv.ack){ S.mcOk={...(S.mcOk||{}),[wv.ack]:1}; renderAll(); toast('M code warning hidden. It will appear again if you change the machine or the M codes.'); } return; }
   if(b.id==='fixUndo'&&FIXLOG){ OPS=FIXLOG.old; FIXLOG=null; renderAll(); toast('Fixes undone'); return; }
@@ -10709,7 +10945,7 @@ ed.addEventListener('focusout',e=>{ if(e.target.matches('#pf input')) refreshChi
 
 function toast(m,act,fn){ const t=$('#toast'); t.textContent=m; if(act){ const b=document.createElement('button'); b.className='tact'; b.textContent=act; b.onclick=()=>{ t.hidden=true; fn(); }; t.append(' ',b); }
   t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,act?6000:1800); }
-$('#copyBtn').addEventListener('click',()=>{ const txt=LAST;
+$('#copyBtn').addEventListener('click',()=>{ if(mcBlocked()) return; const txt=LAST;
   const fb=()=>{const r=document.createRange();r.selectNodeContents($('#out'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected – copy with Ctrl+C / Copy');};
   try{ navigator.clipboard.writeText(txt).then(()=>toast('G-code copied'),fb); }catch(e){fb();} });
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
@@ -10758,7 +10994,7 @@ function sheetOpen(){ let h; try{ h=sheetHTML(); }catch(e){ toast('Could not pre
   setTimeout(()=>URL.revokeObjectURL(url),60000); }
 const ncName=()=>{ const c=ctrlOf(); if(c==='siemens') return `${(clean(S.progName)||'PART').replace(/[^A-Z0-9_]/g,'_')}.MPF`; return `O${String(Math.round(S.progNum)).padStart(c==='haas'?5:4,'0')}.${c==='haas'?'nc':'NC'}`; };
 $('#sheetBtn').addEventListener('click',sheetOpen);
-$('#dlBtn').addEventListener('click',()=>saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
+$('#dlBtn').addEventListener('click',()=>!mcBlocked()&&saveFile(ncName(),LAST.replace(/\n/g,'\r\n')+'\r\n'));
 $('#offBtn').addEventListener('click',async()=>{ if(!OFFLINE_SRC){ toast('Cannot prepare the offline copy'); return; }
   saveFile('Lynx-generator-offline.html',OFFLINE_SRC); });
 if(!inFrame){ $('#dlBtn').hidden=false; }
@@ -11059,7 +11295,7 @@ function gcImport(text){
   const nmap={}; L.forEach((l,i)=>{ if(l.b.N!=null) (nmap[l.b.N]=nmap[l.b.N]||[]).push(i); });
   const nAt=(n,before)=>{ const a=nmap[n]; if(!a) return -1; let best=-1; a.forEach(i=>{ if(i>before&&best<0) best=i; }); if(best<0) a.forEach(i=>{ if(i<before) best=i; }); return best; };
   const done=new Set(), rough={};   // rough: klucz konturu → operacja zgrubna (do G70 innym narzędziem)
-  const mCodes=[S.cOn,S.cOff,S.liveCW,S.liveCCW,S.liveStop,'M133','M134','M135','M154','M155'].map(codeNum).filter(n=>isFinite(n));
+  const mCodes=[S.cOn,S.cOff,S.liveCW,S.liveCCW,S.liveStop,'M133','M134','M135','M154','M155'].map(codeNum).filter(n=>isFinite(n)&&![0,1,2,3,4,5,8,9,30].includes(n)); /* M03/M04 z P12 (Doosan) albo przy M28 (Hwacheon) – narzędzie rozpoznaje oś C / P12 */
   blocks.forEach((B,bi)=>{
     const Tl=L[B.t], tw=Tl.b.w, cmAll=[];
     for(let i=B.s;i<=B.t;i++) cmAll.push(...L[i].cm);
@@ -11080,7 +11316,7 @@ function gcImport(text){
     for(let i=B.s;i<B.e;i++){ const l=L[i], b=l.b; blk.lines.push(l.raw);
       if(l.cm.length&&!l.code) ev.push({k:'c',t:l.cm.join(' '),li:i});
       if(b.skip||l.home) continue; const w=b.w, G=b.G, hm=G.includes(28)||G.includes(30);
-      if((!hm&&!(isMori&&/G114\.1/.test(l.code))&&(w.C!==undefined||w.H!==undefined))||b.M.some(m=>mCodes.includes(m))) st.live=true;
+      if((!hm&&!(isMori&&/G114\.1/.test(l.code))&&(w.C!==undefined||w.H!==undefined))||b.M.some(m=>mCodes.includes(m))||(b.M.some(m=>m===3||m===4)&&w.P===12)) st.live=true;
       if(!hm&&(w.Y!==undefined||w.V!==undefined)){ st.live=true; st.y=true; }
       let motion=null, cyc=null;
       for(const g of G){ if([0,1,2,3,32].includes(g)){ motion=g; st.mode=g; } else if(g===96) st.css=true; else if(g===97) st.css=false; else if(g===98) st.fpr=false; else if(g===99) st.fpr=true;
@@ -11543,7 +11779,7 @@ function impApply(mode){ const r=IMP&&IMP.res; if(!r||!r.ops.length) return; con
   const ch=mode==='rep'?impChanges(r.set):[], useSet=IMP.useSet!==false;
   if(mode==='rep'){ const s=r.set; ['progNum','progName'].concat(useSet?['stockD','material','hard','spindle']:[]).forEach(k=>{ if(s[k]!==undefined&&s[k]!=='') S[k]=s[k]; });
     if(useSet&&s.machine&&MACH[s.machine]) S.machine=s.machine; if(useSet&&s.cyc1!==undefined) S.cyc1=!!s.cyc1;
-    if(useSet&&s.bld&&BLD[s.bld]&&s.bld!==S.bld&&!machOf().user&&BLD[s.bld].cs.includes(machOf().cs)){ S.bld=s.bld; Object.assign(S,BLD[s.bld].mc); } OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
+    if(useSet&&s.bld&&BLD[s.bld]&&s.bld!==S.bld&&!machOf().user&&BLD[s.bld].cs.includes(machOf().cs)){ setBld(s.bld); } OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
   else { OPS=OPS.concat(ops); SEL=OPS.length-n; }
   impClose(); setView('prog'); renderAll();
   toast(`Loaded ${n} ${n===1?'operation':n<5?'operations':'operations'} from the program${ch.length?(useSet?` – changed: ${ch.map(c=>c[0].toLowerCase()).join(', ')}`:' – settings unchanged'):''}. Check the contours and parameters.`,'Undo',()=>{ const d=JSON.parse(snap); const o=S.machine; S=d.S; OPS=d.OPS; SEL=d.SEL; if(o!==S.machine) updateBrand(); renderAll(); }); }
