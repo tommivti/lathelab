@@ -989,32 +989,47 @@ const CTRL={
   iso:{n:'Inne sterowanie – ISO bez cykli',short:'ISO',isoOnly:true}
 };
 // kody M dla osi C, narzędzi napędzanych i chwytaka – ustawiane przy wyborze maszyny (do sprawdzenia w instrukcji)
-const MC_DOOSAN={cOn:'M35',cOff:'M34',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M68',clampOff:'M69',catchOn:'M73',catchOff:'M74'};
+/* UWAGA: na Doosan, Hwacheon i Takisawa M68/M69 to zacisk/zwolnienie UCHWYTU – hamulec osi C to inne kody (Doosan M89/M90, postprocesor Autodesk Fusion) */
+const MC_DOOSAN={cOn:'M35',cOff:'M34',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M89',clampOff:'M90',catchOn:'M73',catchOff:'M74'};
 /* DMG MORI / Mori Seiki NL–NLX z MAPPS (Mitsubishi M730BM): M45/M245 – oś C wrzeciona 1/2, M46 – koniec osi C (instrukcja NL), SB= – obroty narzędzia napędzanego. Pozostałe kody do potwierdzenia na maszynie. */
 const MC_MORI={cOn:'M45',cOff:'M46',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'SB={S} {M}',rigid:'M29',clampOn:'M68',clampOff:'M69',catchOn:'M73',catchOff:'M74'};
 const MC_HAAS={cOn:'M154',cOff:'M155',cHome:false,liveCW:'M133',liveCCW:'M134',liveStop:'M135',liveTpl:'{M} P{S}',rigid:'',clampOn:'M14',clampOff:'M15',catchOn:'M36',catchOff:'M37'};
 /* Wybór: STEROWANIE + WYPOSAŻENIE. Kody M dla osi C, narzędzi napędzanych i chwytaka zależą od producenta maszyny – domyślne do sprawdzenia. */
-const CSEL={fanuc:{n:'Fanuc 0i-T / 0i-TF / 31i-T (system A)',ctrl:'fanuc',eq:['t','c','y'],mc:MC_DOOSAN,mcCheck:true,ex:'Doosan, Hyundai WIA, Hwacheon, Takisawa, Okuma Genos z Fanuc, DMG Mori NLX z Fanuc…'},
-  haas:{n:'Haas (NGC)',ctrl:'haas',eq:['t','c'],mc:MC_HAAS,ex:'Haas ST, DS'},
-  siemens:{n:'Siemens Sinumerik 840D sl / 828D',ctrl:'siemens',eq:['t'],ex:'DMG Mori CLX, EMCO, Spinner, Index…'},
-  mazak:{n:'Mazak (program EIA/ISO, format Fanuc)',ctrl:'fanuc',eq:['t'],verify:'Mazak (EIA/ISO)',ex:'Mazak QT, Integrex'},
-  mapps:{n:'DMG MORI MAPPS / Mitsubishi M730BM (format Fanuc)',ctrl:'fanuc',eq:['t','c','y','sc','sy'],mc:MC_MORI,mcCheck:true,verify:'DMG MORI MAPPS (Mitsubishi M730BM)',ex:'DMG MORI / Mori Seiki NL, NLX 2500SY, NL2500SMC…'},
-  mitsu:{n:'Mitsubishi M70 / M80 (format Fanuc)',ctrl:'fanuc',eq:['t'],verify:'Mitsubishi',ex:''},
-  iso:{n:'Inne sterowanie – czysty ISO bez cykli',ctrl:'iso',eq:['t'],verify:'ISO',ex:'G00/G01/G02/G03/G32'}};
+/* STEROWANIE = rodzina sterowań (format programu). Producent maszyny to osobny wybór (BLD) – tylko kody M. */
+const CSEL={fanuc:{n:'Fanuc (0i, 16i / 18i / 21i, 31i) i zgodne',s:'Fanuc',ctrl:'fanuc',eq:['t','c','y'],mcCheck:true,ex:'G-kod system A. Także GSK, Syntec, KND. Maszyny: Doosan, Hyundai WIA, Hwacheon, Takisawa, Nakamura, DMG MORI NLX z Fanuc…'},
+  mitsu:{n:'Mitsubishi (M70 / M80 / M800, DMG MORI MAPPS)',s:'Mitsubishi',ctrl:'fanuc',eq:['t','c','y','sc','sy'],mcCheck:true,verify:'Mitsubishi',ex:'Format zgodny z Fanuc. Maszyny: DMG MORI / Mori Seiki NL, NLX z MAPPS, inne z Mitsubishi…'},
+  mazak:{n:'Mazak (Smooth, Matrix, 640) – program EIA/ISO',s:'Mazak EIA/ISO',ctrl:'fanuc',eq:['t','c','y'],mcCheck:true,verify:'Mazak (EIA/ISO)',ex:'Program w trybie EIA/ISO (nie Mazatrol). Mazak QT, QTN, Integrex…'},
+  haas:{n:'Haas (NGC)',s:'Haas',ctrl:'haas',eq:['t','c'],ex:'Haas ST, DS'},
+  siemens:{n:'Siemens Sinumerik 840D sl / 828D',s:'Siemens',ctrl:'siemens',eq:['t'],ex:'DMG Mori CLX, EMCO, Spinner, Index…'},
+  iso:{n:'Inne – czysty ISO bez cykli',s:'ISO',ctrl:'iso',eq:['t'],verify:'ISO',ex:'G00/G01/G02/G03/G32. Dla sterowań spoza listy: Okuma OSP, Fagor, Heidenhain, starsze i nieznane.'}};
+const csShort=k=>(CSEL[k]||CSEL.fanuc).s;
+/* PRODUCENT MASZYNY → typowe kody M (z postprocesorów Autodesk Fusion dla danej marki; różnią się między modelami – zawsze do sprawdzenia) */
+const BLD={gen:{n:'Inny / nie wiem – typowe kody',cs:['fanuc','mitsu'],def:['fanuc'],mc:MC_DOOSAN},
+  doosan:{n:'Doosan / DN Solutions (Puma, Lynx)',cs:['fanuc'],mc:MC_DOOSAN},
+  hwacheon:{n:'Hwacheon (Hi-Tech)',cs:['fanuc'],mc:{...MC_DOOSAN,cOn:'M28',cOff:'M29',liveCW:'M03',liveCCW:'M04',liveStop:'M05',rigid:'M79',clampOn:'M38',clampOff:'M39',catchOn:'M73',catchOff:'M74'}},
+  takisawa:{n:'Takisawa',cs:['fanuc'],mc:{...MC_DOOSAN,cOn:'M76',cOff:'M75',liveCW:'M70',liveCCW:'M71',liveStop:'M72',rigid:'M29',clampOn:'M73',clampOff:'M74',catchOn:'M82',catchOff:'M93'}},
+  dmg:{n:'DMG MORI / Mori Seiki (NL, NLX)',cs:['mitsu','fanuc'],def:['mitsu'],mc:MC_MORI},
+  mazak:{n:'Mazak (QT, Integrex)',cs:['mazak'],def:['mazak'],mc:{cOn:'M200',cOff:'M202',cHome:true,liveCW:'M203',liveCCW:'M204',liveStop:'M205',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M210',clampOff:'M212',catchOn:'M48',catchOff:'M49'}},
+  haas:{n:'Haas',cs:['haas'],def:['haas'],mc:MC_HAAS}};
+const bldFor=cs=>Object.keys(BLD).filter(b=>BLD[b].cs.includes(cs)), bldDef=cs=>Object.keys(BLD).find(b=>(BLD[b].def||[]).includes(cs))||bldFor(cs)[0]||'';
 const eqLow=e=>{ const n=(EQ[e]||EQ.t).n; return n.charAt(0).toLowerCase()+n.slice(1); };
 const EQ={t:{n:'Tylko toczenie',live:false,y:false},c:{n:'Oś C + narzędzia napędzane',live:true,y:false},y:{n:'Oś Y + oś C + narzędzia napędzane',live:true,y:true},
   sc:{n:'Przeciwwrzeciono + oś C + narzędzia napędzane',live:true,y:false,sub:true},sy:{n:'Przeciwwrzeciono + oś Y + C + narzędzia napędzane',live:true,y:true,sub:true}};
 const MACH={};
-Object.entries(CSEL).forEach(([ck,c])=>c.eq.forEach(e=>{ MACH[ck+'_'+e]={n:`${c.n.split(' (')[0]} – ${eqLow(e)}`,cs:ck,eq:e,ctrl:c.ctrl,live:EQ[e].live,y:EQ[e].y,sub:!!EQ[e].sub,mc:c.mc,mcCheck:c.mcCheck,verify:c.verify}; }));
-const MACH_OLD={l2100:'fanuc_t',l2100m:'fanuc_c',l2100y:'fanuc_y',l2100ly:'fanuc_y',puma:'fanuc_t',pumam:'fanuc_c',pumay:'fanuc_y',fan:'fanuc_t',fanm:'fanuc_c',fany:'fanuc_y',mazak:'mazak_t',mitsu:'mitsu_t',haas10:'haas_t',haas20:'haas_t',haas30:'haas_t',haasm:'haas_c',sie:'siemens_t',iso:'iso_t'};
-Object.entries(MACH_OLD).forEach(([o,n])=>{ MACH[o]={...MACH[n],alias:n}; }); // zgodność ze starymi zapisami
+Object.entries(CSEL).forEach(([ck,c])=>c.eq.forEach(e=>{ MACH[ck+'_'+e]={n:`${c.s} – ${eqLow(e)}`,cs:ck,eq:e,ctrl:c.ctrl,live:EQ[e].live,y:EQ[e].y,sub:!!EQ[e].sub,mcCheck:c.mcCheck,verify:c.verify}; }));
+const MACH_OLD={mapps_t:'mitsu_t',mapps_c:'mitsu_c',mapps_y:'mitsu_y',mapps_sc:'mitsu_sc',mapps_sy:'mitsu_sy',l2100:'fanuc_t',l2100m:'fanuc_c',l2100y:'fanuc_y',l2100ly:'fanuc_y',puma:'fanuc_t',pumam:'fanuc_c',pumay:'fanuc_y',fan:'fanuc_t',fanm:'fanuc_c',fany:'fanuc_y',mazak:'mazak_t',mitsu:'mitsu_t',haas10:'haas_t',haas20:'haas_t',haas30:'haas_t',haasm:'haas_c',sie:'siemens_t',iso:'iso_t'};
+Object.entries(MACH_OLD).forEach(([o,n])=>{ MACH[o]={...MACH[n],alias:n,...(/^mapps_/.test(o)?{bld:'dmg'}:{})}; }); // zgodność ze starymi zapisami
 /* MASZYNY OPERATORA: sterowanie + wyposażenie + kody M, które różnią się między maszynami (zapis w przeglądarce) */
 const MCK=['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff'], LIMK=['maxRpm','liveMax','yLim','threadMaxF','rapid'];
-let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lathelab.mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
+const umMig=u=>{ if(u&&u.cs==='mapps'){ u.cs='mitsu'; u.bld=u.bld||'dmg'; } return u; }; /* dawne „sterowanie” DMG MORI MAPPS = Mitsubishi + producent DMG MORI */
+let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lathelab.mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.map(umMig).filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
 function regUMach(){ Object.keys(MACH).forEach(k=>{ if(k.startsWith('u_')) delete MACH[k]; });
   UMACH.forEach(u=>{ const c=CSEL[u.cs]; if(!c) return; const eq=c.eq.includes(u.eq)?u.eq:'t'; MACH['u_'+u.id]={n:u.n,cs:u.cs,eq,ctrl:c.ctrl,live:EQ[eq].live,y:EQ[eq].y,sub:!!EQ[eq].sub,mc:u.mc||{},mcCheck:false,verify:c.verify,user:true,uid:u.id,lim:u.lim||{}}; }); }
 function saveUMach(){ try{ localStorage.setItem('lathelab.mach',JSON.stringify(UMACH)); }catch(e){} regUMach(); }
 regUMach();
+/* zapis sprzed wersji 1.3: maszyny „mapps_*” → Mitsubishi + producent DMG MORI; brak producenta → domyślny dla sterowania (kody M zostają jak były) */
+function sMig(){ if(/^mapps_/.test(S.machine)) S.bld='dmg'; /* identyfikator mapps_* istniał tylko przed 1.3 (bez pola bld) */ if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t';
+  const m=MACH[S.machine]; if(m.user){ const u=UMACH.find(x=>x.id===m.uid); S.bld=u&&u.bld||bldDef(m.cs); } else if(!bldFor(m.cs).includes(S.bld)) S.bld=bldDef(m.cs); }
 const ctrlOf=()=>(MACH[S.machine]||MACH.fanuc_t).ctrl;
 const machOf=()=>MACH[S.machine]||MACH.fanuc_t;
 /* operacja na wrzecionie 2: cały program na przeciwwrzeciono albo operacja przeniesiona po przechwycie */
@@ -1022,8 +1037,8 @@ const opSp2=(op,Sx,m)=>{ Sx=Sx||S; m=m||MACH[Sx.machine]||MACH.fanuc_t; return !
 
 const DEF_S = {
   machine:'fanuc_t', hard:200, siHomeX:'G75 FP=1 X1=0', siHomeZ:'G75 FP=1 Z1=0', progNum:1001, progName:'DETAL', material:'c45', stockD:50, maxRpm:3500, liveMax:5000, yLim:52.5,
-  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000,
-  cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', clampOn:'M68', clampOff:'M69', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
+  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, cyc1:false, bld:'gen',
+  cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', clampOn:'M89', clampOff:'M90', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
   // przeciwwrzeciono (DMG MORI NL/NLX SY – MAPPS): kody do potwierdzenia na maszynie
   sp2CW:'M203', sp2CCW:'M204', sp2Stop:'M205', c2On:'M245', ch2Close:'M210', ch2Open:'M211', syncOn:'G114.1 H1 D-2', syncOff:'G113', bHome:'G330', subWcs:'G55', spindle:'1', bWork:-200, bAtZ0:-720, subFz:0.5, bFeed:1000, subChuckD:210, subEnd:'m00'
 };
@@ -2705,7 +2720,7 @@ function kpi(type,a,x){ const op=mkTemp(type,a); op.cat=x.cat; catApply(op,true)
 function needEqHTML(cy,m){ const need=cy.needSub?(m.y?'sy':'sc'):cy.needY?(m.sub?'sy':'y'):(m.sub?'sc':'c'), eqs=CSEL[m.cs].eq, can=eqs.includes(need);
   const what=cy.needSub?'przeciwwrzeciona (DMG MORI MAPPS z przeciwwrzecionem)':cy.needY?'osi Y (oraz osi C i narzędzi napędzanych)':'osi C i narzędzi napędzanych';
   let act; if(m.user) act=can?`<button class="btn sm" data-medit="1">✎ Edytuj maszynę „${esc(m.n)}”</button> i zmień wyposażenie na „${esc(EQ[need].n)}”.`:`Sterowanie tej maszyny w programie obsługuje tylko: ${eqs.map(e=>eqLow(e)).join(', ')}.`;
-  else act=can?`<button class="btn sm" data-equip="${need}">Przełącz wyposażenie na: ${esc(EQ[need].n)}</button>`:`Dla sterowania ${esc(CSEL[m.cs].n.split(' (')[0])} program obsługuje wyposażenie: ${eqs.map(e=>eqLow(e)).join('; ')}. Zmień sterowanie w pasku „Maszyna i materiał”.`;
+  else act=can?`<button class="btn sm" data-equip="${need}">Przełącz wyposażenie na: ${esc(EQ[need].n)}</button>`:`Dla sterowania ${esc(csShort(m.cs))} program obsługuje wyposażenie: ${eqs.map(e=>eqLow(e)).join('; ')}. Zmień sterowanie w pasku „Maszyna i materiał”.`;
   return `<div class="w bad needeq" style="margin-bottom:10px">Ta operacja wymaga ${what}, a wybrana maszyna to: ${esc(eqLow(m.eq))}. ${act}</div>`; }
 function renderNewOp(){ const ed=$('#editor'), n=NEWOP, cy=CY[n.type], a=n.a, mach=MACH[S.machine];
   const qs=(NQ[n.type]||[]).filter(k=>!(k==='side'&&['g72','g73','g94'].includes(n.type))&&!(k==='Db'&&a.side!=='ID')&&!(n.type==='key'&&['W','depth'].includes(k)&&a.kstd!=='own'));
@@ -3093,7 +3108,7 @@ function generate(S,ops){
   out.push({t:'%',fix:true});
   out.push({t:`O${String(Math.round(S.progNum)).padStart(4,'0')}${cm(S.progName)}`,fix:true});
   c.C('LATHELAB '+APP_VER);
-  c.C('STEROWANIE: '+CSEL[mach.cs].n.split(' (')[0]); c.C('MASZYNA: '+EQ[mach.eq].n); c.C(`MATERIAL: ${MAT[S.material].n}${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''}`); c.C(`MATERIAL FI ${F(S.stockD)} MM`);
+  c.C('STEROWANIE: '+csShort(mach.cs)); c.C('MASZYNA: '+EQ[mach.eq].n); c.C(`MATERIAL: ${MAT[S.material].n}${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''}`); c.C(`MATERIAL FI ${F(S.stockD)} MM`);
   if(c.iso) c.C('KOD ISO ROZPISANY - BEZ CYKLI STALYCH');
   out.push({t:'G18 G21 G40 G80 G97 G99'+ex('ZX, MM, BEZ KOMP., POSUW MM/OBR')});
   const sub2=mach.sub&&S.spindle==='2', bW=mach.sub?num(S.bWork):0; let lastSp2=false, movedB=false;
@@ -3109,7 +3124,7 @@ function generate(S,ops){
     if(op.type==='tapz'&&CT.isoOnly){ c.warn('Gwintowania gwintownikiem nie da się zapisać bez cyklu G84 – operacja pominięta. Na tym sterowaniu zaprogramuj je ręcznie (Własny blok G-kodu).','bad'); return; }
     if(['g84','g88'].includes(op.type)&&(ctrl==='haas'||CT.isoOnly)){ c.warn(ctrl==='haas'?'Gwintowanie narzędziem napędzanym na Haas wymaga cykli G95/G186 zależnych od wersji maszyny – operacja pominięta. Zaprogramuj ją ręcznie (Własny blok G-kodu).':'Gwintowania gwintownikiem nie da się zapisać bez cyklu sterowania – operacja pominięta.','bad'); return; }
     if(op.cat){ const d=catData(op); if(d&&!d.ok) c.warn(`Narzędzie ${catLabel(op.cat)} nie jest przeznaczone do materiału ${MAT[S.material].iso} (${MAT[S.material].n.split('(')[0].trim()}). Wybierz inne w „Narzędzie z katalogu” – parametry są z tabeli materiału.`,'warn',{k:'tool'}); }
-    const isoSave=c.iso; if(ctrl==='haas'&&['g83','g87'].includes(op.type)) c.iso=true; // wiercenie rozpisane G00/G01 – jednoznaczne na Haas
+    const isoSave=c.iso; if(ctrl==='haas'&&['g83','g87'].includes(op.type)) c.iso=true; if(ctrl==='fanuc'&&S.cyc1&&['g74','g75','g76','g83','g87'].includes(op.type)) c.iso=true; if(ctrl==='fanuc'&&S.cyc1&&op.type==='g71'){ try{ if(analyzeContour(op).undercut) c.iso=true; }catch(_){} } /* typ II – tylko rozpisany */ /* starsze sterowania: cykle wiercenia/rowków/gwintu rozpisane */ // wiercenie rozpisane G00/G01 – jednoznaczne na Haas
     if(cy.kind!=='raw'){ const s2=opSp2(op,S,mach); if(s2&&!lastSp2&&bW){ c.C('WRZECIONO 2 NA POZYCJE OBROBKI'); out.push({t:`G00 B${F(bW)}`+ex('WRZ 2 - POZYCJA UKLADU '+S.subWcs)}); movedB=true; } lastSp2=s2; }
     try{ const rp=resolveParams(op,S);
       // planowanie czoła po innych operacjach: start nad rzeczywistym materiałem (np. czoło na gotowo po zgrubnym toczeniu), a nie nad Ø pręta
@@ -3126,14 +3141,14 @@ function generate(S,ops){
     out.push({t:S.ch2Open+ex('WRZ 2 OTWORZ - DETAL WYPADA')}); }
   else if(movedB&&S.bHome) out.push({t:S.bHome+ex('WRZ 2 NA BAZE')});
   out.push({t:'M30'+ex('KONIEC PROGRAMU')}); out.push({t:'%',fix:true});
-  if(!mach.mc||mach.mcCheck){ const has=m=>m&&out.some(l=>!l.cmt&&new RegExp('^'+m.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(l.t)), used=[];
+  if(!mach.user&&mach.ctrl!=='haas'){ const has=m=>m&&out.some(l=>!l.cmt&&new RegExp('^'+m.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(l.t)), used=[];
     if(has(S.catchOn)) used.push(`${S.catchOn}/${S.catchOff} – chwytak detali (przy przecinaniu)`);
     if(has(S.cOn)) used.push(`${S.cOn}/${S.cOff} – włączenie/wyłączenie osi C`);
     if(has(S.liveCW)||has(S.liveCCW)) used.push(`${S.liveCW}/${S.liveCCW}/${S.liveStop} – narzędzia napędzane`);
     if(has(S.clampOn)) used.push(`${S.clampOn}/${S.clampOff} – hamulec osi C`);
     if(mach.sub&&ops.some(o=>o.type==='xfer'||opSp2(o,S,mach))) used.push(`${S.sp2CW}/${S.sp2CCW}/${S.sp2Stop} – wrzeciono 2, ${S.ch2Close}/${S.ch2Open} – uchwyt wrzeciona 2, ${S.syncOn} / ${S.syncOff} – synchronizacja, ${S.bHome} – wrzeciono 2 na bazę`);
-    const mcKey=S.machine+'|'+used.join(';'); /* operator potwierdził te kody – ostrzeżenie wraca dopiero, gdy zmieni się maszyna albo kody */
-    if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`Program używa kodów M: ${used.join('; ')}. ${mach.cs==='mapps'?'Kody dla DMG MORI MAPPS przyjęto z dostępnych opisów (M45/M245/M46 – z instrukcji NL), reszta wymaga potwierdzenia na Twojej maszynie.':'To typowe kody (np. Doosan) – na Twojej maszynie mogą być inne.'} Sprawdź je w instrukcji maszyny (lista kodów M) i w razie potrzeby popraw w Ustawienia → Kody M.${has(S.catchOn)?' Jeśli maszyna nie ma chwytacza, wyłącz opcję chwytaka w operacji przecinania.':''}`,lvl:'warn'}); }
+    const mcKey=S.machine+'|'+(S.bld||'')+'|'+used.join(';'); /* operator potwierdził te kody – ostrzeżenie wraca dopiero, gdy zmieni się maszyna albo kody */
+    if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`Program używa kodów M: ${used.join('; ')}. ${S.bld==='dmg'?'Kody dla DMG MORI przyjęto z dostępnych opisów (M45/M245/M46 – z instrukcji NL), reszta wymaga potwierdzenia na Twojej maszynie.':BLD[S.bld]&&S.bld!=='gen'?`Kody to typowe dla marki ${BLD[S.bld].n.split(' (')[0]} (z postprocesorów CAM) – różnią się między modelami.`:'To typowe kody (np. Doosan) – na Twojej maszynie mogą być inne.'} Sprawdź je w instrukcji maszyny (lista kodów M) i w razie potrzeby popraw w Ustawienia → Kody M.${has(S.catchOn)?' Jeśli maszyna nie ma chwytacza, wyłącz opcję chwytaka w operacji przecinania.':''}`,lvl:'warn'}); }
   threadChamferCheck(ops).forEach(w=>warns.push(w));
   if(mach.verify) warns.push({op:-1,m:mach.ctrl==='iso'?'Kod ISO bez cykli: same ruchy G00/G01/G02/G03/G32. Pierwszy program uruchom w trybie graficznym sterowania albo na sucho.':`${mach.verify}: program jest zapisany w formacie Fanuc (cykle G71, G76 itd.). To sterowanie zwykle go przyjmuje, ale nie zostało to sprawdzone na maszynie. Pierwszy program uruchom w trybie graficznym sterowania albo na sucho (Dry Run).`,lvl:'warn'});
   // WRZECIONO 2: detal odwrócony – lustro Z (Z+ w materiał), G02↔G03, G41↔G42
@@ -3147,7 +3162,7 @@ function generate(S,ops){
     if((S.nums?n:lbn)>99999) warns.push({op:-1,m:'Numery bloków przekraczają N99999.',lvl:'bad'});
     return list.map((l,i)=>{ const t=l.t.replace(/\{(L\d+)\}/g,(_,k)=>map[k]); return (nn[i]?`N${nn[i]} `:'')+t; }); }
   const canon=numberize(out);
-  const post=ctrl==='haas'?haasPost(out,S):ctrl==='siemens'?siePost(out,S):null;
+  const post=ctrl==='haas'?haasPost(out,S):ctrl==='siemens'?siePost(out,S):ctrl==='fanuc'&&S.cyc1&&S.style==='fanuc'?oldPost(out,S):null;
   if(!post) return {lines:canon,canon,map:null,ops:out.map(e=>e.op),cops:out.map(e=>e.op),warns,infos};
   post.msgs.forEach(m=>warns.push({op:-1,m:m.m,lvl:m.lvl}));
   const lines=numberize(post.list); if(S.nums&&ctrl==='siemens') {} // N dozwolone także na Siemens
@@ -3155,6 +3170,21 @@ function generate(S,ops){
 }
 /* ===== post-procesory ===== */
 function splitC(t){ const m=String(t).match(/^(.*?)((?:\s*\([^()]*\))*)$/); return [m[1].trim(),m[2]||'']; }
+/* starsze Fanuc (0-T, 6T, 10T–15T): G71/G72/G73 w jednym bloku; D w µm bez kropki (G71/G72), liczba podziałów (G73) */
+function oldPost(out,S){ const list=[], msgs=[]; let n71=0; const um=v=>String(Math.round(+v*1000));
+  const nextCode=i=>{ let j=i+1; while(j<out.length&&out[j].cmt) j++; return j; };
+  for(let i=0;i<out.length;i++){ const e=out[i];
+    if(e.cmt||e.t==='%'){ list.push({...e,ci:i}); continue; }
+    let [code,cm]=splitC(e.t), m, n;
+    const pair=(re1,re2,build)=>{ if(!(m=code.match(re1))) return false; const j=nextCode(i); if(j>=out.length) return false; const [c2,cm2]=splitC(out[j].t);
+      if(!(n=c2.match(re2))) return false; for(let k=i+1;k<j;k++) list.push({...out[k],ci:k}); list.push({...out[j],t:build(m,n,out[j])+cm2,ci:j}); n71++; i=j; return true; };
+    if(pair(/^G71 U(\S+) R(\S+)$/,/^G71 (P\{L\d+\} Q\{L\d+\}) U(\S+) W(\S+) F(\S+)$/,(m,n,o)=>{ if(o.t2) msgs.push({lvl:'bad',m:'Kontur z podcięciem (kieszenią) wymaga G71 typ II, którego starsze sterowania nie mają. Przełącz format programu na „Rozpisany” albo wyłącz cykle w jednej linii.'}); return `G71 ${n[1]} U${n[2]} W${n[3]} D${um(m[1])} F${n[4]}`; })) continue;
+    if(pair(/^G72 W(\S+) R(\S+)$/,/^G72 (P\{L\d+\} Q\{L\d+\}) U(\S+) W(\S+) F(\S+)$/,(m,n)=>`G72 ${n[1]} U${n[2]} W${n[3]} D${um(m[1])} F${n[4]}`)) continue;
+    if(pair(/^G73 U(\S+) W(\S+) R(\d+)$/,/^G73 (P\{L\d+\} Q\{L\d+\}) U(\S+) W(\S+) F(\S+)$/,(m,n)=>`G73 ${n[1]} I${m[1]} K${m[2]} U${n[2]} W${n[3]} D${m[3]} F${n[4]}`)) continue;
+    if(/^G7[1-6] [URW]/.test(code)&&!/^G7[0-6] .*[XZP]/.test(code)) msgs.push({lvl:'bad',m:`Blok „${code}” nie został przepisany na jedną linię – nie uruchamiaj programu, zgłoś ten przypadek.`});
+    list.push({...e,ci:i}); }
+  if(n71) msgs.push({lvl:'warn',m:'Cykle w jednej linii: odskok po przejściu (R z dawnego pierwszego bloku) ustawia się parametrem sterowania. Pierwszy program uruchom na sucho (Dry Run, Single Block).'});
+  return {list,msgs}; }
 function haasPost(out,S){ const list=[], msgs=[], used=new Set(); const Fm=v=>F(+v/1000);
   const nextCode=i=>{ let j=i+1; while(j<out.length&&out[j].cmt) j++; return j; };
   for(let i=0;i<out.length;i++){ const e=out[i];
@@ -3223,8 +3253,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.2', APP_DATE='2026-12-05';
+const APP_VER='1.3', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.3',d:'2026-12-05',it:['Wybór maszyny: najpierw sterowanie (Fanuc, Mitsubishi, Mazak, Haas, Siemens, inne ISO), potem producent maszyny – od niego zależą kody M (oś C, narzędzia napędzane, hamulec, odbieracz)','Producenci: Doosan, Hwacheon, Takisawa, DMG MORI, Mazak, Haas albo typowe kody','Bezpieczeństwo: hamulec osi C na Doosan to M89/M90 (M68/M69 to tam zaciśnięcie/zwolnienie uchwytu)','Starsze Fanuc (0-T, 0i-TA, 18T): opcja cykli G71/G72/G73 w jednej linii','Wczytywanie G-kodu rozpoznaje stary format cykli i producenta DMG MORI']},
  {v:'1.2',d:'2026-12-05',it:['Kalkulatory w zakładce Ściąga: obroty i posuw, chropowatość → posuw, gwinty (M, MF, UNC, UNF, G, Tr – średnice, głębokość, wiertło, pomiar 3 drutami, dodanie gwintu do programu), tolerancje ISO 286 z korekcją zużycia, stożek i faza, moc skrawania, czas i wycena, twardość','Telefon: zakładki w jednym rzędzie, poprawki dla ekranów 320 px']},
  {v:'1.1',d:'2026-12-05',it:['Sprawdzanie pól: puste lub zerowe Vc, posuw i głębokość są błędem (zamiast S0/F0 w programie), wartości wielokrotnie większe od zalecanych – ostrzeżenie','Symulator wykrywa gwint w pełnym materiale (przed stoczeniem średnicy albo bez otworu)','Cofnij / Ponów dla wszystkich zmian (Ctrl+Z / Ctrl+Shift+Z)','Projekty: nowy program, lista ostatnich programów, zapis i otwieranie pliku .lathelab','Karta ustawienia do druku / PDF: narzędzia, korektory, czasy operacji, lista kontrolna','Szukaj polecenia (Ctrl+K albo lupa w nagłówku)','Ekran powitalny przy pierwszym uruchomieniu: maszyna, materiał, pręt i zasady bezpieczeństwa','„Wyczyść” bez pytania, z przyciskiem Cofnij; pusty program zostaje pusty po odświeżeniu','Wczytywanie G-kodu pokazuje, jakie ustawienia się zmienią, i pozwala ich nie przyjmować','Operacje niedostępne na wybranej maszynie są wyszarzone z podanym powodem','Posuw szybki maszyny w ustawieniach (czas cyklu)','Kalkulator: poprawny wzór chropowatości Ra i Rz, promień naroża jako pole','Wersja programu w nagłówku G-kodu']},
  {v:'1.0',d:'2026-11',it:['Wersja angielska (wybór języka z przeglądarki, przycisk PL/EN)','Wczytywanie G-kodu w obu językach komentarzy']}];
@@ -3236,7 +3267,7 @@ function projName(){ return `O${String(Math.round(S.progNum)).padStart(4,'0')} $
 function projKeep(){ if(!OPS.length) return; if(!S.projId) S.projId='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const {demoSig,demoLang,...s2}=S, a=projList().filter(x=>x.id!==S.projId); a.unshift({id:S.projId,name:projName(),n:OPS.length,date:new Date().toISOString(),S:s2,OPS:JSON.parse(JSON.stringify(OPS))}); projStore(a); }
 function projLoad(d,msg){ const old=S.machine; S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?JSON.parse(JSON.stringify(d.OPS)):[]; SEL=0; NEWOP=null;
-  if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard};
+  sMig(); if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard};
   projClose(); setView('prog'); renderAll(); if(old!==S.machine) updateBrand(); toast(msg); }
 function projFile(){ return JSON.stringify({app:'lathelab',type:'project',ver:1,appVer:APP_VER,S:(({demoSig,demoLang,...x})=>x)(S),OPS},null,1); }
 function projOpen(){ projOpen.last=document.activeElement; projRender(); $('#projDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const x=$('#projX'); if(x) x.focus(); },30); }
@@ -3277,6 +3308,7 @@ function welOpen(){ const own=OPS.length>0&&S.demoSig!==demoSig(), m=machOf(), c
    <p>Program pisze G-kod na tokarki CNC z prostych operacji: toczenie, rowki, gwinty, wiercenie, narzędzia napędzane. Najpierw powiedz, na czym pracujesz – wszystko zmienisz później w Ustawieniach.</p>
    <div class="fields">
     <div class="fld wide"><label for="welCs">Sterowanie</label><select id="welCs">${Object.entries(CSEL).map(([k,c])=>opt(k,c.n,k===cs)).join('')}</select><span class="h" id="welEx">${esc((CSEL[cs]||{}).ex||'')}</span></div>
+    <div class="fld wide" id="welBldF"${bldFor(cs).length<2?' hidden':''}><label for="welBld">Producent maszyny</label><select id="welBld">${bldFor(cs).map(b=>opt(b,BLD[b].n,b===(bldFor(cs).includes(S.bld)?S.bld:bldDef(cs)))).join('')}</select><span class="h">Ustawia typowe kody M tej marki (oś C, narzędzia napędzane, chwytak) – do sprawdzenia w instrukcji maszyny.</span></div>
     <div class="fld wide"><label for="welEq">Wyposażenie</label><select id="welEq">${eqs.map(e=>opt(e,EQ[e].n,e===m.eq)).join('')}</select></div>
     <div class="fld"><label for="welMat">Materiał</label><select id="welMat">${['P','M','K','N','S','H'].flatMap(g=>Object.entries(MAT).filter(([k,v])=>v.iso===g).map(([k,v])=>opt(k,`${v.iso} · ${v.n}`,k===S.material))).join('')}</select></div>
     <div class="fld"><label for="welD">Ø pręta</label><div class="in"><input id="welD" type="number" step="any" inputmode="decimal" value="${esc(S.stockD)}"><span class="u">mm</span></div></div>
@@ -3287,7 +3319,7 @@ function welOpen(){ const own=OPS.length>0&&S.demoSig!==demoSig(), m=machOf(), c
   $('#welDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const c=$('#welCs'); if(c) c.focus(); },30); }
 function welApply(mode){ const demo=mode==='demo'; const cs=$('#welCs').value, eq=$('#welEq').value, d=num($('#welD').value), mat=$('#welMat').value, old=S.machine;
   if(MAT[mat]&&mat!==S.material){ S.material=mat; if(HB[mat]) S.hard=HB[mat][2]; onSetChange.ms={material:S.material,hard:S.hard}; }
-  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; if(old!==S.machine) onMachineChange(old);
+  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; const bl=($('#welBld')||{}).value; if(bl&&BLD[bl]&&BLD[bl].cs.includes(cs)&&bl!==S.bld){ S.bld=bl; Object.assign(S,BLD[bl].mc); } if(old!==S.machine) onMachineChange(old);
   try{ localStorage.setItem(WEL_KEY,JSON.stringify({v:APP_VER,t:new Date().toISOString()})); }catch(e){}
   $('#welDlg').hidden=true; document.body.classList.remove('modal-open');
   if(demo){ const D=S.stockD; loadDemo(false); if(S.stockD!==D) toast('Przykład (tuleja M30×1,5) jest na pręt Ø50. Swój Ø pręta zmienisz w Ustawieniach.'); }
@@ -3318,7 +3350,7 @@ function histGo(d){ const j=HIST.i+d; if(j<0||j>=HIST.list.length) return false;
   try{ S=cur.S; OPS=cur.OPS; SEL=Math.min(cur.SEL||0,Math.max(0,OPS.length-1)); NEWOP=null; renderAll(); if(VIEW==='set') renderSettings(); if(oldM!==S.machine) updateBrand(); } finally { HIST.off=false; }
   histBtns(); toast(d<0?'Cofnięto':'Ponowiono'); return true; }
 function histInit(){ HIST.list=[histSnap()]; HIST.i=0; HIST.ready=true; histBtns(); }
-function load(){ try{const d=JSON.parse(localStorage.getItem('lathelab.v1')||'null'); if(d){S={...DEF_S,...d.S}; if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
+function load(){ try{const d=JSON.parse(localStorage.getItem('lathelab.v1')||'null'); if(d){S={...DEF_S,...d.S}; sMig(); if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
 let uid=1;
 function freeTool(){ const used=new Set(OPS.filter(o=>CY[o.type]&&CY[o.type].kind!=='raw').map(o=>+o.tool)); for(let t=1;t<=12;t++) if(!used.has(t)) return t; return 12; }
 function newOp(type){ const cy=CY[type]; const op={id:Date.now()+(uid++),type,tool:1,off:1,tdesc:'',dir:cy.kind==='live'?'CW':S.dir,p:{}};
@@ -3453,9 +3485,11 @@ function renderEditor(){
   h+=`<div class="calc" id="calc"></div></div>`;
   ed.innerHTML=h;
 }
+const OLDFMT={g71:'G71 P(ns) Q(nf) U(Δu) W(Δw) D(Δd w µm, bez kropki) F(f)',g72:'G72 P(ns) Q(nf) U(Δu) W(Δw) D(Δd w µm, bez kropki) F(f)',g73:'G73 P(ns) Q(nf) I(Δi) K(Δk) U(Δu) W(Δw) D(liczba przejść) F(f)',g74:'Rozpisane: G00 / G01 z wycofaniem',g75:'Rozpisane: G00 / G01 z wycofaniem',g76:'Rozpisane: G32 dla każdego przejścia'};
 const HAASFMT={g71:'G71 P(ns) Q(nf) U(Δu) W(Δw) D(Δd) F(f) [R1 = typ II]',g72:'G72 P(ns) Q(nf) U(Δu) W(Δw) D(Δd) F(f)',g73:'G73 P(ns) Q(nf) U(Δu) W(Δw) I(Δi) K(Δk) D(liczba przejść) F(f)',
   g74:'G74 Z(dno) K(krok Z w mm) F(f)',g75:'G75 X(dno) [Z(koniec)] I(krok X w mm) [K(przesunięcie Z w mm)] F(f)',g76:'G76 X(dno) Z(koniec) K(wysokość gwintu) D(1. przejście) F(skok) A(kąt) P1',g90:'G90 X Z [I(stożek)] F',g92:'G92 X Z [I(stożek)] F'};
 function ctrlNote(t){ const c=ctrlOf();
+  if(c==='fanuc'&&S.cyc1&&S.style==='fanuc'&&OLDFMT[t]) return `<p class="note"><b>Cykle w jednej linii (starsze sterowanie):</b></p><pre>${esc(OLDFMT[t])}</pre>`;
   if(c==='haas'&&HAASFMT[t]) return `<p class="note"><b>Na Haas program dostanie format jednoblokowy:</b></p><pre>${esc(HAASFMT[t])}</pre>`;
   if(c==='haas'&&['g83','g87'].includes(t)) return '<p class="note"><b>Haas:</b> wiercenie zapisywane jest ruchami G00/G01 (bez cyklu) – jednoznacznie na każdej wersji sterowania.</p>';
   if(c==='siemens') return '<p class="note"><b>Siemens:</b> cykl jest rozpisany na ruchy G0/G1/G2/G3 (łuki z CR=), gwint – G33 Z.. K(skok).</p>';
@@ -3630,8 +3664,9 @@ function renderAll(){ updateBrand(); renderStyleSeg(); renderMachBar(); renderAd
 /* ================== USTAWIENIA ================== */
 const SET_DEF={
  machine:{l:'Maszyna (wewnętrzne)',t:'s',o:Object.keys(MACH).map(k=>[k,MACH[k].n])},
- csel:{l:'Sterowanie',t:'s',o:Object.entries(CSEL).map(([k,c])=>[k,c.n]),h:'Od sterowania zależy format programu (Fanuc / Haas / Siemens / ISO). Przykładowe maszyny: '+Object.values(CSEL).map(c=>c.ex).filter(Boolean).join('; ')+'.'},
+ csel:{l:'Sterowanie',t:'s',o:Object.entries(CSEL).map(([k,c])=>[k,c.n]),hFn:()=>'Od sterowania zależy format programu. '+(CSEL[machOf().cs].ex||'')},
  umach:{l:'Moja maszyna',t:'s',oFn:()=>[['','— ogólna: wybierz sterowanie —'],...UMACH.map(u=>['u_'+u.id,u.n]),['__new','+ Dodaj swoją maszynę…']],h:'Własna maszyna pod Twoją nazwą: sterowanie, wyposażenie, limity i kody M (np. chwytak), które różnią się między maszynami.'},
+ bld:{l:'Producent maszyny',t:'s',show:()=>!machOf().user&&bldFor(machOf().cs).length>1,oFn:()=>bldFor(machOf().cs).map(b=>[b,BLD[b].n]),h:'Wpisuje kody M typowe dla tej marki: oś C, narzędzia napędzane, hamulec osi C, chwytak. Kody różnią się między modelami – sprawdź je w instrukcji maszyny (Ustawienia → Kody M).'},
  equip:{l:'Wyposażenie tokarki',t:'s',oFn:()=>CSEL[machOf().cs].eq.map(e=>[e,EQ[e].n]),h:'Narzędzia napędzane (oś C) i oś Y odblokowują wiercenie i frezowanie poza osią.'},
  maxRpm:{l:'Limit obrotów wrzeciona',u:'obr/min',h:'Fanuc i Haas: G50 S, Siemens: LIMS. Nie więcej niż dopuszcza uchwyt i wrzeciono – ustaw wg uchwytu i wysięgu pręta.'},
  siHomeX:{l:'Siemens – odjazd X na bazę',t:'t',show:()=>ctrlOf()==='siemens',h:'Domyślnie punkt stały 1 (G75 FP=1). Możesz wpisać np. „G0 SUPA X200” – wg instrukcji maszyny.'},
@@ -3649,6 +3684,7 @@ const SET_DEF={
  home:{l:'Dojazd na bazę (start, wymiana, koniec)',t:'s',show:()=>ctrlOf()!=='siemens',o:[['sep','G28 U0. potem G28 W0. (najpierw X)'],['both','G28 U0. W0. (razem)'],['g30','G30 U0. W0. (2. punkt ref.)']],h:'Najpierw X chroni przed zahaczeniem o detal przy odjeździe.'},
  dir:{l:'Domyślny kierunek wrzeciona',t:'s',o:[['M03','M03 – prawe'],['M04','M04 – lewe']]},
  style:{l:'Format programu',t:'s',show:()=>!CTRL[ctrlOf()].isoOnly,oFn:()=>{ const c=CTRL[ctrlOf()].short; return [['iso','Rozpisany (G00/G01/G02/G03/G32) – bez cykli'],['fanuc',`Z cyklami ${c} (G71, G76…) – krótki`]]; },h:'Z cyklami: krótki program, przejścia liczy sterowanie. Rozpisany: każde przejście osobno – dłuższy, ale widać każdy ruch.'},
+ cyc1:{l:'Cykle G71 / G72 / G73 w jednej linii (starsze sterowania)',t:'c',show:()=>ctrlOf()==='fanuc'&&S.style==='fanuc',h:'Dla Fanuc 0-T, 0-TC, 6T, 10T–15T i podobnych: cykl zgrubny w jednym bloku „G71 P.. Q.. U.. W.. D.. F..” (D – głębokość w µm, bez kropki). Cykle G74, G75 i G76 są wtedy rozpisane na zwykłe ruchy. Włącz tylko, gdy G71 zapisany w dwóch liniach daje alarm.'},
  comments:{l:'Komentarze z opisem operacji',t:'c'},explain:{l:'Objaśnienia na końcu linii',t:'c',h:'Np. „G71 U2. R0.5 (GLEBOKOSC / ODSKOK)”.'},
  optStop:{l:'M01 między operacjami',t:'c',h:'Zatrzymanie warunkowe – działa, gdy na pulpicie włączony jest Optional Stop.'},nums:{l:'Numeruj wszystkie bloki (N)',t:'c'},step:{l:'Krok numeracji',u:'N'},
  cOn:{l:'Oś C – włącz',t:'t',show:()=>machOf().live},cOff:{l:'Oś C – wyłącz',t:'t',show:()=>machOf().live},cHome:{l:'Bazowanie C (G28 H0.) po włączeniu',t:'c',show:()=>machOf().live},
@@ -3669,7 +3705,7 @@ const SET_DEF={
  bFeed:{l:'Posuw osi B na chwyt',u:'mm/min'},subFz:{l:'Naddatek czoła po odcięciu (strona 2)',u:'mm'},subChuckD:{l:'Max Ø w uchwycie wrzeciona 2',u:'mm'}
 };
 const SET_GROUPS=[
- {id:'mach',t:'Maszyna',d:'Wersja tokarki i jej limity. Program pilnuje, żeby ich nie przekroczyć.',k:['umach','csel','equip','style','maxRpm','liveMax','yLim','threadMaxF','rapid']},
+ {id:'mach',t:'Maszyna',d:'Wersja tokarki i jej limity. Program pilnuje, żeby ich nie przekroczyć.',k:['umach','csel','bld','equip','style','cyc1','maxRpm','liveMax','yLim','threadMaxF','rapid']},
  {id:'mat',t:'Materiał i półfabrykat',d:'Materiał i jego twardość decydują o zalecanych parametrach skrawania. Średnica to surowy pręt lub odkuwka.',k:['material','hard','stockD'],extra:'<div class="row" style="margin-top:10px"><button class="btn" id="stockAll">Ustaw tę Ø we wszystkich operacjach</button></div>'},
  {id:'prog',t:'Program',d:'Numer i nazwa programu, układ współrzędnych i sposób dojazdu na bazę.',k:['progNum','progName','spindle','wcs','subWcs','bWork','home','dir','siHomeX','siHomeZ']},
  {id:'code',t:'Wygląd G-kodu',d:'Format i komentarze w generowanym programie.',k:['comments','explain','optStop','nums','step']},
@@ -3696,14 +3732,15 @@ function renderSettings(){
      <div class="bd"><p class="note setdesc">${g.dFn?g.dFn():g.d}</p>${g.k.length?`<div class="fields">${setFields(g.k,'s_')}</div>`:''}${g.extra||''}</div></section>`).join('');
   tuState(); }
 function renderMachBar(){ const m=machOf();
-  $('#machBar').innerHTML=`<div class="mbar-in"><div class="mbar-t"><span class="eyebrow">Maszyna i materiał</span><button class="btn sm mbar-tog" id="mbarTog" aria-expanded="${$('#machBar').classList.contains('open')}">${$('#machBar').classList.contains('open')?'Zwiń ▴':'Zmień ▾'}</button><span class="mbar-sum" title="Maszyna i materiał – kliknij, aby zmienić">${m.user?`<b>${esc(m.n)}</b> · `:''}<b>${esc(CSEL[m.cs].n.split(' (')[0])}</b> · ${esc(eqLow(m.eq))}${CTRL[m.ctrl].isoOnly?' · kod rozpisany':S.style==='iso'?' · rozpisany':' · z cyklami'}${$('#machBar').classList.contains('open')?'':` · <b>${esc(MAT[S.material].n.split('(')[0].trim())}</b>${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''} · Ø${F(S.stockD).replace(/\.$/,'')} · max ${S.maxRpm} obr/min · ${m.sub&&S.spindle==='2'?`wrzeciono 2 · ${S.subWcs}`:(S.wcs||'bez G54')}`}</span></div>
-   <div class="mbar-f ${CTRL[m.ctrl].isoOnly?'noStyle':''}">${['umach','csel','equip','spindle','material','hard','stockD','maxRpm','wcs','subWcs'].map(k=>{ const f=setFields([k],'b_'); return f?`<div class="mb-${k}">${f}</div>`:''; }).join('')}</div>
+  $('#machBar').innerHTML=`<div class="mbar-in"><div class="mbar-t"><span class="eyebrow">Maszyna i materiał</span><button class="btn sm mbar-tog" id="mbarTog" aria-expanded="${$('#machBar').classList.contains('open')}">${$('#machBar').classList.contains('open')?'Zwiń ▴':'Zmień ▾'}</button><span class="mbar-sum" title="Maszyna i materiał – kliknij, aby zmienić">${m.user?`<b>${esc(m.n)}</b> · `:''}<b>${esc(csShort(m.cs))}</b> · ${esc(eqLow(m.eq))}${CTRL[m.ctrl].isoOnly?' · kod rozpisany':S.style==='iso'?' · rozpisany':' · z cyklami'}${$('#machBar').classList.contains('open')?'':` · <b>${esc(MAT[S.material].n.split('(')[0].trim())}</b>${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''} · Ø${F(S.stockD).replace(/\.$/,'')} · max ${S.maxRpm} obr/min · ${m.sub&&S.spindle==='2'?`wrzeciono 2 · ${S.subWcs}`:(S.wcs||'bez G54')}`}</span></div>
+   <div class="mbar-f ${CTRL[m.ctrl].isoOnly?'noStyle':''}">${['umach','csel','bld','equip','spindle','material','hard','stockD','maxRpm','wcs','subWcs'].map(k=>{ const f=setFields([k],'b_'); return f?`<div class="mb-${k}">${f}</div>`:''; }).join('')}</div>
    <div class="mbar-a"><button class="btn sm" id="stockAllBar" title="Wpisuje Ø pręta z pola „Ø materiału” do operacji toczenia, planowania i przecinania (rowki i frezowanie zostają bez zmian). Można cofnąć.">Wstaw Ø pręta do operacji</button>${m.user?'<button class="btn sm" data-medit="1">✎ Edytuj maszynę</button>':'<button class="btn sm" data-medit="new">+ Dodaj swoją maszynę</button>'}<button class="btn sm" data-goset="1">⚙ Wszystkie ustawienia</button></div></div>`;
 }
 function applySet(k,t){ const d=SET_DEF[k]; if(!d) return;
   if(k==='umach'){ const old=S.machine, m=machOf(); if(t.value==='__new'){ setTimeout(()=>mdOpen(null),0); return; }
     if(t.value===''){ if(m.user){ S.machine=m.cs+'_'+m.eq; onMachineChange(old); } return; }
     if(MACH[t.value]){ S.machine=t.value; if(old!==S.machine) onMachineChange(old); } return; }
+  if(k==='bld'){ if(!BLD[t.value]||machOf().user) return; S.bld=t.value; Object.assign(S,BLD[S.bld].mc); toast(`Ustawiono kody M: ${BLD[S.bld].n} – sprawdź je w instrukcji maszyny (Ustawienia → Kody M).`); return; }
   if(k==='csel'||k==='equip'){ if(machOf().user) return; const old=S.machine, cs=k==='csel'?t.value:machOf().cs, eqs=CSEL[cs].eq; let eq=k==='equip'?t.value:machOf().eq; if(!eqs.includes(eq)){ const dn={sy:'y',sc:'c',y:'c'}; while(eq&&!eqs.includes(eq)) eq=dn[eq]; if(!eq) eq='t'; }
     S.machine=cs+'_'+eq; if(old!==S.machine) onMachineChange(old); return; }
   const old=S[k]; S[k]=d.t==='c'?t.checked:(d.t==='s'||d.t==='t')?t.value:num(t.value);
@@ -3712,8 +3749,8 @@ function applySet(k,t){ const d=SET_DEF[k]; if(!d) return;
   { const m=machOf(), u=m.user&&UMACH.find(x=>x.id===m.uid); if(u&&(MCK.includes(k)||LIMK.includes(k))){ if(MCK.includes(k)) (u.mc=u.mc||{})[k]=S[k]; else (u.lim=u.lim||{})[k]=S[k]; saveUMach(); } }
   if(k==='hard'){ const h=HB[S.material]; if(h&&(S.hard<h[0]*0.7||S.hard>h[1]*1.3)) toast(`Twardość ${S.hard} ${h[3]} jest daleko poza typowym zakresem ${h[0]}–${h[1]} – sprawdź, czy to dobry materiał.`); } }
 function onMachineChange(oldKey){ const m=machOf(), om=MACH[oldKey]||{}; const msg=[];
-  if(m.user){ Object.assign(S,m.mc||{}); Object.keys(m.lim||{}).forEach(k=>{ if(num(m.lim[k])>0) S[k]=num(m.lim[k]); }); msg.push(`kody M i limity maszyny „${m.n}”`); }
-  else if(m.mc&&m.mc!==om.mc){ Object.assign(S,m.mc); msg.push('kody M ('+(m.mc===MC_HAAS?'Haas':m.mc===MC_MORI?'DMG MORI MAPPS':'typowe Fanuc / Doosan')+')'); }
+  if(m.user){ const u=UMACH.find(x=>x.id===m.uid); S.bld=u&&u.bld||bldDef(m.cs); Object.assign(S,m.mc||{}); Object.keys(m.lim||{}).forEach(k=>{ if(num(m.lim[k])>0) S[k]=num(m.lim[k]); }); msg.push(`kody M i limity maszyny „${m.n}”`); }
+  else if(!BLD[S.bld]||!BLD[S.bld].cs.includes(m.cs)||(m.bld&&m.bld!==S.bld)){ S.bld=m.bld||bldDef(m.cs); if(BLD[S.bld]){ Object.assign(S,BLD[S.bld].mc); msg.push('kody M ('+BLD[S.bld].n+')'); } }
   if(CTRL[m.ctrl].isoOnly&&S.style!=='iso'){ S.style='iso'; }
   if(m.ctrl!==om.ctrl) msg.unshift('format '+CTRL[m.ctrl].short);
   updateBrand(); if(m.user) toast(`Wybrano maszynę „${m.n}”: ustawiono jej kody M i limity.`); else if(msg.length) toast('Ustawiono: '+msg.join(', ')+' – sprawdź kody M w Ustawieniach'); }
@@ -3722,7 +3759,7 @@ function fitBrand(){ const wm=document.querySelector('.brand .wm'), by=document.
   wm.style.fontSize='18.5px'; const a=wm.getBoundingClientRect().width, b=by.getBoundingClientRect().width; if(a>0&&b>0) wm.style.fontSize=Math.max(14,Math.min(30,18.5*b/a)).toFixed(2)+'px'; }
 try{ document.fonts.ready.then(fitBrand); }catch(e){} window.addEventListener('load',fitBrand); window.addEventListener('resize',()=>{ clearTimeout(fitBrand._t); fitBrand._t=setTimeout(fitBrand,150); });
 function updateBrand(){ const m=machOf(), ct=CTRL[m.ctrl];
-  const sub=document.querySelector('.brand .sub'); if(sub) sub.textContent=`${m.user?m.n+' · ':''}Sterowanie ${CSEL[m.cs].n.split(' (')[0]} · ${eqLow(m.eq)}`;
+  const sub=document.querySelector('.brand .sub'); if(sub) sub.textContent=`${m.user?m.n+' · ':''}Sterowanie ${csShort(m.cs)} · ${eqLow(m.eq)}`;
   const dl=$('#dlBtn'); if(dl){ dl.title=m.ctrl==='siemens'?'Pobierz plik .MPF':'Pobierz plik .NC'; dl.setAttribute('aria-label',dl.title); }
   if(ct.isoOnly) S.style='iso'; }
 /* zmiana materiału lub twardości: parametry skrawania wszystkich operacji liczone od nowa (z Cofnij) */
@@ -3786,7 +3823,7 @@ function onSetChange(e,commit){ const t=e.target, k=t.dataset.k; if(!k||!SET_DEF
   if(commit&&['material','hard'].includes(k)&&(S.material!==ms.material||S.hard!==ms.hard)){ const prev={...ms}; onSetChange.ms={material:S.material,hard:S.hard};
     if(OPS.length){ const r=reapplyMaterial();
       setTimeout(()=>toast(`Parametry skrawania przeliczone dla: ${MAT[S.material].n.split('(')[0].trim()}${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''} (${r.n} operacji)${r.swapped?`, ${r.swapped} ${r.swapped===1?'narzędzie zmienione':'narzędzi zmienionych'} na przeznaczone do tego materiału`:''}${r.bad?` – ${r.bad} bez odpowiednika w katalogu, zobacz ostrzeżenia`:''}`,'Cofnij',()=>{ OPS=r.old; S.material=prev.material; S.hard=prev.hard; onSetChange.ms={...prev}; renderAll(); if(VIEW==='set') renderSettings(); }),0); } }
-  if(commit){ if(VIEW==='set'){ if(['machine','umach','csel','equip','material','style','spindle'].includes(k)) renderSettings(); } else renderAll(); if(['machine','umach','csel','equip','style','spindle'].includes(k)) renderAll(); }
+  if(commit){ if(VIEW==='set'){ if(['machine','umach','csel','bld','equip','material','style','spindle','cyc1'].includes(k)) renderSettings(); } else renderAll(); if(['machine','umach','csel','bld','equip','style','spindle'].includes(k)) renderAll(); }
   if(k==='stockD'&&NEWOP){ NEWOP.a.D=S.stockD; if(commit) renderEditor(); }
   if(commit) renderMachBar(); renderAddSel(); renderOut(); save(); }
 ['#setWrap','#machBar'].forEach(id=>{ const el=$(id); el.addEventListener('change',e=>onSetChange(e,true)); el.addEventListener('input',e=>onSetChange(e,false)); });
@@ -3802,7 +3839,7 @@ document.addEventListener('click',e=>{ const t=e.target;
   if(t.id==='tuClear'){ const old=TUSE; TUSE={}; saveTuse(); tuState(); renderEditor(); toast('Wyczyszczono historię narzędzi','Cofnij',()=>{ TUSE=old; saveTuse(); tuState(); renderEditor(); }); return; } });
 document.addEventListener('change',async e=>{ if(e.target.id!=='bkFile') return; const f=e.target.files&&e.target.files[0]; if(!f) return;
   try{ const d=JSON.parse(await f.text()); if(d.app!=='lathelab'&&d.app!=='lynx-generator') throw new Error('to nie jest kopia tego programu');
-    S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?d.OPS:[]; TUSE=d.TUSE||{}; SEL=0; if(Array.isArray(d.UMACH)){ d.UMACH.forEach(u=>{ if(u&&u.id&&u.n&&CSEL[u.cs]&&!UMACH.some(x=>x.id===u.id)) UMACH.push(u); }); saveUMach(); } if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard}; saveTuse(); save(); renderSettings(); tuState(); toast(`Wczytano kopię: ${OPS.length} operacji`); }
+    S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?d.OPS:[]; TUSE=d.TUSE||{}; SEL=0; if(Array.isArray(d.UMACH)){ d.UMACH.map(umMig).forEach(u=>{ if(u&&u.id&&u.n&&CSEL[u.cs]&&!UMACH.some(x=>x.id===u.id)) UMACH.push(u); }); saveUMach(); } sMig(); if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard}; saveTuse(); save(); renderSettings(); tuState(); toast(`Wczytano kopię: ${OPS.length} operacji`); }
   catch(err){ toast('Nie można wczytać pliku: '+(err.message||err)); } e.target.value=''; });
 document.addEventListener('click',e=>{ if(e.target.closest('#mbarTog')||(e.target.closest('#machBar .mbar-t')&&!$('#machBar').classList.contains('open'))){ const o=$('#machBar').classList.toggle('open'); try{ localStorage.setItem('lathelab.mbar',o?'1':'0'); }catch(_){} renderMachBar(); return; } const b=e.target.closest('#stockAll,#stockAllBar,[data-goset]'); if(!b) return; if(b.dataset.goset) setView('set'); else stockAll(); });
 
@@ -4063,10 +4100,10 @@ const MDF={ // pola okna „Moja maszyna”: kody M, które różnią się międ
  clampOn:{l:'Hamulec osi C – zaciśnij',h:'Np. Doosan: M68, Haas: M14.'},clampOff:{l:'Hamulec osi C – zwolnij',h:'Np. Doosan: M69, Haas: M15.'},
  rigid:{l:'Gwintowanie sztywne – kod przed G84',h:'Fanuc / Doosan: zwykle M29. Haas: zostaw puste.'}};
 let MD=null, mdLastFocus=null;
-function mdDefaults(cs){ const c=CSEL[cs], mc=c.mc||{}; const v={}; MCK.forEach(k=>{ v[k]=mc[k]!==undefined?mc[k]:DEF_S[k]; }); v.useClamp=false; v.catcher=true; if(CTRL[c.ctrl].isoOnly) v.rigid=''; return v; }
+function mdDefaults(cs,b){ const c=CSEL[cs], mc=(BLD[b]&&BLD[b].cs.includes(cs)?BLD[b]:BLD[bldDef(cs)]||{}).mc||{}; const v={}; MCK.forEach(k=>{ v[k]=mc[k]!==undefined?mc[k]:DEF_S[k]; }); v.useClamp=false; v.catcher=true; if(CTRL[c.ctrl].isoOnly) v.rigid=''; return v; }
 function mdOpen(id){ mdLastFocus=document.activeElement; const u=id?UMACH.find(x=>x.id===id):null, m=machOf();
-  if(u) MD={id:u.id,v:{n:u.n,cs:u.cs,eq:u.eq,...mdDefaults(u.cs),...(u.mc||{}),maxRpm:S.maxRpm,liveMax:S.liveMax,yLim:S.yLim,...(u.lim||{})},touched:new Set(MCK),del:false,tried:false};
-  else { const cs=m.cs, v={n:'',cs,eq:m.eq,...mdDefaults(cs),maxRpm:S.maxRpm,liveMax:S.liveMax,yLim:S.yLim}; if(!m.user&&(m.mc===CSEL[cs].mc||!CSEL[cs].mc)) MCK.forEach(k=>{ if(S[k]!==undefined&&CSEL[cs].mc) v[k]=S[k]; }); MD={id:null,v,touched:new Set(),del:false,tried:false}; }
+  if(u) MD={id:u.id,v:{n:u.n,cs:u.cs,bld:u.bld||bldDef(u.cs),eq:u.eq,...mdDefaults(u.cs,u.bld),...(u.mc||{}),maxRpm:S.maxRpm,liveMax:S.liveMax,yLim:S.yLim,...(u.lim||{})},touched:new Set(MCK),del:false,tried:false};
+  else { const cs=m.cs, v={n:'',cs,bld:bldFor(cs).includes(S.bld)?S.bld:bldDef(cs),eq:m.eq,...mdDefaults(cs,S.bld),maxRpm:S.maxRpm,liveMax:S.liveMax,yLim:S.yLim}; if(!m.user&&bldFor(cs).length) MCK.forEach(k=>{ if(S[k]!==undefined) v[k]=S[k]; }); MD={id:null,v,touched:new Set(),del:false,tried:false}; }
   $('#machDlg').hidden=false; document.body.classList.add('modal-open'); mdRender(); setTimeout(()=>{ const f=$('#md_n'); if(f) f.focus(); },30); }
 function mdClose(){ MD=null; $('#machDlg').hidden=true; document.body.classList.remove('modal-open'); if(mdLastFocus&&document.contains(mdLastFocus)) mdLastFocus.focus(); }
 const mNum=t=>{ const m=String(t||'').trim().match(/^M\s*0*(\d{1,3})$/i); return m?+m[1]:null; };
@@ -4094,6 +4131,7 @@ function mdRender(){ if(!MD) return; const v=MD.v, vis=mdVis(v), E=MD.tried?mdEr
     <p class="note">Zapisz maszynę pod własną nazwą. Program zapyta tylko o kody M, które różnią się między maszynami (nawet między starszą i nowszą wersją tej samej tokarki). Znajdziesz je w instrukcji maszyny, w rozdziale z listą kodów M.</p>
     <div class="fields">${fld('n','Nazwa maszyny','Widoczna w pasku „Maszyna i materiał”.')}
      <div class="fld"><label for="md_cs">Sterowanie</label><select id="md_cs" data-md="cs">${Object.entries(CSEL).map(([k,x])=>`<option value="${k}" ${k===v.cs?'selected':''}>${esc(x.n)}</option>`).join('')}</select>${c.ex?`<span class="h">${esc(c.ex)}</span>`:''}</div>
+     ${bldFor(v.cs).length>1?`<div class="fld"><label for="md_bld">Producent (wpisuje kody M)</label><select id="md_bld" data-md="bld">${bldFor(v.cs).map(b=>`<option value="${b}" ${b===(v.bld||bldDef(v.cs))?'selected':''}>${esc(BLD[b].n)}</option>`).join('')}</select><span class="h">Kody z tej listy różnią się między modelami – sprawdź je w instrukcji.</span></div>`:''}
      <div class="fld"><label for="md_eq">Wyposażenie</label><select id="md_eq" data-md="eq">${c.eq.map(e=>`<option value="${e}" ${e===vis.eq?'selected':''}>${esc(EQ[e].n)}</option>`).join('')}</select>${c.eq.length<3?`<span class="h">Dla tego sterowania program obsługuje: ${c.eq.map(e=>eqLow(e)).join('; ')}.</span>`:''}</div></div>
     <h3>Limity</h3><div class="fields">${fld('maxRpm','Maks. obroty wrzeciona','Nie więcej, niż pozwala uchwyt.','n')}${vis.live?fld('liveMax','Maks. obroty narzędzi napędzanych','','n'):''}${vis.y?fld('yLim','Zakres osi Y (±)','Z danych technicznych maszyny.','n'):''}</div>
     <h3>Kody M tej maszyny</h3>
@@ -4109,7 +4147,7 @@ function mdSave(){ if(!MD) return; MD.tried=true; const v=MD.v, E=mdErrors(v); i
   const vis=mdVis(v), mc={}; MCK.forEach(k=>{ let x=v[k]; if(typeof x==='string') x=x.trim(); if(['cOn','cOff','liveCW','liveCCW','liveStop','clampOn','clampOff','catchOn','catchOff','rigid'].includes(k)&&typeof x==='string') x=x.toUpperCase().replace(/\s+/g,''); mc[k]=x; });
   mc.cHome=!!v.cHome; mc.useClamp=!!v.useClamp; mc.catcher=!!v.catcher;
   const lim={maxRpm:num(v.maxRpm)}; if(vis.live) lim.liveMax=num(v.liveMax); if(vis.y) lim.yLim=num(v.yLim);
-  const rec={id:MD.id||Date.now().toString(36),n:String(v.n).trim(),cs:v.cs,eq:vis.eq,mc,lim};
+  const rec={id:MD.id||Date.now().toString(36),n:String(v.n).trim(),cs:v.cs,bld:bldFor(v.cs).includes(v.bld)?v.bld:bldDef(v.cs),eq:vis.eq,mc,lim};
   const i=UMACH.findIndex(u=>u.id===rec.id); if(i>=0) UMACH[i]=rec; else UMACH.push(rec); saveUMach();
   const old=S.machine; S.machine='u_'+rec.id; onMachineChange(old); mdClose(); renderAll(); if(VIEW==='set') renderSettings(); }
 function mdDelete(){ if(!MD||!MD.id) return; const id=MD.id, wasAct=S.machine==='u_'+id, m=MACH['u_'+id]; UMACH=UMACH.filter(u=>u.id!==id); saveUMach();
@@ -4124,7 +4162,8 @@ document.addEventListener('input',e=>{ if(!MD) return; const k=e.target.dataset&
   if(MD.tried){ const E=mdErrors(MD.v), f=e.target.closest('.fld'); if(f){ f.classList.toggle('bad',!!E[k]); let s2=f.querySelector('.err'); if(E[k]){ if(!s2){ s2=document.createElement('span'); s2.className='err'; f.insertBefore(s2,f.querySelector('.h')); } s2.textContent=E[k]; } else if(s2) s2.remove(); } } });
 document.addEventListener('change',e=>{ if(!MD) return; const t=e.target, k=t.dataset&&t.dataset.md; if(!k) return;
   if(t.type==='checkbox'){ MD.v[k]=t.checked; mdRender(); const f=document.getElementById(t.id); if(f) f.focus(); return; }
-  if(t.tagName==='SELECT'){ MD.v[k]=t.value; if(k==='cs'){ const d=mdDefaults(t.value); MCK.forEach(x=>{ if(!MD.touched.has(x)) MD.v[x]=d[x]; }); const eqs=CSEL[t.value].eq; if(!eqs.includes(MD.v.eq)) MD.v.eq=MD.v.eq==='y'&&eqs.includes('c')?'c':'t'; }
+  if(t.tagName==='SELECT'){ MD.v[k]=t.value; if(k==='cs'||k==='bld'){ if(k==='cs'&&!bldFor(t.value).includes(MD.v.bld)) MD.v.bld=bldDef(t.value); const d=mdDefaults(MD.v.cs,MD.v.bld); MCK.forEach(x=>{ if(k==='bld'||!MD.touched.has(x)) MD.v[x]=d[x]; }); }
+    if(k==='cs'){ const eqs=CSEL[t.value].eq; if(!eqs.includes(MD.v.eq)) MD.v.eq=MD.v.eq==='y'&&eqs.includes('c')?'c':'t'; }
     mdRender(); const f=document.getElementById(t.id); if(f) f.focus(); } });
 document.addEventListener('keydown',e=>{ if(MD&&e.key==='Escape'){ e.preventDefault(); mdClose(); } if(MD&&e.key==='Enter'&&e.target.dataset&&e.target.dataset.md&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){ e.preventDefault(); mdSave(); } });
 
@@ -4735,7 +4774,7 @@ function gcImport(text){
   let sub2Used=false; { const sw=(String(S.subWcs||'').match(/G\s*(\d+)/i)||[])[1]; if(sw&&new RegExp('\\bG0?'+sw+'\\b').test(all)&&(isMori||machOf().sub)){ let fr=false, mode=0;
     L.forEach(l=>{ if(l.b.skip) return; const g=l.b.G.find(g=>g>=54&&g<=59&&Number.isInteger(g)); if(g!=null) fr=g===+sw;
       if(fr){ sub2Used=true; l.b=mirB(l.b,mode); } l.b.G.forEach(g=>{ if([0,1,2,3].includes(g)) mode=g; }); }); } }
-  const isSie=/\bT\d+\s+D\d+\b|DIAMON|LIMS\s*=|CYCLE\d{2}|\bG95\b|G75\s+FP/.test(all), isHaas=/\bG7[123]\b[^\n]*\bP[\d.]+[^\n]*\bQ[\d.]+[^\n]*\bD[\d.]+|\bM13[345]\b|\bM15[45]\b|\bG186\b/.test(all);
+  const isSie=/\bT\d+\s+D\d+\b|DIAMON|LIMS\s*=|CYCLE\d{2}|\bG95\b|G75\s+FP/.test(all), haasM=/\bM13[345]\b|\bM15[45]\b|\bG186\b/.test(all), isOld=!haasM&&/\bG7[12]\b[^\n]*\bP\d+[^\n]*\bQ\d+[^\n]*\bD\d{2,}(?![\d.])/.test(all)&&/\bT\d{4}\b/.test(all) /* starszy Fanuc: G71 w jednej linii, D w µm, narzędzie T0101 */, isHaas=!isOld&&(haasM||/\bG7[123]\b[^\n]*\bP[\d.]+[^\n]*\bQ[\d.]+[^\n]*\bD[\d.]+/.test(all));
   if(ndNote&&!isSie) notes.push(ndNote);
   if(!L.some(l=>!l.b.skip&&(l.b.G.length||Object.keys(l.b.w).length))) return {ops:[],set,notes:['Nie znaleziono żadnych bloków G-kodu.'],err:true};
   /* ---- nagłówek: numer, nazwa, materiał, maszyna ---- */
@@ -4746,7 +4785,7 @@ function gcImport(text){
     if((m=c.match(/^(?:MATERIAL FI|STOCK DIA) ([\d.]+)/))) set.stockD=+m[1];
     else if((m=c.match(/^MATERIAL:\s*(.+)$/))){ const t=m[1]; const k=Object.keys(MAT).filter(k=>t.startsWith(clean(MAT[k].n))).sort((a,b)=>clean(MAT[b].n).length-clean(MAT[a].n).length)[0]; if(k){ set.material=k; const h=t.slice(clean(MAT[k].n).length).match(/(\d+)/); if(h) set.hard=+h[1]; } }
     else if((m=c.match(/^(?:MASZYNA|MACHINE):\s*(.+)$/))){ const k=Object.keys(EQ).find(k=>clean(EQ[k].n)===m[1].trim()); if(k) set._eq=k; }
-    else if((m=c.match(/^(?:STEROWANIE|CONTROL):\s*(.+)$/))){ const k=Object.keys(CSEL).find(k=>clean(CSEL[k].n.split(' (')[0])===m[1].trim()); if(k) set._cs=k; }
+    else if((m=c.match(/^(?:STEROWANIE|CONTROL):\s*(.+)$/))){ const t=m[1].trim(), k=/MAPPS|MORI/.test(t)?'mitsu':/^FANUC/.test(t)?'fanuc':/^MITSUBISHI/.test(t)?'mitsu':/^MAZAK/.test(t)?'mazak':/^HAAS/.test(t)?'haas':/^SIEMENS/.test(t)?'siemens':/^(ISO|INNE|OTHER)\b/.test(t)?'iso':''; if(k) set._cs=k; if(/MAPPS|MORI/.test(t)) set.bld='dmg'; }
     else if(!(set.stockD>0)&&(m=c.match(/(?:PRET|STOCK|POLFABRYKAT|SUROWKA|MATERIAL|WALEK|BAR)\b.*?(?:FI|D|DIA)\s*=?\s*(\d+(?:\.\d+)?)/))) set.stockD=+m[1]; }));
   /* ---- bloki narzędzi ---- */
   const posW=w=>['X','Z','U','W','Y','V'].some(k=>w[k]!==undefined);
@@ -4837,13 +4876,15 @@ function gcImport(text){
     const d=impShift(a.profile,b.profile,a.p.side!=='ID'); if(!d) return; a.profile=JSON.parse(JSON.stringify(b.profile)); a.p.strat='r'; a.p.du=d.du; a.p.dw=d.dw; a._why='ostatnie przejście to kontur z naddatkiem – przyjęto kontur z operacji wykańczającej'; });
   /* ---- materiał, maszyna, rodzaj kodu ---- */
   if(!(set.stockD>0)){ const ds=ops.filter(o=>['g71','g72','g73','trn','g94','g90','part','cut'].includes(o.type)&&(o.p.side||'OD')!=='ID').map(o=>num(o.p.D)).filter(v=>v>0); if(ds.length){ set.stockD=Math.max(...ds); notes.push(`Ø materiału nie było w programie – przyjęto Ø${F(set.stockD).replace(/\.$/,'')} z dojazdu narzędzi. Sprawdź w pasku „Maszyna i materiał”.`); } }
-  const cur=machOf(); let cs=set._cs||(isMori?'mapps':isSie?'siemens':isHaas?'haas':(CSEL[cur.cs]&&CSEL[cur.cs].ctrl==='fanuc'?cur.cs:(flags.cyc?'fanuc':cur.cs)));
+  const cur=machOf(); let cs=set._cs||(isMori?'mitsu':isSie?'siemens':isHaas?'haas':(CSEL[cur.cs]&&CSEL[cur.cs].ctrl==='fanuc'?cur.cs:(flags.cyc?'fanuc':cur.cs)));
   if(flags.cyc&&CTRL[CSEL[cs].ctrl].isoOnly&&!set._cs&&!isSie) cs='fanuc';
   let eq=set._eq||cur.eq; if(flags.y) eq='y'; else if(flags.live&&eq==='t') eq='c';
-  if(cs==='mapps'&&(flags.sub||isMori)) eq=flags.y||eq==='y'||eq==='sy'?'sy':'sc';
+  if(isMori&&!set.bld) set.bld='dmg';
+  if(cs==='mitsu'&&(flags.sub||isMori)) eq=flags.y||eq==='y'||eq==='sy'?'sy':'sc';
   if(!CSEL[cs].eq.includes(eq)){ if(flags.y&&CSEL.fanuc.eq.includes('y')&&cs!=='haas') { notes.push('Program używa osi Y – wybrano maszynę Fanuc z osią Y.'); cs='fanuc'; } eq=CSEL[cs].eq.includes(eq)?eq:CSEL[cs].eq[CSEL[cs].eq.length-1]; }
   if(cur.user&&cur.cs===cs&&cur.eq===eq) set.machine=S.machine; else set.machine=cs+'_'+eq;
   set.style=flags.cyc&&!CTRL[CSEL[cs].ctrl].isoOnly?'fanuc':'iso';
+  if(CSEL[cs].ctrl==='fanuc'&&flags.cyc) set.cyc1=isOld; if(isOld) notes.push('Cykle G71/G72 zapisane w jednej linii (starsze sterowanie Fanuc) – włączono „Cykle w jednej linii”.');
   if(MACH[set.machine]&&MACH[set.machine].sub){ const cc=codeNum(S.ch2Close), clampAny=L.some(l=>!l.b.skip&&l.b.M.includes(cc)); set.spindle=sub2Used&&!clampAny?'2':'1';
     if(set.spindle==='2') notes.push(`Program na wrzeciono 2 (układ ${S.subWcs}, Z+ w materiał) – ustawiono „Program na wrzeciono: 2”. Wymiary Z odczytano jak dla wrzeciona 1 (odbite), a generator zapisze je z powrotem jako Z+.`); }
   if(isMori) notes.push('Program DMG MORI (MAPPS / Mitsubishi)'+(flags.sub?' z przeciwwrzecionem – przechwyt odczytano jako operację „Przechwyt detalu”, obróbkę w układzie '+S.subWcs+' jako operacje na wrzecionie 2. Pozycja chwytu liczona z „B przy Z0” w Ustawieniach → Przeciwwrzeciono. Bloki, których nie dało się rozpoznać, wstawiono bez zmian.':'.'));
@@ -5232,6 +5273,8 @@ function impUpd(){ if(!IMP) return; const r=IMP.res, pv=$('#impPrev'), ft=$('#im
 function impChanges(s){ const out=[], sty=v=>v==='iso'?'kod rozpisany':'kod z cyklami', f=v=>'Ø'+String(v).replace('.',',');
   if(s.machine&&MACH[s.machine]&&s.machine!==S.machine) out.push(['Maszyna',MACH[S.machine].n,MACH[s.machine].n]);
   const mNew=s.machine&&MACH[s.machine]?MACH[s.machine]:MACH[S.machine]; if(s.style&&!CTRL[mNew.ctrl].isoOnly&&s.style!==S.style) out.push(['Styl kodu',sty(S.style),sty(s.style)]);
+  if(s.bld&&BLD[s.bld]&&s.bld!==S.bld) out.push(['Producent (kody M)',BLD[S.bld]?BLD[S.bld].n:'—',BLD[s.bld].n]);
+  if(s.cyc1!==undefined&&!!s.cyc1!==!!S.cyc1) out.push(['Cykle w jednej linii',S.cyc1?'tak':'nie',s.cyc1?'tak':'nie']);
   if(s.spindle!==undefined&&s.spindle!==''&&String(s.spindle)!==String(S.spindle||'1')) out.push(['Wrzeciono',String(S.spindle||'1'),String(s.spindle)]);
   if(s.stockD>0&&+s.stockD!==+S.stockD) out.push(['Materiał',f(S.stockD),f(s.stockD)]);
   if(s.material&&MAT[s.material]&&s.material!==S.material) out.push(['Gatunek materiału',MAT[S.material].n.split('(')[0].trim(),MAT[s.material].n.split('(')[0].trim()]);
@@ -5244,7 +5287,8 @@ function impApply(mode){ const r=IMP&&IMP.res; if(!r||!r.ops.length) return; con
   const old=S.machine, n=ops.length;
   const ch=mode==='rep'?impChanges(r.set):[], useSet=IMP.useSet!==false;
   if(mode==='rep'){ const s=r.set; ['progNum','progName'].concat(useSet?['stockD','material','hard','spindle']:[]).forEach(k=>{ if(s[k]!==undefined&&s[k]!=='') S[k]=s[k]; });
-    if(useSet&&s.machine&&MACH[s.machine]) S.machine=s.machine; OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
+    if(useSet&&s.machine&&MACH[s.machine]) S.machine=s.machine; if(useSet&&s.cyc1!==undefined) S.cyc1=!!s.cyc1;
+    if(useSet&&s.bld&&BLD[s.bld]&&s.bld!==S.bld&&!machOf().user&&BLD[s.bld].cs.includes(machOf().cs)){ S.bld=s.bld; Object.assign(S,BLD[s.bld].mc); } OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
   else { OPS=OPS.concat(ops); SEL=OPS.length-n; }
   impClose(); setView('prog'); renderAll();
   toast(`Wczytano ${n} ${n===1?'operację':n<5?'operacje':'operacji'} z programu${ch.length?(useSet?` – zmieniono: ${ch.map(c=>c[0].toLowerCase()).join(', ')}`:' – ustawienia bez zmian'):''}. Sprawdź kontury i parametry.`,'Cofnij',()=>{ const d=JSON.parse(snap); const o=S.machine; S=d.S; OPS=d.OPS; SEL=d.SEL; if(o!==S.machine) updateBrand(); renderAll(); }); }
@@ -6488,6 +6532,9 @@ function toCanon(text,ctrl){ const src=String(text).split(/\r?\n/), out=[], ci=[
   const um=v=>String(Math.round(parseFloat(v)*1000));
   src.forEach((line,i)=>{ const put=a=>{ a.forEach(t=>out.push(t)); ci[i]=out.length-1; };
     const m=line.toUpperCase().match(/^\s*(N\d+\s*)?(.*?)\s*(\(.*\))?\s*$/); let nn=m[1]||'', b=m[2]||'';
+    if(ctrl==='fanuc'){ const w=words(b), g=(b.match(/^G(\d+)/)||[])[1], mm=v=>/\./.test(v)?v:String(+v/1000);
+      if((g==='71'||g==='72')&&w.D!=null&&w.P!=null&&w.Q!=null){ put([g==='71'?`G71 U${mm(w.D)} R0.5`:`G72 W${mm(w.D)} R0.5`,`${nn}G${g} P${w.P} Q${w.Q} U${w.U||0} W${w.W||0}${w.F?' F'+w.F:''}`]); return; }
+      if(g==='73'&&w.D!=null&&w.P!=null&&w.Q!=null){ put([`G73 U${w.I||0} W${w.K||0} R${w.D}`,`${nn}G73 P${w.P} Q${w.Q} U${w.U||0} W${w.W||0}${w.F?' F'+w.F:''}`]); return; } }
     if(ctrl==='haas'){ const w=words(b), g=(b.match(/^G(\d+)/)||[])[1];
       if(g==='71'&&w.D!=null&&w.P!=null){ put([`G71 U${w.D} R0.5`,`${nn}G71 P${w.P} Q${w.Q} U${w.U||0} W${w.W||0}${w.F?' F'+w.F:''}`]); return; }
       if(g==='72'&&w.D!=null&&w.P!=null){ put([`G72 W${w.D} R0.5`,`${nn}G72 P${w.P} Q${w.Q} U${w.U||0} W${w.W||0}${w.F?' F'+w.F:''}`]); return; }
@@ -6956,7 +7003,7 @@ setView(VIEW);
 histInit();
 $('#projBtn').addEventListener('click',projOpen);
 document.addEventListener('change',e=>{ if($('#welDlg').hidden) return; const t=e.target;
-  if(t.id==='welCs'){ const c=CSEL[t.value]; $('#welEq').innerHTML=c.eq.map(x=>`<option value="${x}">${esc(EQ[x].n)}</option>`).join(''); $('#welEx').textContent=c.ex||''; }
+  if(t.id==='welCs'){ const c=CSEL[t.value], bs=bldFor(t.value), cur=$('#welEq').value; $('#welEq').innerHTML=c.eq.map(x=>`<option value="${x}"${x===cur?' selected':''}>${esc(EQ[x].n)}</option>`).join(''); $('#welEx').textContent=c.ex||''; $('#welBldF').hidden=bs.length<2; $('#welBld').innerHTML=bs.map(b=>`<option value="${b}"${b===bldDef(t.value)?' selected':''}>${esc(BLD[b].n)}</option>`).join(''); }
   if(t.id==='welOk'){ ['#welEmpty','#welDemo','#welKeep'].forEach(q=>{ const b=$(q); if(b) b.disabled=!t.checked; }); } });
 document.addEventListener('click',e=>{ if($('#welDlg').hidden) return; const t=e.target;
   if(t.closest('#welDemo')){ welApply('demo'); return; } if(t.closest('#welEmpty')){ welApply('empty'); return; } if(t.closest('#welKeep')){ welApply('keep'); return; } if(t.closest('#welLang')) $('#langBtn').click(); });
@@ -7197,32 +7244,47 @@ const CTRL={
   iso:{n:'Other control – ISO without cycles',short:'ISO',isoOnly:true}
 };
 // kody M dla osi C, narzędzi napędzanych i chwytaka – ustawiane przy wyborze maszyny (do sprawdzenia w instrukcji)
-const MC_DOOSAN={cOn:'M35',cOff:'M34',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M68',clampOff:'M69',catchOn:'M73',catchOff:'M74'};
+/* UWAGA: na Doosan, Hwacheon i Takisawa M68/M69 to zacisk/zwolnienie UCHWYTU – hamulec osi C to inne kody (Doosan M89/M90, postprocesor Autodesk Fusion) */
+const MC_DOOSAN={cOn:'M35',cOff:'M34',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M89',clampOff:'M90',catchOn:'M73',catchOff:'M74'};
 /* DMG MORI / Mori Seiki NL–NLX z MAPPS (Mitsubishi M730BM): M45/M245 – oś C wrzeciona 1/2, M46 – koniec osi C (instrukcja NL), SB= – obroty narzędzia napędzanego. Pozostałe kody do potwierdzenia na maszynie. */
 const MC_MORI={cOn:'M45',cOff:'M46',cHome:true,liveCW:'M13',liveCCW:'M14',liveStop:'M15',liveTpl:'SB={S} {M}',rigid:'M29',clampOn:'M68',clampOff:'M69',catchOn:'M73',catchOff:'M74'};
 const MC_HAAS={cOn:'M154',cOff:'M155',cHome:false,liveCW:'M133',liveCCW:'M134',liveStop:'M135',liveTpl:'{M} P{S}',rigid:'',clampOn:'M14',clampOff:'M15',catchOn:'M36',catchOff:'M37'};
 /* Wybór: STEROWANIE + WYPOSAŻENIE. Kody M dla osi C, narzędzi napędzanych i chwytaka zależą od producenta maszyny – domyślne do sprawdzenia. */
-const CSEL={fanuc:{n:'Fanuc 0i-T / 0i-TF / 31i-T (system A)',ctrl:'fanuc',eq:['t','c','y'],mc:MC_DOOSAN,mcCheck:true,ex:'Doosan, Hyundai WIA, Hwacheon, Takisawa, Okuma Genos with Fanuc, DMG Mori NLX with Fanuc…'},
-  haas:{n:'Haas (NGC)',ctrl:'haas',eq:['t','c'],mc:MC_HAAS,ex:'Haas ST, DS'},
-  siemens:{n:'Siemens Sinumerik 840D sl / 828D',ctrl:'siemens',eq:['t'],ex:'DMG Mori CLX, EMCO, Spinner, Index…'},
-  mazak:{n:'Mazak (EIA/ISO program, Fanuc format)',ctrl:'fanuc',eq:['t'],verify:'Mazak (EIA/ISO)',ex:'Mazak QT, Integrex'},
-  mapps:{n:'DMG MORI MAPPS / Mitsubishi M730BM (Fanuc format)',ctrl:'fanuc',eq:['t','c','y','sc','sy'],mc:MC_MORI,mcCheck:true,verify:'DMG MORI MAPPS (Mitsubishi M730BM)',ex:'DMG MORI / Mori Seiki NL, NLX 2500SY, NL2500SMC…'},
-  mitsu:{n:'Mitsubishi M70 / M80 (Fanuc format)',ctrl:'fanuc',eq:['t'],verify:'Mitsubishi',ex:''},
-  iso:{n:'Other control – pure ISO without cycles',ctrl:'iso',eq:['t'],verify:'ISO',ex:'G00/G01/G02/G03/G32'}};
+/* STEROWANIE = rodzina sterowań (format programu). Producent maszyny to osobny wybór (BLD) – tylko kody M. */
+const CSEL={fanuc:{n:'Fanuc (0i, 16i / 18i / 21i, 31i) and compatible',s:'Fanuc',ctrl:'fanuc',eq:['t','c','y'],mcCheck:true,ex:'G-code system A. Also GSK, Syntec, KND. Machines: Doosan, Hyundai WIA, Hwacheon, Takisawa, Nakamura, DMG MORI NLX with Fanuc…'},
+  mitsu:{n:'Mitsubishi (M70 / M80 / M800, DMG MORI MAPPS)',s:'Mitsubishi',ctrl:'fanuc',eq:['t','c','y','sc','sy'],mcCheck:true,verify:'Mitsubishi',ex:'Fanuc-compatible format. Machines: DMG MORI / Mori Seiki NL, NLX with MAPPS, others with Mitsubishi…'},
+  mazak:{n:'Mazak (Smooth, Matrix, 640) – EIA/ISO program',s:'Mazak EIA/ISO',ctrl:'fanuc',eq:['t','c','y'],mcCheck:true,verify:'Mazak (EIA/ISO)',ex:'Program in EIA/ISO mode (not Mazatrol). Mazak QT, QTN, Integrex…'},
+  haas:{n:'Haas (NGC)',s:'Haas',ctrl:'haas',eq:['t','c'],ex:'Haas ST, DS'},
+  siemens:{n:'Siemens Sinumerik 840D sl / 828D',s:'Siemens',ctrl:'siemens',eq:['t'],ex:'DMG Mori CLX, EMCO, Spinner, Index…'},
+  iso:{n:'Other – plain ISO without cycles',s:'ISO',ctrl:'iso',eq:['t'],verify:'ISO',ex:'G00/G01/G02/G03/G32. For controls not on the list: Okuma OSP, Fagor, Heidenhain, older and unknown.'}};
+const csShort=k=>(CSEL[k]||CSEL.fanuc).s;
+/* PRODUCENT MASZYNY → typowe kody M (z postprocesorów Autodesk Fusion dla danej marki; różnią się między modelami – zawsze do sprawdzenia) */
+const BLD={gen:{n:'Other / not sure – typical codes',cs:['fanuc','mitsu'],def:['fanuc'],mc:MC_DOOSAN},
+  doosan:{n:'Doosan / DN Solutions (Puma, Lynx)',cs:['fanuc'],mc:MC_DOOSAN},
+  hwacheon:{n:'Hwacheon (Hi-Tech)',cs:['fanuc'],mc:{...MC_DOOSAN,cOn:'M28',cOff:'M29',liveCW:'M03',liveCCW:'M04',liveStop:'M05',rigid:'M79',clampOn:'M38',clampOff:'M39',catchOn:'M73',catchOff:'M74'}},
+  takisawa:{n:'Takisawa',cs:['fanuc'],mc:{...MC_DOOSAN,cOn:'M76',cOff:'M75',liveCW:'M70',liveCCW:'M71',liveStop:'M72',rigid:'M29',clampOn:'M73',clampOff:'M74',catchOn:'M82',catchOff:'M93'}},
+  dmg:{n:'DMG MORI / Mori Seiki (NL, NLX)',cs:['mitsu','fanuc'],def:['mitsu'],mc:MC_MORI},
+  mazak:{n:'Mazak (QT, Integrex)',cs:['mazak'],def:['mazak'],mc:{cOn:'M200',cOff:'M202',cHome:true,liveCW:'M203',liveCCW:'M204',liveStop:'M205',liveTpl:'{M} S{S}',rigid:'M29',clampOn:'M210',clampOff:'M212',catchOn:'M48',catchOff:'M49'}},
+  haas:{n:'Haas',cs:['haas'],def:['haas'],mc:MC_HAAS}};
+const bldFor=cs=>Object.keys(BLD).filter(b=>BLD[b].cs.includes(cs)), bldDef=cs=>Object.keys(BLD).find(b=>(BLD[b].def||[]).includes(cs))||bldFor(cs)[0]||'';
 const eqLow=e=>{ const n=(EQ[e]||EQ.t).n; return n; };
 const EQ={t:{n:'Turning only',live:false,y:false},c:{n:'C axis + live tools',live:true,y:false},y:{n:'Y axis + C axis + live tools',live:true,y:true},
   sc:{n:'Sub-spindle + C axis + live tools',live:true,y:false,sub:true},sy:{n:'Sub-spindle + Y axis + C + live tools',live:true,y:true,sub:true}};
 const MACH={};
-Object.entries(CSEL).forEach(([ck,c])=>c.eq.forEach(e=>{ MACH[ck+'_'+e]={n:`${c.n.split(' (')[0]} – ${eqLow(e)}`,cs:ck,eq:e,ctrl:c.ctrl,live:EQ[e].live,y:EQ[e].y,sub:!!EQ[e].sub,mc:c.mc,mcCheck:c.mcCheck,verify:c.verify}; }));
-const MACH_OLD={l2100:'fanuc_t',l2100m:'fanuc_c',l2100y:'fanuc_y',l2100ly:'fanuc_y',puma:'fanuc_t',pumam:'fanuc_c',pumay:'fanuc_y',fan:'fanuc_t',fanm:'fanuc_c',fany:'fanuc_y',mazak:'mazak_t',mitsu:'mitsu_t',haas10:'haas_t',haas20:'haas_t',haas30:'haas_t',haasm:'haas_c',sie:'siemens_t',iso:'iso_t'};
-Object.entries(MACH_OLD).forEach(([o,n])=>{ MACH[o]={...MACH[n],alias:n}; }); // zgodność ze starymi zapisami
+Object.entries(CSEL).forEach(([ck,c])=>c.eq.forEach(e=>{ MACH[ck+'_'+e]={n:`${c.s} – ${eqLow(e)}`,cs:ck,eq:e,ctrl:c.ctrl,live:EQ[e].live,y:EQ[e].y,sub:!!EQ[e].sub,mcCheck:c.mcCheck,verify:c.verify}; }));
+const MACH_OLD={mapps_t:'mitsu_t',mapps_c:'mitsu_c',mapps_y:'mitsu_y',mapps_sc:'mitsu_sc',mapps_sy:'mitsu_sy',l2100:'fanuc_t',l2100m:'fanuc_c',l2100y:'fanuc_y',l2100ly:'fanuc_y',puma:'fanuc_t',pumam:'fanuc_c',pumay:'fanuc_y',fan:'fanuc_t',fanm:'fanuc_c',fany:'fanuc_y',mazak:'mazak_t',mitsu:'mitsu_t',haas10:'haas_t',haas20:'haas_t',haas30:'haas_t',haasm:'haas_c',sie:'siemens_t',iso:'iso_t'};
+Object.entries(MACH_OLD).forEach(([o,n])=>{ MACH[o]={...MACH[n],alias:n,...(/^mapps_/.test(o)?{bld:'dmg'}:{})}; }); // zgodność ze starymi zapisami
 /* MASZYNY OPERATORA: sterowanie + wyposażenie + kody M, które różnią się między maszynami (zapis w przeglądarce) */
 const MCK=['cOn','cOff','cHome','liveCW','liveCCW','liveStop','liveTpl','rigid','clampOn','clampOff','useClamp','catcher','catchOn','catchOff'], LIMK=['maxRpm','liveMax','yLim','threadMaxF','rapid'];
-let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lathelab.mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
+const umMig=u=>{ if(u&&u.cs==='mapps'){ u.cs='mitsu'; u.bld=u.bld||'dmg'; } return u; }; /* dawne „sterowanie” DMG MORI MAPPS = Mitsubishi + producent DMG MORI */
+let UMACH=[]; try{ UMACH=JSON.parse(localStorage.getItem('lathelab.mach')||'[]'); if(!Array.isArray(UMACH)) UMACH=[]; UMACH=UMACH.map(umMig).filter(u=>u&&u.id&&u.n&&CSEL[u.cs]); }catch(e){ UMACH=[]; }
 function regUMach(){ Object.keys(MACH).forEach(k=>{ if(k.startsWith('u_')) delete MACH[k]; });
   UMACH.forEach(u=>{ const c=CSEL[u.cs]; if(!c) return; const eq=c.eq.includes(u.eq)?u.eq:'t'; MACH['u_'+u.id]={n:u.n,cs:u.cs,eq,ctrl:c.ctrl,live:EQ[eq].live,y:EQ[eq].y,sub:!!EQ[eq].sub,mc:u.mc||{},mcCheck:false,verify:c.verify,user:true,uid:u.id,lim:u.lim||{}}; }); }
 function saveUMach(){ try{ localStorage.setItem('lathelab.mach',JSON.stringify(UMACH)); }catch(e){} regUMach(); }
 regUMach();
+/* zapis sprzed wersji 1.3: maszyny „mapps_*” → Mitsubishi + producent DMG MORI; brak producenta → domyślny dla sterowania (kody M zostają jak były) */
+function sMig(){ if(/^mapps_/.test(S.machine)) S.bld='dmg'; /* identyfikator mapps_* istniał tylko przed 1.3 (bez pola bld) */ if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t';
+  const m=MACH[S.machine]; if(m.user){ const u=UMACH.find(x=>x.id===m.uid); S.bld=u&&u.bld||bldDef(m.cs); } else if(!bldFor(m.cs).includes(S.bld)) S.bld=bldDef(m.cs); }
 const ctrlOf=()=>(MACH[S.machine]||MACH.fanuc_t).ctrl;
 const machOf=()=>MACH[S.machine]||MACH.fanuc_t;
 /* operacja na wrzecionie 2: cały program na przeciwwrzeciono albo operacja przeniesiona po przechwycie */
@@ -7230,8 +7292,8 @@ const opSp2=(op,Sx,m)=>{ Sx=Sx||S; m=m||MACH[Sx.machine]||MACH.fanuc_t; return !
 
 const DEF_S = {
   machine:'fanuc_t', hard:200, siHomeX:'G75 FP=1 X1=0', siHomeZ:'G75 FP=1 Z1=0', progNum:1001, progName:'PART', material:'c45', stockD:50, maxRpm:3500, liveMax:5000, yLim:52.5,
-  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000,
-  cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', clampOn:'M68', clampOff:'M69', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
+  style:'iso', wcs:'G54', home:'sep', dir:'M03', nums:false, step:10, comments:true, explain:true, optStop:true, threadMaxF:3000, rapid:30000, cyc1:false, bld:'gen',
+  cOn:'M35', cOff:'M34', cHome:true, liveCW:'M13', liveCCW:'M14', liveStop:'M15', liveTpl:'{M} S{S}', rigid:'M29', clampOn:'M89', clampOff:'M90', useClamp:false, catcher:true, catchOn:'M73', catchOff:'M74',
   // przeciwwrzeciono (DMG MORI NL/NLX SY – MAPPS): kody do potwierdzenia na maszynie
   sp2CW:'M203', sp2CCW:'M204', sp2Stop:'M205', c2On:'M245', ch2Close:'M210', ch2Open:'M211', syncOn:'G114.1 H1 D-2', syncOff:'G113', bHome:'G330', subWcs:'G55', spindle:'1', bWork:-200, bAtZ0:-720, subFz:0.5, bFeed:1000, subChuckD:210, subEnd:'m00'
 };
@@ -8913,7 +8975,7 @@ function kpi(type,a,x){ const op=mkTemp(type,a); op.cat=x.cat; catApply(op,true)
 function needEqHTML(cy,m){ const need=cy.needSub?(m.y?'sy':'sc'):cy.needY?(m.sub?'sy':'y'):(m.sub?'sc':'c'), eqs=CSEL[m.cs].eq, can=eqs.includes(need);
   const what=cy.needSub?'sub-spindle (DMG MORI MAPPS with sub-spindle)':cy.needY?'a Y axis (and a C axis and live tools)':'a C axis and live tools';
   let act; if(m.user) act=can?`<button class="btn sm" data-medit="1">✎ Edit machine “${esc(m.n)}”</button> and change the equipment to “${esc(EQ[need].n)}”.`:`The control of this machine supports only: ${eqs.map(e=>eqLow(e)).join(', ')}.`;
-  else act=can?`<button class="btn sm" data-equip="${need}">Switch the equipment to: ${esc(EQ[need].n)}</button>`:`For the control ${esc(CSEL[m.cs].n.split(' (')[0])} the program supports equipment: ${eqs.map(e=>eqLow(e)).join('; ')}. Change the control in the “Machine and material” bar.`;
+  else act=can?`<button class="btn sm" data-equip="${need}">Switch the equipment to: ${esc(EQ[need].n)}</button>`:`For the control ${esc(csShort(m.cs))} the program supports equipment: ${eqs.map(e=>eqLow(e)).join('; ')}. Change the control in the “Machine and material” bar.`;
   return `<div class="w bad needeq" style="margin-bottom:10px">This operation requires ${what}, and the selected machine is: ${esc(eqLow(m.eq))}. ${act}</div>`; }
 function renderNewOp(){ const ed=$('#editor'), n=NEWOP, cy=CY[n.type], a=n.a, mach=MACH[S.machine];
   const qs=(NQ[n.type]||[]).filter(k=>!(k==='side'&&['g72','g73','g94'].includes(n.type))&&!(k==='Db'&&a.side!=='ID')&&!(n.type==='key'&&['W','depth'].includes(k)&&a.kstd!=='own'));
@@ -9301,7 +9363,7 @@ function generate(S,ops){
   out.push({t:'%',fix:true});
   out.push({t:`O${String(Math.round(S.progNum)).padStart(4,'0')}${cm(S.progName)}`,fix:true});
   c.C('LATHELAB '+APP_VER);
-  c.C('CONTROL: '+CSEL[mach.cs].n.split(' (')[0]); c.C('MACHINE: '+EQ[mach.eq].n); c.C(`MATERIAL: ${MAT[S.material].n}${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''}`); c.C(`STOCK DIA ${F(S.stockD)} MM`);
+  c.C('CONTROL: '+csShort(mach.cs)); c.C('MACHINE: '+EQ[mach.eq].n); c.C(`MATERIAL: ${MAT[S.material].n}${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''}`); c.C(`STOCK DIA ${F(S.stockD)} MM`);
   if(c.iso) c.C('EXPANDED ISO CODE - NO CANNED CYCLES');
   out.push({t:'G18 G21 G40 G80 G97 G99'+ex('ZX, MM, NO COMP., FEED MM/REV')});
   const sub2=mach.sub&&S.spindle==='2', bW=mach.sub?num(S.bWork):0; let lastSp2=false, movedB=false;
@@ -9317,7 +9379,7 @@ function generate(S,ops){
     if(op.type==='tapz'&&CT.isoOnly){ c.warn('Tapping cannot be written without the G84 cycle – operation skipped. On this control program it by hand (Custom G-code block).','bad'); return; }
     if(['g84','g88'].includes(op.type)&&(ctrl==='haas'||CT.isoOnly)){ c.warn(ctrl==='haas'?'Live tool tapping on Haas needs G95/G186 cycles that depend on the machine version – operation skipped. Program it by hand (Custom G-code block).':'Tapping cannot be written without a control cycle – operation skipped.','bad'); return; }
     if(op.cat){ const d=catData(op); if(d&&!d.ok) c.warn(`Tool ${catLabel(op.cat)} is not intended for material ${MAT[S.material].iso} (${MAT[S.material].n.split('(')[0].trim()}). Choose another one in “Tool from catalogue” – the data comes from the material table.`,'warn',{k:'tool'}); }
-    const isoSave=c.iso; if(ctrl==='haas'&&['g83','g87'].includes(op.type)) c.iso=true; // wiercenie rozpisane G00/G01 – jednoznaczne na Haas
+    const isoSave=c.iso; if(ctrl==='haas'&&['g83','g87'].includes(op.type)) c.iso=true; if(ctrl==='fanuc'&&S.cyc1&&['g74','g75','g76','g83','g87'].includes(op.type)) c.iso=true; if(ctrl==='fanuc'&&S.cyc1&&op.type==='g71'){ try{ if(analyzeContour(op).undercut) c.iso=true; }catch(_){} } /* typ II – tylko rozpisany */ /* starsze sterowania: cykle wiercenia/rowków/gwintu rozpisane */ // wiercenie rozpisane G00/G01 – jednoznaczne na Haas
     if(cy.kind!=='raw'){ const s2=opSp2(op,S,mach); if(s2&&!lastSp2&&bW){ c.C('SPINDLE 2 TO MACHINING POSITION'); out.push({t:`G00 B${F(bW)}`+ex('SP 2 - OFFSET POSITION '+S.subWcs)}); movedB=true; } lastSp2=s2; }
     try{ const rp=resolveParams(op,S);
       // planowanie czoła po innych operacjach: start nad rzeczywistym materiałem (np. czoło na gotowo po zgrubnym toczeniu), a nie nad Ø pręta
@@ -9334,14 +9396,14 @@ function generate(S,ops){
     out.push({t:S.ch2Open+ex('SP 2 OPEN - PART DROPS')}); }
   else if(movedB&&S.bHome) out.push({t:S.bHome+ex('SP 2 HOME')});
   out.push({t:'M30'+ex('END OF PROGRAM')}); out.push({t:'%',fix:true});
-  if(!mach.mc||mach.mcCheck){ const has=m=>m&&out.some(l=>!l.cmt&&new RegExp('^'+m.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(l.t)), used=[];
+  if(!mach.user&&mach.ctrl!=='haas'){ const has=m=>m&&out.some(l=>!l.cmt&&new RegExp('^'+m.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(l.t)), used=[];
     if(has(S.catchOn)) used.push(`${S.catchOn}/${S.catchOff} – parts catcher (when parting)`);
     if(has(S.cOn)) used.push(`${S.cOn}/${S.cOff} – C axis on/off`);
     if(has(S.liveCW)||has(S.liveCCW)) used.push(`${S.liveCW}/${S.liveCCW}/${S.liveStop} – live tools`);
     if(has(S.clampOn)) used.push(`${S.clampOn}/${S.clampOff} – C-axis brake`);
     if(mach.sub&&ops.some(o=>o.type==='xfer'||opSp2(o,S,mach))) used.push(`${S.sp2CW}/${S.sp2CCW}/${S.sp2Stop} – spindle 2, ${S.ch2Close}/${S.ch2Open} – spindle 2 chuck, ${S.syncOn} / ${S.syncOff} – synchronization, ${S.bHome} – spindle 2 home`);
-    const mcKey=S.machine+'|'+used.join(';'); /* operator potwierdził te kody – ostrzeżenie wraca dopiero, gdy zmieni się maszyna albo kody */
-    if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`The program uses M codes: ${used.join('; ')}. ${mach.cs==='mapps'?'Codes for DMG MORI MAPPS were taken from available descriptions (M45/M245/M46 – from the NL manual), the rest must be confirmed on your machine.':'These are typical codes (e.g. Doosan) – your machine may use different ones.'} Check them in the machine manual (M code list) and correct them in Settings → M codes if needed.${has(S.catchOn)?' If the machine has no parts catcher, switch off the catcher option in the parting operation.':''}`,lvl:'warn'}); }
+    const mcKey=S.machine+'|'+(S.bld||'')+'|'+used.join(';'); /* operator potwierdził te kody – ostrzeżenie wraca dopiero, gdy zmieni się maszyna albo kody */
+    if(used.length&&!(S.mcOk&&S.mcOk[mcKey])) warns.push({op:-1,ack:mcKey,m:`The program uses M codes: ${used.join('; ')}. ${S.bld==='dmg'?'DMG MORI codes are taken from available descriptions (M45/M245/M46 – from the NL manual), the rest must be confirmed on your machine.':BLD[S.bld]&&S.bld!=='gen'?`These are typical codes for the brand ${BLD[S.bld].n.split(' (')[0]} (from CAM post-processors) – they differ between models.`:'These are typical codes (e.g. Doosan) – your machine may use different ones.'} Check them in the machine manual (M code list) and correct them in Settings → M codes if needed.${has(S.catchOn)?' If the machine has no parts catcher, switch off the catcher option in the parting operation.':''}`,lvl:'warn'}); }
   threadChamferCheck(ops).forEach(w=>warns.push(w));
   if(mach.verify) warns.push({op:-1,m:mach.ctrl==='iso'?'ISO code without cycles: only G00/G01/G02/G03/G32 moves. Run the first program in the control\'s graphics mode or dry.':`${mach.verify}: the program is written in Fanuc format (G71, G76 cycles etc.). This control usually accepts it, but it has not been checked on a machine. Run the first program in the control's graphics mode or dry (Dry Run).`,lvl:'warn'});
   // WRZECIONO 2: detal odwrócony – lustro Z (Z+ w materiał), G02↔G03, G41↔G42
@@ -9355,7 +9417,7 @@ function generate(S,ops){
     if((S.nums?n:lbn)>99999) warns.push({op:-1,m:'Block numbers exceed N99999.',lvl:'bad'});
     return list.map((l,i)=>{ const t=l.t.replace(/\{(L\d+)\}/g,(_,k)=>map[k]); return (nn[i]?`N${nn[i]} `:'')+t; }); }
   const canon=numberize(out);
-  const post=ctrl==='haas'?haasPost(out,S):ctrl==='siemens'?siePost(out,S):null;
+  const post=ctrl==='haas'?haasPost(out,S):ctrl==='siemens'?siePost(out,S):ctrl==='fanuc'&&S.cyc1&&S.style==='fanuc'?oldPost(out,S):null;
   if(!post) return {lines:canon,canon,map:null,ops:out.map(e=>e.op),cops:out.map(e=>e.op),warns,infos};
   post.msgs.forEach(m=>warns.push({op:-1,m:m.m,lvl:m.lvl}));
   const lines=numberize(post.list); if(S.nums&&ctrl==='siemens') {} // N dozwolone także na Siemens
@@ -9363,6 +9425,21 @@ function generate(S,ops){
 }
 /* ===== post-procesory ===== */
 function splitC(t){ const m=String(t).match(/^(.*?)((?:\s*\([^()]*\))*)$/); return [m[1].trim(),m[2]||'']; }
+/* starsze Fanuc (0-T, 6T, 10T–15T): G71/G72/G73 w jednym bloku; D w µm bez kropki (G71/G72), liczba podziałów (G73) */
+function oldPost(out,S){ const list=[], msgs=[]; let n71=0; const um=v=>String(Math.round(+v*1000));
+  const nextCode=i=>{ let j=i+1; while(j<out.length&&out[j].cmt) j++; return j; };
+  for(let i=0;i<out.length;i++){ const e=out[i];
+    if(e.cmt||e.t==='%'){ list.push({...e,ci:i}); continue; }
+    let [code,cm]=splitC(e.t), m, n;
+    const pair=(re1,re2,build)=>{ if(!(m=code.match(re1))) return false; const j=nextCode(i); if(j>=out.length) return false; const [c2,cm2]=splitC(out[j].t);
+      if(!(n=c2.match(re2))) return false; for(let k=i+1;k<j;k++) list.push({...out[k],ci:k}); list.push({...out[j],t:build(m,n,out[j])+cm2,ci:j}); n71++; i=j; return true; };
+    if(pair(/^G71 U(\S+) R(\S+)$/,/^G71 (P\{L\d+\} Q\{L\d+\}) U(\S+) W(\S+) F(\S+)$/,(m,n,o)=>{ if(o.t2) msgs.push({lvl:'bad',m:'A contour with an undercut (pocket) needs G71 type II, which older controls do not have. Switch the program format to “Expanded” or turn off one-line cycles.'}); return `G71 ${n[1]} U${n[2]} W${n[3]} D${um(m[1])} F${n[4]}`; })) continue;
+    if(pair(/^G72 W(\S+) R(\S+)$/,/^G72 (P\{L\d+\} Q\{L\d+\}) U(\S+) W(\S+) F(\S+)$/,(m,n)=>`G72 ${n[1]} U${n[2]} W${n[3]} D${um(m[1])} F${n[4]}`)) continue;
+    if(pair(/^G73 U(\S+) W(\S+) R(\d+)$/,/^G73 (P\{L\d+\} Q\{L\d+\}) U(\S+) W(\S+) F(\S+)$/,(m,n)=>`G73 ${n[1]} I${m[1]} K${m[2]} U${n[2]} W${n[3]} D${m[3]} F${n[4]}`)) continue;
+    if(/^G7[1-6] [URW]/.test(code)&&!/^G7[0-6] .*[XZP]/.test(code)) msgs.push({lvl:'bad',m:`Block “${code}” was not rewritten to one line – do not run the program, report this case.`});
+    list.push({...e,ci:i}); }
+  if(n71) msgs.push({lvl:'warn',m:'One-line cycles: the retract after each pass (R from the former first block) is set by a control parameter. Run the first program dry (Dry Run, Single Block).'});
+  return {list,msgs}; }
 function haasPost(out,S){ const list=[], msgs=[], used=new Set(); const Fm=v=>F(+v/1000);
   const nextCode=i=>{ let j=i+1; while(j<out.length&&out[j].cmt) j++; return j; };
   for(let i=0;i<out.length;i++){ const e=out[i];
@@ -9431,8 +9508,9 @@ function resolveParams(op,S){ const cy=CY[op.type], p={}; cy.fields.forEach(f=>{
 /* ================== STAN ================== */
 let S={...DEF_S}, OPS=[], SEL=0, VIEW='prog';
 /* WERSJA PROGRAMU – zmieniaj przy każdej publikacji z nowymi funkcjami; trafia do nagłówka G-kodu i okna „O programie” */
-const APP_VER='1.2', APP_DATE='2026-12-05';
+const APP_VER='1.3', APP_DATE='2026-12-05';
 const CHANGES=[
+ {v:'1.3',d:'2026-12-05',it:['Machine selection: control first (Fanuc, Mitsubishi, Mazak, Haas, Siemens, other ISO), then the machine builder – it sets the M-codes (C axis, live tools, brake, parts catcher)','Builders: Doosan, Hwacheon, Takisawa, DMG MORI, Mazak, Haas or typical codes','Safety: the C-axis brake on Doosan is M89/M90 (there M68/M69 clamp/unclamp the chuck)','Older Fanuc (0-T, 0i-TA, 18T): option for one-block G71/G72/G73 cycles','G-code import recognizes the old cycle format and the DMG MORI builder']},
  {v:'1.2',d:'2026-12-05',it:['Calculators in the Cheat sheet tab: speed and feed, roughness → feed, threads (M, MF, UNC, UNF, G, Tr – diameters, depth, tap drill, 3-wire measurement, adding the thread to the program), ISO 286 tolerances with wear offset, taper and chamfer, cutting power, time and quote, hardness','Phone: tabs in one row, fixes for 320 px screens']},
  {v:'1.1',d:'2026-12-05',it:['Field checks: empty or zero Vc, feed and depth are errors (instead of S0/F0 in the program), values many times the recommended ones – warning','The simulator detects a thread in solid material (before the diameter is turned or without a hole)','Undo / Redo for all changes (Ctrl+Z / Ctrl+Shift+Z)','Projects: new program, list of recent programs, saving and opening a .lathelab file','Setup sheet to print / PDF: tools, offsets, operation times, checklist','Find a command (Ctrl+K or the magnifier in the header)','Welcome screen on first start: machine, material, bar and safety rules','“Clear” without a prompt, with an Undo button; an empty program stays empty after a reload','G-code import shows which settings will change and lets you keep yours','Operations not available on the selected machine are greyed out with the reason','Machine rapid rate in the settings (cycle time)','Calculator: correct Ra and Rz roughness formula, nose radius as a field','Program version in the G-code header']},
  {v:'1.0',d:'2026-11',it:['English version (language from the browser, PL/EN button)','G-code import with comments in both languages']}];
@@ -9444,7 +9522,7 @@ function projName(){ return `O${String(Math.round(S.progNum)).padStart(4,'0')} $
 function projKeep(){ if(!OPS.length) return; if(!S.projId) S.projId='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const {demoSig,demoLang,...s2}=S, a=projList().filter(x=>x.id!==S.projId); a.unshift({id:S.projId,name:projName(),n:OPS.length,date:new Date().toISOString(),S:s2,OPS:JSON.parse(JSON.stringify(OPS))}); projStore(a); }
 function projLoad(d,msg){ const old=S.machine; S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?JSON.parse(JSON.stringify(d.OPS)):[]; SEL=0; NEWOP=null;
-  if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard};
+  sMig(); if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard};
   projClose(); setView('prog'); renderAll(); if(old!==S.machine) updateBrand(); toast(msg); }
 function projFile(){ return JSON.stringify({app:'lathelab',type:'project',ver:1,appVer:APP_VER,S:(({demoSig,demoLang,...x})=>x)(S),OPS},null,1); }
 function projOpen(){ projOpen.last=document.activeElement; projRender(); $('#projDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const x=$('#projX'); if(x) x.focus(); },30); }
@@ -9485,6 +9563,7 @@ function welOpen(){ const own=OPS.length>0&&S.demoSig!==demoSig(), m=machOf(), c
    <p>The program writes G-code for CNC lathes from simple operations: turning, grooves, threads, drilling, live tools. First tell us what you work on – you can change everything later in Settings.</p>
    <div class="fields">
     <div class="fld wide"><label for="welCs">Control</label><select id="welCs">${Object.entries(CSEL).map(([k,c])=>opt(k,c.n,k===cs)).join('')}</select><span class="h" id="welEx">${esc((CSEL[cs]||{}).ex||'')}</span></div>
+    <div class="fld wide" id="welBldF"${bldFor(cs).length<2?' hidden':''}><label for="welBld">Machine builder</label><select id="welBld">${bldFor(cs).map(b=>opt(b,BLD[b].n,b===(bldFor(cs).includes(S.bld)?S.bld:bldDef(cs)))).join('')}</select><span class="h">Sets the typical M-codes of this brand (C axis, live tools, parts catcher) – to be checked in the machine manual.</span></div>
     <div class="fld wide"><label for="welEq">Equipment</label><select id="welEq">${eqs.map(e=>opt(e,EQ[e].n,e===m.eq)).join('')}</select></div>
     <div class="fld"><label for="welMat">Material</label><select id="welMat">${['P','M','K','N','S','H'].flatMap(g=>Object.entries(MAT).filter(([k,v])=>v.iso===g).map(([k,v])=>opt(k,`${v.iso} · ${v.n}`,k===S.material))).join('')}</select></div>
     <div class="fld"><label for="welD">Bar Ø</label><div class="in"><input id="welD" type="number" step="any" inputmode="decimal" value="${esc(S.stockD)}"><span class="u">mm</span></div></div>
@@ -9495,7 +9574,7 @@ function welOpen(){ const own=OPS.length>0&&S.demoSig!==demoSig(), m=machOf(), c
   $('#welDlg').hidden=false; document.body.classList.add('modal-open'); setTimeout(()=>{ const c=$('#welCs'); if(c) c.focus(); },30); }
 function welApply(mode){ const demo=mode==='demo'; const cs=$('#welCs').value, eq=$('#welEq').value, d=num($('#welD').value), mat=$('#welMat').value, old=S.machine;
   if(MAT[mat]&&mat!==S.material){ S.material=mat; if(HB[mat]) S.hard=HB[mat][2]; onSetChange.ms={material:S.material,hard:S.hard}; }
-  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; if(old!==S.machine) onMachineChange(old);
+  if(d>0) S.stockD=d; const k=cs+'_'+eq; if(MACH[k]) S.machine=k; const bl=($('#welBld')||{}).value; if(bl&&BLD[bl]&&BLD[bl].cs.includes(cs)&&bl!==S.bld){ S.bld=bl; Object.assign(S,BLD[bl].mc); } if(old!==S.machine) onMachineChange(old);
   try{ localStorage.setItem(WEL_KEY,JSON.stringify({v:APP_VER,t:new Date().toISOString()})); }catch(e){}
   $('#welDlg').hidden=true; document.body.classList.remove('modal-open');
   if(demo){ const D=S.stockD; loadDemo(false); if(S.stockD!==D) toast('The example (M30×1.5 bushing) is for a Ø50 bar. You can change your bar Ø in Settings.'); }
@@ -9526,7 +9605,7 @@ function histGo(d){ const j=HIST.i+d; if(j<0||j>=HIST.list.length) return false;
   try{ S=cur.S; OPS=cur.OPS; SEL=Math.min(cur.SEL||0,Math.max(0,OPS.length-1)); NEWOP=null; renderAll(); if(VIEW==='set') renderSettings(); if(oldM!==S.machine) updateBrand(); } finally { HIST.off=false; }
   histBtns(); toast(d<0?'Undone':'Redone'); return true; }
 function histInit(){ HIST.list=[histSnap()]; HIST.i=0; HIST.ready=true; histBtns(); }
-function load(){ try{const d=JSON.parse(localStorage.getItem('lathelab.v1')||'null'); if(d){S={...DEF_S,...d.S}; if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
+function load(){ try{const d=JSON.parse(localStorage.getItem('lathelab.v1')||'null'); if(d){S={...DEF_S,...d.S}; sMig(); if(!(d.S&&d.S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2];OPS=d.OPS||[];SEL=d.SEL||0;VIEW=d.VIEW||'prog'; if(!d.iso1) S.style='iso'; /* nowa wartość domyślna: kod rozpisany (jednorazowo dla starszych zapisów) */ return true;}}catch(e){} return false; }
 let uid=1;
 function freeTool(){ const used=new Set(OPS.filter(o=>CY[o.type]&&CY[o.type].kind!=='raw').map(o=>+o.tool)); for(let t=1;t<=12;t++) if(!used.has(t)) return t; return 12; }
 function newOp(type){ const cy=CY[type]; const op={id:Date.now()+(uid++),type,tool:1,off:1,tdesc:'',dir:cy.kind==='live'?'CW':S.dir,p:{}};
@@ -9661,9 +9740,11 @@ function renderEditor(){
   h+=`<div class="calc" id="calc"></div></div>`;
   ed.innerHTML=h;
 }
+const OLDFMT={g71:'G71 P(ns) Q(nf) U(Δu) W(Δw) D(Δd in µm, no decimal point) F(f)',g72:'G72 P(ns) Q(nf) U(Δu) W(Δw) D(Δd in µm, no decimal point) F(f)',g73:'G73 P(ns) Q(nf) I(Δi) K(Δk) U(Δu) W(Δw) D(number of passes) F(f)',g74:'Expanded: G00 / G01 with retract',g75:'Expanded: G00 / G01 with retract',g76:'Expanded: G32 for each pass'};
 const HAASFMT={g71:'G71 P(ns) Q(nf) U(Δu) W(Δw) D(Δd) F(f) [R1 = type II]',g72:'G72 P(ns) Q(nf) U(Δu) W(Δw) D(Δd) F(f)',g73:'G73 P(ns) Q(nf) U(Δu) W(Δw) I(Δi) K(Δk) D(number of passes) F(f)',
   g74:'G74 Z(bottom) K(Z peck in mm) F(f)',g75:'G75 X(bottom) [Z(end)] I(X step in mm) [K(Z shift in mm)] F(f)',g76:'G76 X(bottom) Z(end) K(thread height) D(1st pass) F(pitch) A(angle) P1',g90:'G90 X Z [I(taper)] F',g92:'G92 X Z [I(taper)] F'};
 function ctrlNote(t){ const c=ctrlOf();
+  if(c==='fanuc'&&S.cyc1&&S.style==='fanuc'&&OLDFMT[t]) return `<p class="note"><b>One-line cycles (older control):</b></p><pre>${esc(OLDFMT[t])}</pre>`;
   if(c==='haas'&&HAASFMT[t]) return `<p class="note"><b>On Haas the program gets the single-block format:</b></p><pre>${esc(HAASFMT[t])}</pre>`;
   if(c==='haas'&&['g83','g87'].includes(t)) return '<p class="note"><b>Haas:</b> drilling is written as G00/G01 moves (no cycle) – unambiguous on every control version.</p>';
   if(c==='siemens') return '<p class="note"><b>Siemens:</b> the cycle is expanded into G0/G1/G2/G3 moves (arcs with CR=), the thread – G33 Z.. K(pitch).</p>';
@@ -9838,8 +9919,9 @@ function renderAll(){ updateBrand(); renderStyleSeg(); renderMachBar(); renderAd
 /* ================== USTAWIENIA ================== */
 const SET_DEF={
  machine:{l:'Machine (internal)',t:'s',o:Object.keys(MACH).map(k=>[k,MACH[k].n])},
- csel:{l:'Control',t:'s',o:Object.entries(CSEL).map(([k,c])=>[k,c.n]),h:'The program format depends on the control (Fanuc / Haas / Siemens / ISO). Example machines: '+Object.values(CSEL).map(c=>c.ex).filter(Boolean).join('; ')+'.'},
+ csel:{l:'Control',t:'s',o:Object.entries(CSEL).map(([k,c])=>[k,c.n]),hFn:()=>'The control determines the program format. '+(CSEL[machOf().cs].ex||'')},
  umach:{l:'My machine',t:'s',oFn:()=>[['','— generic: choose a control —'],...UMACH.map(u=>['u_'+u.id,u.n]),['__new','+ Add your machine…']],h:'Your own machine under your name: control, equipment, limits and M codes (e.g. parts catcher) that differ between machines.'},
+ bld:{l:'Machine builder',t:'s',show:()=>!machOf().user&&bldFor(machOf().cs).length>1,oFn:()=>bldFor(machOf().cs).map(b=>[b,BLD[b].n]),h:'Fills in the M-codes typical for this brand: C axis, live tools, C-axis brake, parts catcher. Codes differ between models – check them in the machine manual (Settings → M-codes).'},
  equip:{l:'Lathe equipment',t:'s',oFn:()=>CSEL[machOf().cs].eq.map(e=>[e,EQ[e].n]),h:'Live tools (C axis) and a Y axis unlock off-axis drilling and milling.'},
  maxRpm:{l:'Spindle speed limit',u:'rpm',h:'Fanuc and Haas: G50 S, Siemens: LIMS. No more than the chuck and spindle allow – set it for the chuck and bar stickout.'},
  siHomeX:{l:'Siemens – X retract to home',t:'t',show:()=>ctrlOf()==='siemens',h:'Default fixed point 1 (G75 FP=1). You can enter e.g. “G0 SUPA X200” – per the machine manual.'},
@@ -9857,6 +9939,7 @@ const SET_DEF={
  home:{l:'Return to home (start, tool change, end)',t:'s',show:()=>ctrlOf()!=='siemens',o:[['sep','G28 U0. then G28 W0. (X first)'],['both','G28 U0. W0. (together)'],['g30','G30 U0. W0. (2nd reference point)']],h:'X first prevents catching the part when retracting.'},
  dir:{l:'Default spindle direction',t:'s',o:[['M03','M03 – CW'],['M04','M04 – CCW']]},
  style:{l:'Program format',t:'s',show:()=>!CTRL[ctrlOf()].isoOnly,oFn:()=>{ const c=CTRL[ctrlOf()].short; return [['iso','Expanded (G00/G01/G02/G03/G32) – no cycles'],['fanuc',`With cycles ${c} (G71, G76…) – short`]]; },h:'With cycles: short program, the control calculates the passes. Expanded: every pass separately – longer, but you see every move.'},
+ cyc1:{l:'G71 / G72 / G73 cycles in one line (older controls)',t:'c',show:()=>ctrlOf()==='fanuc'&&S.style==='fanuc',h:'For Fanuc 0-T, 0-TC, 6T, 10T–15T and similar: roughing cycle in one block “G71 P.. Q.. U.. W.. D.. F..” (D – depth in µm, no decimal point). G74, G75 and G76 are then expanded into plain moves. Turn on only if G71 written in two lines gives an alarm.'},
  comments:{l:'Comments with operation description',t:'c'},explain:{l:'Explanations at the end of the line',t:'c',h:'E.g. “G71 U2. R0.5 (DEPTH / RETRACT)”.'},
  optStop:{l:'M01 between operations',t:'c',h:'Optional stop – works when Optional Stop is switched on at the panel.'},nums:{l:'Number all blocks (N)',t:'c'},step:{l:'Numbering step',u:'N'},
  cOn:{l:'C axis – on',t:'t',show:()=>machOf().live},cOff:{l:'C axis – off',t:'t',show:()=>machOf().live},cHome:{l:'C homing (G28 H0.) after switching on',t:'c',show:()=>machOf().live},
@@ -9877,7 +9960,7 @@ const SET_DEF={
  bFeed:{l:'B axis feed to grip',u:'mm/min'},subFz:{l:'Face allowance after cut-off (side 2)',u:'mm'},subChuckD:{l:'Max Ø in the spindle 2 chuck',u:'mm'}
 };
 const SET_GROUPS=[
- {id:'mach',t:'Machine',d:'Lathe version and its limits. The program makes sure they are not exceeded.',k:['umach','csel','equip','style','maxRpm','liveMax','yLim','threadMaxF','rapid']},
+ {id:'mach',t:'Machine',d:'Lathe version and its limits. The program makes sure they are not exceeded.',k:['umach','csel','bld','equip','style','cyc1','maxRpm','liveMax','yLim','threadMaxF','rapid']},
  {id:'mat',t:'Material and blank',d:'The material and its hardness determine the recommended cutting data. The diameter is the raw bar or forging.',k:['material','hard','stockD'],extra:'<div class="row" style="margin-top:10px"><button class="btn" id="stockAll">Set this Ø in all operations</button></div>'},
  {id:'prog',t:'Program',d:'Program number and name, coordinate system and how to return home.',k:['progNum','progName','spindle','wcs','subWcs','bWork','home','dir','siHomeX','siHomeZ']},
  {id:'code',t:'G-code appearance',d:'Format and comments in the generated program.',k:['comments','explain','optStop','nums','step']},
@@ -9904,14 +9987,15 @@ function renderSettings(){
      <div class="bd"><p class="note setdesc">${g.dFn?g.dFn():g.d}</p>${g.k.length?`<div class="fields">${setFields(g.k,'s_')}</div>`:''}${g.extra||''}</div></section>`).join('');
   tuState(); }
 function renderMachBar(){ const m=machOf();
-  $('#machBar').innerHTML=`<div class="mbar-in"><div class="mbar-t"><span class="eyebrow">Machine and material</span><button class="btn sm mbar-tog" id="mbarTog" aria-expanded="${$('#machBar').classList.contains('open')}">${$('#machBar').classList.contains('open')?'Collapse ▴':'Change ▾'}</button><span class="mbar-sum" title="Machine and material – click to change">${m.user?`<b>${esc(m.n)}</b> · `:''}<b>${esc(CSEL[m.cs].n.split(' (')[0])}</b> · ${esc(eqLow(m.eq))}${CTRL[m.ctrl].isoOnly?' · expanded code':S.style==='iso'?' · expanded':' · with cycles'}${$('#machBar').classList.contains('open')?'':` · <b>${esc(MAT[S.material].n.split('(')[0].trim())}</b>${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''} · Ø${F(S.stockD).replace(/\.$/,'')} · max ${S.maxRpm} rpm · ${m.sub&&S.spindle==='2'?`spindle 2 · ${S.subWcs}`:(S.wcs||'no G54')}`}</span></div>
-   <div class="mbar-f ${CTRL[m.ctrl].isoOnly?'noStyle':''}">${['umach','csel','equip','spindle','material','hard','stockD','maxRpm','wcs','subWcs'].map(k=>{ const f=setFields([k],'b_'); return f?`<div class="mb-${k}">${f}</div>`:''; }).join('')}</div>
+  $('#machBar').innerHTML=`<div class="mbar-in"><div class="mbar-t"><span class="eyebrow">Machine and material</span><button class="btn sm mbar-tog" id="mbarTog" aria-expanded="${$('#machBar').classList.contains('open')}">${$('#machBar').classList.contains('open')?'Collapse ▴':'Change ▾'}</button><span class="mbar-sum" title="Machine and material – click to change">${m.user?`<b>${esc(m.n)}</b> · `:''}<b>${esc(csShort(m.cs))}</b> · ${esc(eqLow(m.eq))}${CTRL[m.ctrl].isoOnly?' · expanded code':S.style==='iso'?' · expanded':' · with cycles'}${$('#machBar').classList.contains('open')?'':` · <b>${esc(MAT[S.material].n.split('(')[0].trim())}</b>${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''} · Ø${F(S.stockD).replace(/\.$/,'')} · max ${S.maxRpm} rpm · ${m.sub&&S.spindle==='2'?`spindle 2 · ${S.subWcs}`:(S.wcs||'no G54')}`}</span></div>
+   <div class="mbar-f ${CTRL[m.ctrl].isoOnly?'noStyle':''}">${['umach','csel','bld','equip','spindle','material','hard','stockD','maxRpm','wcs','subWcs'].map(k=>{ const f=setFields([k],'b_'); return f?`<div class="mb-${k}">${f}</div>`:''; }).join('')}</div>
    <div class="mbar-a"><button class="btn sm" id="stockAllBar" title="Writes the bar Ø from the “Stock Ø” field into the turning, facing and parting operations (grooving and milling stay unchanged). Can be undone.">Put bar Ø into operations</button>${m.user?'<button class="btn sm" data-medit="1">✎ Edit machine</button>':'<button class="btn sm" data-medit="new">+ Add your machine</button>'}<button class="btn sm" data-goset="1">⚙ All settings</button></div></div>`;
 }
 function applySet(k,t){ const d=SET_DEF[k]; if(!d) return;
   if(k==='umach'){ const old=S.machine, m=machOf(); if(t.value==='__new'){ setTimeout(()=>mdOpen(null),0); return; }
     if(t.value===''){ if(m.user){ S.machine=m.cs+'_'+m.eq; onMachineChange(old); } return; }
     if(MACH[t.value]){ S.machine=t.value; if(old!==S.machine) onMachineChange(old); } return; }
+  if(k==='bld'){ if(!BLD[t.value]||machOf().user) return; S.bld=t.value; Object.assign(S,BLD[S.bld].mc); toast(`M-codes set: ${BLD[S.bld].n} – check them in the machine manual (Settings → M-codes).`); return; }
   if(k==='csel'||k==='equip'){ if(machOf().user) return; const old=S.machine, cs=k==='csel'?t.value:machOf().cs, eqs=CSEL[cs].eq; let eq=k==='equip'?t.value:machOf().eq; if(!eqs.includes(eq)){ const dn={sy:'y',sc:'c',y:'c'}; while(eq&&!eqs.includes(eq)) eq=dn[eq]; if(!eq) eq='t'; }
     S.machine=cs+'_'+eq; if(old!==S.machine) onMachineChange(old); return; }
   const old=S[k]; S[k]=d.t==='c'?t.checked:(d.t==='s'||d.t==='t')?t.value:num(t.value);
@@ -9920,8 +10004,8 @@ function applySet(k,t){ const d=SET_DEF[k]; if(!d) return;
   { const m=machOf(), u=m.user&&UMACH.find(x=>x.id===m.uid); if(u&&(MCK.includes(k)||LIMK.includes(k))){ if(MCK.includes(k)) (u.mc=u.mc||{})[k]=S[k]; else (u.lim=u.lim||{})[k]=S[k]; saveUMach(); } }
   if(k==='hard'){ const h=HB[S.material]; if(h&&(S.hard<h[0]*0.7||S.hard>h[1]*1.3)) toast(`Hardness ${S.hard} ${h[3]} is far outside the typical range ${h[0]}–${h[1]} – check that this is the right material.`); } }
 function onMachineChange(oldKey){ const m=machOf(), om=MACH[oldKey]||{}; const msg=[];
-  if(m.user){ Object.assign(S,m.mc||{}); Object.keys(m.lim||{}).forEach(k=>{ if(num(m.lim[k])>0) S[k]=num(m.lim[k]); }); msg.push(`M codes and limits of machine “${m.n}”`); }
-  else if(m.mc&&m.mc!==om.mc){ Object.assign(S,m.mc); msg.push('M codes ('+(m.mc===MC_HAAS?'Haas':m.mc===MC_MORI?'DMG MORI MAPPS':'typical Fanuc / Doosan')+')'); }
+  if(m.user){ const u=UMACH.find(x=>x.id===m.uid); S.bld=u&&u.bld||bldDef(m.cs); Object.assign(S,m.mc||{}); Object.keys(m.lim||{}).forEach(k=>{ if(num(m.lim[k])>0) S[k]=num(m.lim[k]); }); msg.push(`M codes and limits of machine “${m.n}”`); }
+  else if(!BLD[S.bld]||!BLD[S.bld].cs.includes(m.cs)||(m.bld&&m.bld!==S.bld)){ S.bld=m.bld||bldDef(m.cs); if(BLD[S.bld]){ Object.assign(S,BLD[S.bld].mc); msg.push('M codes ('+BLD[S.bld].n+')'); } }
   if(CTRL[m.ctrl].isoOnly&&S.style!=='iso'){ S.style='iso'; }
   if(m.ctrl!==om.ctrl) msg.unshift('format '+CTRL[m.ctrl].short);
   updateBrand(); if(m.user) toast(`Selected machine “${m.n}”: its M codes and limits have been set.`); else if(msg.length) toast('Set: '+msg.join(', ')+' – check the M codes in Settings'); }
@@ -9930,7 +10014,7 @@ function fitBrand(){ const wm=document.querySelector('.brand .wm'), by=document.
   wm.style.fontSize='18.5px'; const a=wm.getBoundingClientRect().width, b=by.getBoundingClientRect().width; if(a>0&&b>0) wm.style.fontSize=Math.max(14,Math.min(30,18.5*b/a)).toFixed(2)+'px'; }
 try{ document.fonts.ready.then(fitBrand); }catch(e){} window.addEventListener('load',fitBrand); window.addEventListener('resize',()=>{ clearTimeout(fitBrand._t); fitBrand._t=setTimeout(fitBrand,150); });
 function updateBrand(){ const m=machOf(), ct=CTRL[m.ctrl];
-  const sub=document.querySelector('.brand .sub'); if(sub) sub.textContent=`${m.user?m.n+' · ':''}Control ${CSEL[m.cs].n.split(' (')[0]} · ${eqLow(m.eq)}`;
+  const sub=document.querySelector('.brand .sub'); if(sub) sub.textContent=`${m.user?m.n+' · ':''}Control ${csShort(m.cs)} · ${eqLow(m.eq)}`;
   const dl=$('#dlBtn'); if(dl){ dl.title=m.ctrl==='siemens'?'Download .MPF file':'Download .NC file'; dl.setAttribute('aria-label',dl.title); }
   if(ct.isoOnly) S.style='iso'; }
 /* zmiana materiału lub twardości: parametry skrawania wszystkich operacji liczone od nowa (z Cofnij) */
@@ -9994,7 +10078,7 @@ function onSetChange(e,commit){ const t=e.target, k=t.dataset.k; if(!k||!SET_DEF
   if(commit&&['material','hard'].includes(k)&&(S.material!==ms.material||S.hard!==ms.hard)){ const prev={...ms}; onSetChange.ms={material:S.material,hard:S.hard};
     if(OPS.length){ const r=reapplyMaterial();
       setTimeout(()=>toast(`Cutting data recalculated for: ${MAT[S.material].n.split('(')[0].trim()}${HB[S.material]?` ${S.hard} ${HB[S.material][3]}`:''} (${r.n} ${r.n===1?"operation":"operations"})${r.swapped?`, ${r.swapped} ${r.swapped===1?'tool changed':'tools changed'} to ones intended for this material`:''}${r.bad?` – ${r.bad} without an equivalent in the catalogue, see the warnings`:''}`,'Undo',()=>{ OPS=r.old; S.material=prev.material; S.hard=prev.hard; onSetChange.ms={...prev}; renderAll(); if(VIEW==='set') renderSettings(); }),0); } }
-  if(commit){ if(VIEW==='set'){ if(['machine','umach','csel','equip','material','style','spindle'].includes(k)) renderSettings(); } else renderAll(); if(['machine','umach','csel','equip','style','spindle'].includes(k)) renderAll(); }
+  if(commit){ if(VIEW==='set'){ if(['machine','umach','csel','bld','equip','material','style','spindle','cyc1'].includes(k)) renderSettings(); } else renderAll(); if(['machine','umach','csel','bld','equip','style','spindle'].includes(k)) renderAll(); }
   if(k==='stockD'&&NEWOP){ NEWOP.a.D=S.stockD; if(commit) renderEditor(); }
   if(commit) renderMachBar(); renderAddSel(); renderOut(); save(); }
 ['#setWrap','#machBar'].forEach(id=>{ const el=$(id); el.addEventListener('change',e=>onSetChange(e,true)); el.addEventListener('input',e=>onSetChange(e,false)); });
@@ -10010,7 +10094,7 @@ document.addEventListener('click',e=>{ const t=e.target;
   if(t.id==='tuClear'){ const old=TUSE; TUSE={}; saveTuse(); tuState(); renderEditor(); toast('Tool history cleared','Undo',()=>{ TUSE=old; saveTuse(); tuState(); renderEditor(); }); return; } });
 document.addEventListener('change',async e=>{ if(e.target.id!=='bkFile') return; const f=e.target.files&&e.target.files[0]; if(!f) return;
   try{ const d=JSON.parse(await f.text()); if(d.app!=='lathelab'&&d.app!=='lynx-generator') throw new Error('this is not a backup of this program');
-    S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?d.OPS:[]; TUSE=d.TUSE||{}; SEL=0; if(Array.isArray(d.UMACH)){ d.UMACH.forEach(u=>{ if(u&&u.id&&u.n&&CSEL[u.cs]&&!UMACH.some(x=>x.id===u.id)) UMACH.push(u); }); saveUMach(); } if(MACH_OLD[S.machine]) S.machine=MACH_OLD[S.machine]; if(!MACH[S.machine]) S.machine='fanuc_t'; if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard}; saveTuse(); save(); renderSettings(); tuState(); toast(`Backup loaded: ${OPS.length} ${OPS.length===1?"operation":"operations"}`); }
+    S={...DEF_S,...(d.S||{})}; OPS=Array.isArray(d.OPS)?d.OPS:[]; TUSE=d.TUSE||{}; SEL=0; if(Array.isArray(d.UMACH)){ d.UMACH.map(umMig).forEach(u=>{ if(u&&u.id&&u.n&&CSEL[u.cs]&&!UMACH.some(x=>x.id===u.id)) UMACH.push(u); }); saveUMach(); } sMig(); if(!(S.hard>0)&&HB[S.material]) S.hard=HB[S.material][2]; onSetChange.ms={material:S.material,hard:S.hard}; saveTuse(); save(); renderSettings(); tuState(); toast(`Backup loaded: ${OPS.length} ${OPS.length===1?"operation":"operations"}`); }
   catch(err){ toast('Cannot load the file: '+(err.message||err)); } e.target.value=''; });
 document.addEventListener('click',e=>{ if(e.target.closest('#mbarTog')||(e.target.closest('#machBar .mbar-t')&&!$('#machBar').classList.contains('open'))){ const o=$('#machBar').classList.toggle('open'); try{ localStorage.setItem('lathelab.mbar',o?'1':'0'); }catch(_){} renderMachBar(); return; } const b=e.target.closest('#stockAll,#stockAllBar,[data-goset]'); if(!b) return; if(b.dataset.goset) setView('set'); else stockAll(); });
 
@@ -10271,10 +10355,10 @@ const MDF={ // pola okna „Moja maszyna”: kody M, które różnią się międ
  clampOn:{l:'C axis brake – clamp',h:'Np. Doosan: M68, Haas: M14.'},clampOff:{l:'C-axis brake – release',h:'Np. Doosan: M69, Haas: M15.'},
  rigid:{l:'Rigid tapping – code before G84',h:'Fanuc / Doosan: usually M29. Haas: leave empty.'}};
 let MD=null, mdLastFocus=null;
-function mdDefaults(cs){ const c=CSEL[cs], mc=c.mc||{}; const v={}; MCK.forEach(k=>{ v[k]=mc[k]!==undefined?mc[k]:DEF_S[k]; }); v.useClamp=false; v.catcher=true; if(CTRL[c.ctrl].isoOnly) v.rigid=''; return v; }
+function mdDefaults(cs,b){ const c=CSEL[cs], mc=(BLD[b]&&BLD[b].cs.includes(cs)?BLD[b]:BLD[bldDef(cs)]||{}).mc||{}; const v={}; MCK.forEach(k=>{ v[k]=mc[k]!==undefined?mc[k]:DEF_S[k]; }); v.useClamp=false; v.catcher=true; if(CTRL[c.ctrl].isoOnly) v.rigid=''; return v; }
 function mdOpen(id){ mdLastFocus=document.activeElement; const u=id?UMACH.find(x=>x.id===id):null, m=machOf();
-  if(u) MD={id:u.id,v:{n:u.n,cs:u.cs,eq:u.eq,...mdDefaults(u.cs),...(u.mc||{}),maxRpm:S.maxRpm,liveMax:S.liveMax,yLim:S.yLim,...(u.lim||{})},touched:new Set(MCK),del:false,tried:false};
-  else { const cs=m.cs, v={n:'',cs,eq:m.eq,...mdDefaults(cs),maxRpm:S.maxRpm,liveMax:S.liveMax,yLim:S.yLim}; if(!m.user&&(m.mc===CSEL[cs].mc||!CSEL[cs].mc)) MCK.forEach(k=>{ if(S[k]!==undefined&&CSEL[cs].mc) v[k]=S[k]; }); MD={id:null,v,touched:new Set(),del:false,tried:false}; }
+  if(u) MD={id:u.id,v:{n:u.n,cs:u.cs,bld:u.bld||bldDef(u.cs),eq:u.eq,...mdDefaults(u.cs,u.bld),...(u.mc||{}),maxRpm:S.maxRpm,liveMax:S.liveMax,yLim:S.yLim,...(u.lim||{})},touched:new Set(MCK),del:false,tried:false};
+  else { const cs=m.cs, v={n:'',cs,bld:bldFor(cs).includes(S.bld)?S.bld:bldDef(cs),eq:m.eq,...mdDefaults(cs,S.bld),maxRpm:S.maxRpm,liveMax:S.liveMax,yLim:S.yLim}; if(!m.user&&bldFor(cs).length) MCK.forEach(k=>{ if(S[k]!==undefined) v[k]=S[k]; }); MD={id:null,v,touched:new Set(),del:false,tried:false}; }
   $('#machDlg').hidden=false; document.body.classList.add('modal-open'); mdRender(); setTimeout(()=>{ const f=$('#md_n'); if(f) f.focus(); },30); }
 function mdClose(){ MD=null; $('#machDlg').hidden=true; document.body.classList.remove('modal-open'); if(mdLastFocus&&document.contains(mdLastFocus)) mdLastFocus.focus(); }
 const mNum=t=>{ const m=String(t||'').trim().match(/^M\s*0*(\d{1,3})$/i); return m?+m[1]:null; };
@@ -10302,6 +10386,7 @@ function mdRender(){ if(!MD) return; const v=MD.v, vis=mdVis(v), E=MD.tried?mdEr
     <p class="note">Save the machine under your own name. The program only asks for the M codes that differ between machines (even between an older and a newer version of the same lathe). You will find them in the machine manual, in the chapter with the M code list.</p>
     <div class="fields">${fld('n','Machine name','Shown in the “Machine and material” bar.')}
      <div class="fld"><label for="md_cs">Control</label><select id="md_cs" data-md="cs">${Object.entries(CSEL).map(([k,x])=>`<option value="${k}" ${k===v.cs?'selected':''}>${esc(x.n)}</option>`).join('')}</select>${c.ex?`<span class="h">${esc(c.ex)}</span>`:''}</div>
+     ${bldFor(v.cs).length>1?`<div class="fld"><label for="md_bld">Builder (fills in M-codes)</label><select id="md_bld" data-md="bld">${bldFor(v.cs).map(b=>`<option value="${b}" ${b===(v.bld||bldDef(v.cs))?'selected':''}>${esc(BLD[b].n)}</option>`).join('')}</select><span class="h">Codes from this list differ between models – check them in the manual.</span></div>`:''}
      <div class="fld"><label for="md_eq">Equipment</label><select id="md_eq" data-md="eq">${c.eq.map(e=>`<option value="${e}" ${e===vis.eq?'selected':''}>${esc(EQ[e].n)}</option>`).join('')}</select>${c.eq.length<3?`<span class="h">For this control the program supports: ${c.eq.map(e=>eqLow(e)).join('; ')}.</span>`:''}</div></div>
     <h3>Limits</h3><div class="fields">${fld('maxRpm','Max. spindle speed','No more than the chuck allows.','n')}${vis.live?fld('liveMax','Max. live tool speed','','n'):''}${vis.y?fld('yLim','Y-axis range (±)','From the machine technical data.','n'):''}</div>
     <h3>M codes of this machine</h3>
@@ -10317,7 +10402,7 @@ function mdSave(){ if(!MD) return; MD.tried=true; const v=MD.v, E=mdErrors(v); i
   const vis=mdVis(v), mc={}; MCK.forEach(k=>{ let x=v[k]; if(typeof x==='string') x=x.trim(); if(['cOn','cOff','liveCW','liveCCW','liveStop','clampOn','clampOff','catchOn','catchOff','rigid'].includes(k)&&typeof x==='string') x=x.toUpperCase().replace(/\s+/g,''); mc[k]=x; });
   mc.cHome=!!v.cHome; mc.useClamp=!!v.useClamp; mc.catcher=!!v.catcher;
   const lim={maxRpm:num(v.maxRpm)}; if(vis.live) lim.liveMax=num(v.liveMax); if(vis.y) lim.yLim=num(v.yLim);
-  const rec={id:MD.id||Date.now().toString(36),n:String(v.n).trim(),cs:v.cs,eq:vis.eq,mc,lim};
+  const rec={id:MD.id||Date.now().toString(36),n:String(v.n).trim(),cs:v.cs,bld:bldFor(v.cs).includes(v.bld)?v.bld:bldDef(v.cs),eq:vis.eq,mc,lim};
   const i=UMACH.findIndex(u=>u.id===rec.id); if(i>=0) UMACH[i]=rec; else UMACH.push(rec); saveUMach();
   const old=S.machine; S.machine='u_'+rec.id; onMachineChange(old); mdClose(); renderAll(); if(VIEW==='set') renderSettings(); }
 function mdDelete(){ if(!MD||!MD.id) return; const id=MD.id, wasAct=S.machine==='u_'+id, m=MACH['u_'+id]; UMACH=UMACH.filter(u=>u.id!==id); saveUMach();
@@ -10332,7 +10417,8 @@ document.addEventListener('input',e=>{ if(!MD) return; const k=e.target.dataset&
   if(MD.tried){ const E=mdErrors(MD.v), f=e.target.closest('.fld'); if(f){ f.classList.toggle('bad',!!E[k]); let s2=f.querySelector('.err'); if(E[k]){ if(!s2){ s2=document.createElement('span'); s2.className='err'; f.insertBefore(s2,f.querySelector('.h')); } s2.textContent=E[k]; } else if(s2) s2.remove(); } } });
 document.addEventListener('change',e=>{ if(!MD) return; const t=e.target, k=t.dataset&&t.dataset.md; if(!k) return;
   if(t.type==='checkbox'){ MD.v[k]=t.checked; mdRender(); const f=document.getElementById(t.id); if(f) f.focus(); return; }
-  if(t.tagName==='SELECT'){ MD.v[k]=t.value; if(k==='cs'){ const d=mdDefaults(t.value); MCK.forEach(x=>{ if(!MD.touched.has(x)) MD.v[x]=d[x]; }); const eqs=CSEL[t.value].eq; if(!eqs.includes(MD.v.eq)) MD.v.eq=MD.v.eq==='y'&&eqs.includes('c')?'c':'t'; }
+  if(t.tagName==='SELECT'){ MD.v[k]=t.value; if(k==='cs'||k==='bld'){ if(k==='cs'&&!bldFor(t.value).includes(MD.v.bld)) MD.v.bld=bldDef(t.value); const d=mdDefaults(MD.v.cs,MD.v.bld); MCK.forEach(x=>{ if(k==='bld'||!MD.touched.has(x)) MD.v[x]=d[x]; }); }
+    if(k==='cs'){ const eqs=CSEL[t.value].eq; if(!eqs.includes(MD.v.eq)) MD.v.eq=MD.v.eq==='y'&&eqs.includes('c')?'c':'t'; }
     mdRender(); const f=document.getElementById(t.id); if(f) f.focus(); } });
 document.addEventListener('keydown',e=>{ if(MD&&e.key==='Escape'){ e.preventDefault(); mdClose(); } if(MD&&e.key==='Enter'&&e.target.dataset&&e.target.dataset.md&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){ e.preventDefault(); mdSave(); } });
 
@@ -10943,7 +11029,7 @@ function gcImport(text){
   let sub2Used=false; { const sw=(String(S.subWcs||'').match(/G\s*(\d+)/i)||[])[1]; if(sw&&new RegExp('\\bG0?'+sw+'\\b').test(all)&&(isMori||machOf().sub)){ let fr=false, mode=0;
     L.forEach(l=>{ if(l.b.skip) return; const g=l.b.G.find(g=>g>=54&&g<=59&&Number.isInteger(g)); if(g!=null) fr=g===+sw;
       if(fr){ sub2Used=true; l.b=mirB(l.b,mode); } l.b.G.forEach(g=>{ if([0,1,2,3].includes(g)) mode=g; }); }); } }
-  const isSie=/\bT\d+\s+D\d+\b|DIAMON|LIMS\s*=|CYCLE\d{2}|\bG95\b|G75\s+FP/.test(all), isHaas=/\bG7[123]\b[^\n]*\bP[\d.]+[^\n]*\bQ[\d.]+[^\n]*\bD[\d.]+|\bM13[345]\b|\bM15[45]\b|\bG186\b/.test(all);
+  const isSie=/\bT\d+\s+D\d+\b|DIAMON|LIMS\s*=|CYCLE\d{2}|\bG95\b|G75\s+FP/.test(all), haasM=/\bM13[345]\b|\bM15[45]\b|\bG186\b/.test(all), isOld=!haasM&&/\bG7[12]\b[^\n]*\bP\d+[^\n]*\bQ\d+[^\n]*\bD\d{2,}(?![\d.])/.test(all)&&/\bT\d{4}\b/.test(all) /* starszy Fanuc: G71 w jednej linii, D w µm, narzędzie T0101 */, isHaas=!isOld&&(haasM||/\bG7[123]\b[^\n]*\bP[\d.]+[^\n]*\bQ[\d.]+[^\n]*\bD[\d.]+/.test(all));
   if(ndNote&&!isSie) notes.push(ndNote);
   if(!L.some(l=>!l.b.skip&&(l.b.G.length||Object.keys(l.b.w).length))) return {ops:[],set,notes:['No G-code blocks found.'],err:true};
   /* ---- nagłówek: numer, nazwa, materiał, maszyna ---- */
@@ -10954,7 +11040,7 @@ function gcImport(text){
     if((m=c.match(/^(?:MATERIAL FI|STOCK DIA) ([\d.]+)/))) set.stockD=+m[1];
     else if((m=c.match(/^MATERIAL:\s*(.+)$/))){ const t=m[1]; const k=Object.keys(MAT).filter(k=>t.startsWith(clean(MAT[k].n))).sort((a,b)=>clean(MAT[b].n).length-clean(MAT[a].n).length)[0]; if(k){ set.material=k; const h=t.slice(clean(MAT[k].n).length).match(/(\d+)/); if(h) set.hard=+h[1]; } }
     else if((m=c.match(/^(?:MASZYNA|MACHINE):\s*(.+)$/))){ const k=Object.keys(EQ).find(k=>clean(EQ[k].n)===m[1].trim()); if(k) set._eq=k; }
-    else if((m=c.match(/^(?:STEROWANIE|CONTROL):\s*(.+)$/))){ const k=Object.keys(CSEL).find(k=>clean(CSEL[k].n.split(' (')[0])===m[1].trim()); if(k) set._cs=k; }
+    else if((m=c.match(/^(?:STEROWANIE|CONTROL):\s*(.+)$/))){ const t=m[1].trim(), k=/MAPPS|MORI/.test(t)?'mitsu':/^FANUC/.test(t)?'fanuc':/^MITSUBISHI/.test(t)?'mitsu':/^MAZAK/.test(t)?'mazak':/^HAAS/.test(t)?'haas':/^SIEMENS/.test(t)?'siemens':/^(ISO|INNE|OTHER)\b/.test(t)?'iso':''; if(k) set._cs=k; if(/MAPPS|MORI/.test(t)) set.bld='dmg'; }
     else if(!(set.stockD>0)&&(m=c.match(/(?:PRET|STOCK|POLFABRYKAT|SUROWKA|MATERIAL|WALEK|BAR)\b.*?(?:FI|D|DIA)\s*=?\s*(\d+(?:\.\d+)?)/))) set.stockD=+m[1]; }));
   /* ---- bloki narzędzi ---- */
   const posW=w=>['X','Z','U','W','Y','V'].some(k=>w[k]!==undefined);
@@ -11045,13 +11131,15 @@ function gcImport(text){
     const d=impShift(a.profile,b.profile,a.p.side!=='ID'); if(!d) return; a.profile=JSON.parse(JSON.stringify(b.profile)); a.p.strat='r'; a.p.du=d.du; a.p.dw=d.dw; a._why='the last pass is a contour with allowance – the contour from the finishing operation was used'; });
   /* ---- materiał, maszyna, rodzaj kodu ---- */
   if(!(set.stockD>0)){ const ds=ops.filter(o=>['g71','g72','g73','trn','g94','g90','part','cut'].includes(o.type)&&(o.p.side||'OD')!=='ID').map(o=>num(o.p.D)).filter(v=>v>0); if(ds.length){ set.stockD=Math.max(...ds); notes.push(`The stock Ø was not in the program – assumed Ø${F(set.stockD).replace(/\.$/,'')} from the tool approaches. Check it in the “Machine and material” bar.`); } }
-  const cur=machOf(); let cs=set._cs||(isMori?'mapps':isSie?'siemens':isHaas?'haas':(CSEL[cur.cs]&&CSEL[cur.cs].ctrl==='fanuc'?cur.cs:(flags.cyc?'fanuc':cur.cs)));
+  const cur=machOf(); let cs=set._cs||(isMori?'mitsu':isSie?'siemens':isHaas?'haas':(CSEL[cur.cs]&&CSEL[cur.cs].ctrl==='fanuc'?cur.cs:(flags.cyc?'fanuc':cur.cs)));
   if(flags.cyc&&CTRL[CSEL[cs].ctrl].isoOnly&&!set._cs&&!isSie) cs='fanuc';
   let eq=set._eq||cur.eq; if(flags.y) eq='y'; else if(flags.live&&eq==='t') eq='c';
-  if(cs==='mapps'&&(flags.sub||isMori)) eq=flags.y||eq==='y'||eq==='sy'?'sy':'sc';
+  if(isMori&&!set.bld) set.bld='dmg';
+  if(cs==='mitsu'&&(flags.sub||isMori)) eq=flags.y||eq==='y'||eq==='sy'?'sy':'sc';
   if(!CSEL[cs].eq.includes(eq)){ if(flags.y&&CSEL.fanuc.eq.includes('y')&&cs!=='haas') { notes.push('The program uses a Y axis – a Fanuc machine with a Y axis was selected.'); cs='fanuc'; } eq=CSEL[cs].eq.includes(eq)?eq:CSEL[cs].eq[CSEL[cs].eq.length-1]; }
   if(cur.user&&cur.cs===cs&&cur.eq===eq) set.machine=S.machine; else set.machine=cs+'_'+eq;
   set.style=flags.cyc&&!CTRL[CSEL[cs].ctrl].isoOnly?'fanuc':'iso';
+  if(CSEL[cs].ctrl==='fanuc'&&flags.cyc) set.cyc1=isOld; if(isOld) notes.push('G71/G72 cycles written in one line (older Fanuc control) – “One-line cycles” turned on.');
   if(MACH[set.machine]&&MACH[set.machine].sub){ const cc=codeNum(S.ch2Close), clampAny=L.some(l=>!l.b.skip&&l.b.M.includes(cc)); set.spindle=sub2Used&&!clampAny?'2':'1';
     if(set.spindle==='2') notes.push(`Program for spindle 2 (offset ${S.subWcs}, Z+ into material) – “Program for spindle: 2” was set. Z dimensions were read as for spindle 1 (mirrored), and the generator writes them back as Z+.`); }
   if(isMori) notes.push('DMG MORI program (MAPPS / Mitsubishi)'+(flags.sub?' with a sub-spindle – the transfer was read as a “Part transfer” operation, machining in offset '+S.subWcs+' as operations on spindle 2. The grip position is calculated from “B at Z0” in Settings → Sub-spindle. Blocks that could not be recognised were inserted unchanged.':'.'));
@@ -11440,6 +11528,8 @@ function impUpd(){ if(!IMP) return; const r=IMP.res, pv=$('#impPrev'), ft=$('#im
 function impChanges(s){ const out=[], sty=v=>v==='iso'?'expanded code':'code with cycles', f=v=>'Ø'+String(v).replace('.','.');
   if(s.machine&&MACH[s.machine]&&s.machine!==S.machine) out.push(['Machine',MACH[S.machine].n,MACH[s.machine].n]);
   const mNew=s.machine&&MACH[s.machine]?MACH[s.machine]:MACH[S.machine]; if(s.style&&!CTRL[mNew.ctrl].isoOnly&&s.style!==S.style) out.push(['Code style',sty(S.style),sty(s.style)]);
+  if(s.bld&&BLD[s.bld]&&s.bld!==S.bld) out.push(['Builder (M-codes)',BLD[S.bld]?BLD[S.bld].n:'—',BLD[s.bld].n]);
+  if(s.cyc1!==undefined&&!!s.cyc1!==!!S.cyc1) out.push(['One-line cycles',S.cyc1?'yes':'no',s.cyc1?'yes':'no']);
   if(s.spindle!==undefined&&s.spindle!==''&&String(s.spindle)!==String(S.spindle||'1')) out.push(['Spindle',String(S.spindle||'1'),String(s.spindle)]);
   if(s.stockD>0&&+s.stockD!==+S.stockD) out.push(['Material',f(S.stockD),f(s.stockD)]);
   if(s.material&&MAT[s.material]&&s.material!==S.material) out.push(['Material grade',MAT[S.material].n.split('(')[0].trim(),MAT[s.material].n.split('(')[0].trim()]);
@@ -11452,7 +11542,8 @@ function impApply(mode){ const r=IMP&&IMP.res; if(!r||!r.ops.length) return; con
   const old=S.machine, n=ops.length;
   const ch=mode==='rep'?impChanges(r.set):[], useSet=IMP.useSet!==false;
   if(mode==='rep'){ const s=r.set; ['progNum','progName'].concat(useSet?['stockD','material','hard','spindle']:[]).forEach(k=>{ if(s[k]!==undefined&&s[k]!=='') S[k]=s[k]; });
-    if(useSet&&s.machine&&MACH[s.machine]) S.machine=s.machine; OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
+    if(useSet&&s.machine&&MACH[s.machine]) S.machine=s.machine; if(useSet&&s.cyc1!==undefined) S.cyc1=!!s.cyc1;
+    if(useSet&&s.bld&&BLD[s.bld]&&s.bld!==S.bld&&!machOf().user&&BLD[s.bld].cs.includes(machOf().cs)){ S.bld=s.bld; Object.assign(S,BLD[s.bld].mc); } OPS=ops; SEL=0; if(old!==S.machine) onMachineChange(old); if(useSet&&s.style&&!CTRL[machOf().ctrl].isoOnly) S.style=s.style; }
   else { OPS=OPS.concat(ops); SEL=OPS.length-n; }
   impClose(); setView('prog'); renderAll();
   toast(`Loaded ${n} ${n===1?'operation':n<5?'operations':'operations'} from the program${ch.length?(useSet?` – changed: ${ch.map(c=>c[0].toLowerCase()).join(', ')}`:' – settings unchanged'):''}. Check the contours and parameters.`,'Undo',()=>{ const d=JSON.parse(snap); const o=S.machine; S=d.S; OPS=d.OPS; SEL=d.SEL; if(o!==S.machine) updateBrand(); renderAll(); }); }
@@ -12696,6 +12787,9 @@ function toCanon(text,ctrl){ const src=String(text).split(/\r?\n/), out=[], ci=[
   const um=v=>String(Math.round(parseFloat(v)*1000));
   src.forEach((line,i)=>{ const put=a=>{ a.forEach(t=>out.push(t)); ci[i]=out.length-1; };
     const m=line.toUpperCase().match(/^\s*(N\d+\s*)?(.*?)\s*(\(.*\))?\s*$/); let nn=m[1]||'', b=m[2]||'';
+    if(ctrl==='fanuc'){ const w=words(b), g=(b.match(/^G(\d+)/)||[])[1], mm=v=>/\./.test(v)?v:String(+v/1000);
+      if((g==='71'||g==='72')&&w.D!=null&&w.P!=null&&w.Q!=null){ put([g==='71'?`G71 U${mm(w.D)} R0.5`:`G72 W${mm(w.D)} R0.5`,`${nn}G${g} P${w.P} Q${w.Q} U${w.U||0} W${w.W||0}${w.F?' F'+w.F:''}`]); return; }
+      if(g==='73'&&w.D!=null&&w.P!=null&&w.Q!=null){ put([`G73 U${w.I||0} W${w.K||0} R${w.D}`,`${nn}G73 P${w.P} Q${w.Q} U${w.U||0} W${w.W||0}${w.F?' F'+w.F:''}`]); return; } }
     if(ctrl==='haas'){ const w=words(b), g=(b.match(/^G(\d+)/)||[])[1];
       if(g==='71'&&w.D!=null&&w.P!=null){ put([`G71 U${w.D} R0.5`,`${nn}G71 P${w.P} Q${w.Q} U${w.U||0} W${w.W||0}${w.F?' F'+w.F:''}`]); return; }
       if(g==='72'&&w.D!=null&&w.P!=null){ put([`G72 W${w.D} R0.5`,`${nn}G72 P${w.P} Q${w.Q} U${w.U||0} W${w.W||0}${w.F?' F'+w.F:''}`]); return; }
@@ -13164,7 +13258,7 @@ setView(VIEW);
 histInit();
 $('#projBtn').addEventListener('click',projOpen);
 document.addEventListener('change',e=>{ if($('#welDlg').hidden) return; const t=e.target;
-  if(t.id==='welCs'){ const c=CSEL[t.value]; $('#welEq').innerHTML=c.eq.map(x=>`<option value="${x}">${esc(EQ[x].n)}</option>`).join(''); $('#welEx').textContent=c.ex||''; }
+  if(t.id==='welCs'){ const c=CSEL[t.value], bs=bldFor(t.value), cur=$('#welEq').value; $('#welEq').innerHTML=c.eq.map(x=>`<option value="${x}"${x===cur?' selected':''}>${esc(EQ[x].n)}</option>`).join(''); $('#welEx').textContent=c.ex||''; $('#welBldF').hidden=bs.length<2; $('#welBld').innerHTML=bs.map(b=>`<option value="${b}"${b===bldDef(t.value)?' selected':''}>${esc(BLD[b].n)}</option>`).join(''); }
   if(t.id==='welOk'){ ['#welEmpty','#welDemo','#welKeep'].forEach(q=>{ const b=$(q); if(b) b.disabled=!t.checked; }); } });
 document.addEventListener('click',e=>{ if($('#welDlg').hidden) return; const t=e.target;
   if(t.closest('#welDemo')){ welApply('demo'); return; } if(t.closest('#welEmpty')){ welApply('empty'); return; } if(t.closest('#welKeep')){ welApply('keep'); return; } if(t.closest('#welLang')) $('#langBtn').click(); });
